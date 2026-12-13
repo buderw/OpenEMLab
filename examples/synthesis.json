@@ -1,0 +1,7 @@
+{
+  "kind": "microstrip",
+  "synthesize": {"target_ohm": 100, "min_width_mm": 0.09, "max_width_mm": 0.28},
+  "length_mm": 100, "height_mm": 0.1, "gap_mm": 0.18, "thickness_mm": 0.018,
+  "er": 4.1, "tan_delta": 0.015, "dielectric_model": "wideband",
+  "start_hz": 0, "stop_hz": 20000000000, "points": 401, "cells_per_height": 16
+}

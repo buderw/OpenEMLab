@@ -86,16 +86,17 @@ function materialControls(obj){
  }
 }
 function configure(){
- const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['board','audit','route','solid'].includes(kind);
+ const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['board','audit','route','solid','cutout'].includes(kind);
  el('desc').textContent=p.description;el('ports').hidden=!net;el('uploadBox').hidden=!net&&!board;
  el('filelabel').textContent=net?'Single-ended S4P file':'KiCad board · optional override';
  el('upload').accept=net?'.s4p':'.kicad_pcb';el('upload').value='';
- el('rf').hidden=!['pair','route','pair3d','cascade','network'].includes(kind);
- el('rise').value=['pair3d','network'].includes(kind)?'':80;
- el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing'].includes(kind);
+ el('rf').hidden=!['pair','route','pair3d','cascade','network','cutout'].includes(kind);
+ el('rise').value=['pair3d','cutout','network'].includes(kind)?'':80;
+ el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing','cutout'].includes(kind);
  raw.value=JSON.stringify(p.spec,null,2);el('params').replaceChildren();
  el('materials').hidden=!['pair','route','pair3d'].includes(kind)||(kind==='pair3d'&&!p.spec.thickness_mm);
  el('materials').open=Boolean(p.spec.trace_roughness);
+ if(p.spec.synthesize)el('raw').open=true;
  if(!el('materials').hidden)materialControls(p.spec);
  for(let [key,v] of Object.entries(p.spec)){
   if(typeof v!=='number'||!['width_mm','gap_mm','height_mm','length_mm','er','tan_delta','thickness_mm',

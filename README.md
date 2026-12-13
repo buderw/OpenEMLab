@@ -1,8 +1,17 @@
-# OpenEMLab 0.2 · Engineering preview
+# OpenEMLab 0.3 · Engineering preview
 
 [Open the offline study library](runs/index.html) · [Build plan](BUILD_PLAN.md) · [Differential SI](docs/PAIR.md) · [KiCad](docs/BOARD.md) · [DC](docs/DC.md) · [PDN](docs/PDN.md) · [Timing](docs/TIMING.md) · [3D validation](docs/WAVE.md)
 
 This prototype runs on local files. The study library contains synthetic examples with plots, downloadable data and recorded assumptions. Start with [the cascaded channel](runs/cascade/report.html), [sampling before adjustment](runs/timing/report.html) and [sampling after adjustment](runs/trained/report.html). Move across the plots to probe the data.
+
+## New studies and coverage
+
+[Feature comparison](docs/catalog/README.md) · [Interactive comparison](docs/catalog/coverage.html) · [CSV crosswalk](docs/catalog/coverage.csv) · [Priorities and acceptance criteria](docs/ROADMAP.md)
+
+* [Routed cutout](runs/transition/report.html) solves a small KiCad pair with bends, a common plane opening and two via barrels. [The reference case](runs/cutout/report.html) uses a straight section. Both produce a field sample in VTU format and four-port Touchstone data. Read the [model limits](docs/CUTOUT.md) before interpreting them.
+* [Width synthesis](runs/synthesis/report.html) selects a nominal width for a requested differential impedance. Edit the target and manufacturing bounds under `synthesize` in the [example](examples/synthesis.json). The edge gap remains fixed. The numerical search tolerance is 0.05 Ω. Recheck the rounded manufacturing width on a refined mesh.
+* [Copper heating](runs/thermal/report.html) transfers DC loss to a thermal solve on the same tetrahedra. The [thermal model](docs/THERMAL.md) calculates a steady field and optional transient peaks under constant electrical load.
+* Four-port studies also export `matrices.csv` with complex S, Z and Y in the selected single-ended port order. A blank matrix at a singular frequency is counted in the summary. AC PDN targets may be constant or a mask as described in [PDN](docs/PDN.md).
 
 ## Copper and dielectric studies
 
@@ -16,7 +25,7 @@ The repository contains the source and synthetic fixtures. Run the installation 
 | [3D DC](runs/solid/report.html) | Solve current through solid copper and plated barrels. Download the tetrahedral VTU mesh for sectioning. See [solid conduction](docs/SOLID.md). |
 | [3D stripline](runs/layered3d/report.html) | Four-port coupon with layered dielectrics and finite-thickness conductor surfaces. See [full-wave limitations](docs/WAVE.md). |
 
-Volumetric DC and full-wave simulations have different meshes. The RF solver currently accepts uniform pair coupons. It does not run arbitrary imported PCB solids through a full-wave solve.
+Volumetric DC and full-wave simulations use different meshes. The layered pair solver includes surface losses. The routed solver accepts a rectangular KiCad region with ideal conductors. It does not run arbitrary imported PCB solids through a full-wave solve.
 
 ## Run the local workbench
 
@@ -31,7 +40,7 @@ Visit [the loopback address](http://127.0.0.1:8765/) in a browser. The command i
 
 * Select **Imported four-port network** for a measured or simulated single-ended S4P. Map near positive, near negative, far positive, far negative. For a file ordered P-in, P-out, N-in, N-out, enter 1 3 2 4. Verify polarity against the fixture.
 * Select **Uniform differential pair** for coupled microstrip. Adjust geometry, dielectric, frequency and loss settings. The report includes odd and even potential maps and a mesh overlay.
-* Select **KiCad differential pair** and choose a board. Edit the JSON net names, reference net and sweep. Only straight, aligned runs with continuous plane coverage are supported. Other KiCad workflows cover DC and length auditing.
+* Select **KiCad differential pair** for straight, aligned runs with continuous plane coverage. Select **Bends and via transition** for experimental 3D cutouts. Edit the JSON net names, port layers, window and sweep to fit the board.
 * Select **Skew and impedance change** to cascade uniform line models, measured sections and independent delays. JSON file paths are relative to the project directory. Web input references must be under examples or runs. The CLI accepts other local paths.
 * Select **Eight-bit sampling window** to explore sampling phase, training, thresholds and setup/hold budgets. The example depends on runs/strobe/channel.s4p. Generate the study library first on a fresh installation.
 
@@ -42,6 +51,9 @@ Use distinct output directories to retain past results. Reusing one replaces sam
 ```powershell
 $python = ".venv\Scripts\python.exe"
 & $python -m emlab.demo
+& $python -m emlab cutout examples/transition.json --rate 6400 -o runs/transition
+& $python -m emlab solid examples/thermal.json -o runs/thermal
+& $python -m emlab pair examples/synthesis.json --rate 6400 -o runs/synthesis
 & $python -m emlab pair examples/materials.json --rate 6400 -o runs/foil
 & $python -m emlab route examples/stackup.json --rate 6400 -o runs/stack
 & $python -m emlab solid examples/all_copper.json -o runs/geometry

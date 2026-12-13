@@ -10,7 +10,7 @@ for(const path of links){
   const canvases=[];
   function element(tag){
     const nodes={};
-    const item={append:noop,prepend:noop,style:{},addEventListener:noop,add:noop,
+    const item={append:noop,prepend:noop,replaceChildren:noop,style:{},addEventListener:noop,add:noop,
       clientWidth:870,clientHeight:290,selectedIndex:0,
       querySelector:k=>nodes[k]??=element(k),
       getContext:()=>new Proxy({},{get:()=>noop})};
@@ -21,11 +21,17 @@ for(const path of links){
   const document=element("document");document.createElement=element;
   const widgets={};
   document.getElementById=id=>widgets[id]??=Object.assign(element(id==="scene"?"canvas":id),
-    {value:({mode:"region",layer:"all",stretch:"1"})[id]});
+    {value:({mode:"region",layer:"all",stretch:"1"})[id]??""});
   const env=vm.createContext({document,window:element("window"),devicePixelRatio:1,Option:class{},requestAnimationFrame:f=>f()});
   for(const [,code] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)){
     const script=new vm.Script(code,{filename});
-    if(code.includes("const charts=")||code.includes("drawField")||code.includes("const names=new Map(data.regions"))script.runInContext(env);
+    if(code.includes("const charts=")||code.includes("drawField")||code.includes("const names=new Map(data.regions")||code.includes("const rows=[{"))script.runInContext(env);
+  }
+  if(path.endsWith("coverage.html")){
+    assert(widgets.count.textContent.endsWith("of 465"));
+    widgets.q.value="impedance";widgets.q.oninput();
+    assert(!widgets.count.textContent.endsWith("of 465")&&widgets.count.textContent!=="No matches");
+    widgets.reset.onclick();widgets.next.onclick();assert(widgets.count.textContent.startsWith("31"));
   }
   for(const c of canvases)c.onpointermove?.({offsetX:345,offsetY:123});
   if(page.includes("const charts="))assert(canvases.length>0);

@@ -1,0 +1,800 @@
+[
+  {
+    "feature": "Progressive verification",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/",
+    "detail": "Escalate potential issues from rule checks to standards checks and vendor-specific simulation."
+  },
+  {
+    "feature": "Layout constraint transfer",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/",
+    "detail": "Carry pre-layout design constraints into PCB routing."
+  },
+  {
+    "feature": "Multi-CAD PCB import",
+    "category": "Geometry",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/",
+    "detail": "Accept layouts from different PCB design environments."
+  },
+  {
+    "feature": "Partial-design verification",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/",
+    "detail": "Check completed sections before the whole layout or schematic is finished."
+  },
+  {
+    "feature": "Schematic component library",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/schematic-analysis/",
+    "detail": "Look up manufacturer part numbers against data-sheet-derived electrical models."
+  },
+  {
+    "feature": "Schematic connectivity checks",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/schematic-analysis/",
+    "detail": "Detect missing drivers, receivers, mandatory pins and wrong power connections."
+  },
+  {
+    "feature": "Extended net tracing",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/schematic-analysis/",
+    "detail": "Trace connectivity through switches, series components and coupling capacitors."
+  },
+  {
+    "feature": "Multi-board schematic verification",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/schematic-analysis/",
+    "detail": "Check interfaces across boards and backplanes."
+  },
+  {
+    "feature": "I/O voltage compatibility",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/schematic-analysis/",
+    "detail": "Compare drive and receiver limits and logic thresholds."
+  },
+  {
+    "feature": "Bus connectivity validation",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/schematic-analysis/",
+    "detail": "Check bus bit order, sources and differential connectivity."
+  },
+  {
+    "feature": "Pin function and symbol validation",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/schematic-analysis/",
+    "detail": "Compare symbol pins with device functions and flag incompatible interconnections."
+  },
+  {
+    "feature": "Passive requirements and derating",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/schematic-analysis/",
+    "detail": "Check required external components and operating limits of passives and diodes."
+  },
+  {
+    "feature": "Schematic cross-probing",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/schematic-analysis/",
+    "detail": "Navigate directly from a categorized finding to the schematic."
+  },
+  {
+    "feature": "Electrical layout rules",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/electrical-design-rule-check/",
+    "detail": "Apply parameterized SI, PI, analog, EMI, packaging and safety checks to PCB geometry."
+  },
+  {
+    "feature": "Reference continuity checks",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/electrical-design-rule-check/",
+    "detail": "Detect antipad crossings, split planes and return-path discontinuities."
+  },
+  {
+    "feature": "Reference plane transition checks",
+    "category": "Verification",
+    "source": "https://resources.sw.siemens.com/en-US/fact-sheet-electrical-rule-checks/",
+    "detail": "Evaluate vertical reference changes as a routing rule."
+  },
+  {
+    "feature": "Geometric rule violations",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/electrical-design-rule-check/",
+    "detail": "Locate violations and report how far each misses its limit."
+  },
+  {
+    "feature": "Custom design rules",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/electrical-design-rule-check/",
+    "detail": "Write Python checks against board objects and run them in batches."
+  },
+  {
+    "feature": "Rule authoring and debugging",
+    "category": "Automation",
+    "source": "https://resources.sw.siemens.com/en-US/fact-sheet-electrical-rule-checks/",
+    "detail": "The developer edition fact sheet also describes JavaScript and VBScript rule development and debugging."
+  },
+  {
+    "feature": "Violation cross-probing",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/electrical-design-rule-check/",
+    "detail": "Share findings that navigate a layout editor to a problem location."
+  },
+  {
+    "feature": "SPICE circuit simulation",
+    "category": "Other",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/analog-mixed-signal/",
+    "detail": "Evaluate circuit behavior in time and frequency domains."
+  },
+  {
+    "feature": "Mixed-signal simulation",
+    "category": "Other",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/analog-mixed-signal/",
+    "detail": "Combine SPICE and VHDL-AMS models in transient simulations."
+  },
+  {
+    "feature": "Multidomain circuit simulation",
+    "category": "Other",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/analog-mixed-signal/",
+    "detail": "Include electromechanical and other physical domains in system circuits."
+  },
+  {
+    "feature": "Parametric circuit sweeps",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/analog-mixed-signal/",
+    "detail": "Evaluate sensitivity to changes in circuit parameters."
+  },
+  {
+    "feature": "Yield and corner analysis",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/analog-mixed-signal/",
+    "detail": "Assess manufacturing yield, worst cases and parameter extremes."
+  },
+  {
+    "feature": "Unified schematic and PCB design",
+    "category": "Geometry",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/analog-mixed-signal/",
+    "detail": "Use the same schematic for circuit simulation and board layout."
+  },
+  {
+    "feature": "Layout parasitic back-annotation",
+    "category": "Other",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/analog-mixed-signal/",
+    "detail": "Extract physical interconnect parasitics into a schematic and resimulate."
+  },
+  {
+    "feature": "Multi-run waveform analysis",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/analog-mixed-signal/",
+    "detail": "Load and compare waveform databases across runs, including automatic refresh."
+  },
+  {
+    "feature": "Waveform measurements and processing",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/analog-mixed-signal/",
+    "detail": "Perform cursor measurements, graphic calculations, charting and signal processing."
+  },
+  {
+    "feature": "Golden waveform comparison",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/analog-mixed-signal/",
+    "detail": "Automatically compare simulated waveforms with known reference waveforms."
+  },
+  {
+    "feature": "Scripted waveform measurements",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/analog-mixed-signal/",
+    "detail": "Automate waveform analysis using Tcl functions."
+  },
+  {
+    "feature": "Stackup editor",
+    "category": "Geometry",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/",
+    "detail": "Edit dimensions, dielectric properties and manufacturing-related trace geometry by layer."
+  },
+  {
+    "feature": "Stackup interchange",
+    "category": "Geometry",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/",
+    "detail": "Bring a Z-Planner stackup into the SI environment."
+  },
+  {
+    "feature": "Laminate material library",
+    "category": "Geometry",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/",
+    "detail": "Choose dielectric materials from a library for stackup planning."
+  },
+  {
+    "feature": "Sequential lamination planning",
+    "category": "Geometry",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/",
+    "detail": "Optimize fabrication sequence in the associated Z-Planner workflow."
+  },
+  {
+    "feature": "Stackup manufacturability checks",
+    "category": "Geometry",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/",
+    "detail": "Apply stackup design-for-manufacture checks through Z-Planner."
+  },
+  {
+    "feature": "Dual-sided copper roughness",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/",
+    "detail": "Specify different roughness on the two faces of a foil."
+  },
+  {
+    "feature": "Impedance synthesis",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/valor/stackup-design-high-speed/",
+    "detail": "Find geometry or circuit values that meet a target differential impedance."
+  },
+  {
+    "feature": "Insertion loss",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/valor/stackup-design-high-speed/",
+    "detail": "Calculate frequency-dependent transmission loss for a stackup."
+  },
+  {
+    "feature": "Loss decomposition",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/valor/stackup-design-high-speed/",
+    "detail": "Separate dielectric, conductor, skin-effect and surface-roughness contributions."
+  },
+  {
+    "feature": "Glass weave skew",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/valor/stackup-design-high-speed/",
+    "detail": "Account for weave-induced timing differences in stackup planning."
+  },
+  {
+    "feature": "Controlled impedance field solution",
+    "category": "EM",
+    "source": "https://www.siemens.com/en-us/products/pcb/valor/stackup-design-high-speed/",
+    "detail": "Compute electrical characteristics of transmission lines from a PCB cross-section."
+  },
+  {
+    "feature": "Pre-layout topology exploration",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/",
+    "detail": "Compare interconnect topologies, driver strengths and termination choices."
+  },
+  {
+    "feature": "General signal quality",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/",
+    "detail": "Analyze ringing and excursions beyond the target logic levels."
+  },
+  {
+    "feature": "Reflections and crosstalk",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/",
+    "detail": "Simulate coupling and reflections for routed or proposed designs."
+  },
+  {
+    "feature": "Virtual oscilloscope",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/",
+    "detail": "Probe simulated switching waveforms interactively."
+  },
+  {
+    "feature": "Batch net simulation",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/",
+    "detail": "Run signal simulations over groups of nets or a board."
+  },
+  {
+    "feature": "DDR bus topology extraction",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Create channel and aggressor models automatically from routed memory buses."
+  },
+  {
+    "feature": "Full-interface DDR timing",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Combine SI and timing across read, write, command, address, clock, data, strobe and status groups."
+  },
+  {
+    "feature": "JEDEC memory protocols",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Choose measurements for the DDR and LPDDR generation, including registered DDR5."
+  },
+  {
+    "feature": "Controller timing model editor",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/",
+    "detail": "Customize controller timing and pair it with DRAM timing models."
+  },
+  {
+    "feature": "DDR command timing",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Represent one-cycle and two-cycle address modes."
+  },
+  {
+    "feature": "DDR read and write leveling",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Model controller leveling capabilities for both directions."
+  },
+  {
+    "feature": "Dynamic termination",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Change termination behavior with memory operating state."
+  },
+  {
+    "feature": "DQ and DQS deskew",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Configure timing corrections at controller-supported granularity."
+  },
+  {
+    "feature": "Eye diagrams and flight times",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Measure eye openings and path delays from simulated waveforms."
+  },
+  {
+    "feature": "DDR eye masks",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Apply protocol-specific eye masks and quantify voltage and timing margins."
+  },
+  {
+    "feature": "DDR compliance reporting",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Report required and measured values, margins and failures by signal group."
+  },
+  {
+    "feature": "Pre-layout versus post-layout correlation",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Compare the same memory timing metrics before and after routing."
+  },
+  {
+    "feature": "Power-aware DDR simulation",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Switch on shared and nonideal return currents and simultaneous switching noise."
+  },
+  {
+    "feature": "DDR5 device model library",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/",
+    "detail": "Provide generic IBIS-AMI controller, DRAM and registering clock driver models."
+  },
+  {
+    "feature": "DDR5 receiver equalization",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Simulate receiver equalizers with DDR5 IBIS-AMI models."
+  },
+  {
+    "feature": "Asymmetric statistical DDR eyes",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/ddrx-interface-design-hyperlynx-ddr/",
+    "detail": "Account for different rising and falling edge behavior in low-probability DDR5 eye prediction."
+  },
+  {
+    "feature": "SerDes protocol setup library",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/serdes-channel-design-hyperlynx/",
+    "detail": "Configure rate, encoding, modulation and measurements for Ethernet, Fibre Channel, HDMI, JESD, MIPI D-PHY, OIF-CEI, PCIe and USB families."
+  },
+  {
+    "feature": "Custom serial protocol profiles",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/serdes-channel-design-hyperlynx/",
+    "detail": "Modify built-in configurations or use generic channel setups."
+  },
+  {
+    "feature": "Standards-based channel compliance",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/serdes-channel-design-hyperlynx/",
+    "detail": "Assess time and frequency limits using specification-based transmitter and receiver models."
+  },
+  {
+    "feature": "Equalizer optimization",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/serdes-channel-design-hyperlynx/",
+    "detail": "Choose equalization settings automatically and quantify operating margin."
+  },
+  {
+    "feature": "Statistical IBIS-AMI",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/serdes-channel-design-hyperlynx/",
+    "detail": "Analyze channels with Init-capable transmitter and receiver models."
+  },
+  {
+    "feature": "Time-domain IBIS-AMI",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/serdes-channel-design-hyperlynx/",
+    "detail": "Support GetWave and dual-mode vendor transceiver models."
+  },
+  {
+    "feature": "SerDes model reuse",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/serdes-channel-design-hyperlynx/",
+    "detail": "Reuse the compliance channel for device-specific simulations."
+  },
+  {
+    "feature": "End-to-end channel cascading",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/serdes-channel-design-hyperlynx/",
+    "detail": "Combine traces, package and connector networks and 3D discontinuity models."
+  },
+  {
+    "feature": "Reusable discontinuity extraction",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/serdes-channel-design-hyperlynx/",
+    "detail": "Identify repeated structures across channels and avoid redundant 3D solves."
+  },
+  {
+    "feature": "Protocol-directed EM extraction",
+    "category": "EM",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/serdes-channel-design-hyperlynx/",
+    "detail": "Set extraction resolution and bandwidth from the serial protocol."
+  },
+  {
+    "feature": "Automated cut and stitch",
+    "category": "EM",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/full-wave-solver/",
+    "detail": "Detect critical 3D regions, retain return vias and buffers, then assemble extracted subnetworks."
+  },
+  {
+    "feature": "Full-wave 3D electromagnetic simulation",
+    "category": "EM",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/full-wave-solver/",
+    "detail": "Resolve high-frequency channel discontinuities including via transitions, breakouts and blocking capacitors."
+  },
+  {
+    "feature": "Port de-embedding",
+    "category": "EM",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/full-wave-solver/",
+    "detail": "Remove the electrical effects of excitation structures from a network."
+  },
+  {
+    "feature": "Network renormalization",
+    "category": "EM",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/full-wave-solver/",
+    "detail": "Change reference termination impedances after simulation."
+  },
+  {
+    "feature": "Multiport network partitioning",
+    "category": "EM",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/full-wave-solver/",
+    "detail": "Split large network matrices into smaller models."
+  },
+  {
+    "feature": "Passivity enforcement",
+    "category": "Verification",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/full-wave-solver/",
+    "detail": "Check and correct nonpassive network data."
+  },
+  {
+    "feature": "Causality checking",
+    "category": "Verification",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Test extracted models for causal behavior."
+  },
+  {
+    "feature": "Network export",
+    "category": "EM",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/full-wave-solver/",
+    "detail": "Export scattering, admittance and impedance matrices with port metadata."
+  },
+  {
+    "feature": "Mixed-mode S-parameters",
+    "category": "EM",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Inspect single-ended, differential and common-mode responses."
+  },
+  {
+    "feature": "Touchstone interchange",
+    "category": "EM",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Import and export networks including Touchstone 2.0 with port-specific impedances."
+  },
+  {
+    "feature": "Live convergence visualization",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/full-wave-solver/",
+    "detail": "Monitor evolving simulation curves during a solve."
+  },
+  {
+    "feature": "Animated current and field maps",
+    "category": "EM",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/full-wave-solver/",
+    "detail": "View time-varying distributions on a solved structure."
+  },
+  {
+    "feature": "Near-field and far-field analysis",
+    "category": "EM",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Inspect spatial field plots and radiation responses."
+  },
+  {
+    "feature": "Electromagnetic noise spectra",
+    "category": "EM",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Use chip noise sources to assess spectral behavior and emissions."
+  },
+  {
+    "feature": "Multiple excitation types",
+    "category": "EM",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Apply current, voltage and incident plane-wave sources."
+  },
+  {
+    "feature": "Broadband conductor and dielectric models",
+    "category": "EM",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Represent frequency-varying loss, inductance and skin effect."
+  },
+  {
+    "feature": "Adaptive frequency sweep",
+    "category": "EM",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Choose frequencies adaptively for a broadband result."
+  },
+  {
+    "feature": "Automatic mesh refinement",
+    "category": "EM",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Refine a mesh automatically for a 3D solution."
+  },
+  {
+    "feature": "Boundary element solver",
+    "category": "EM",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Use accelerated boundary elements for high-frequency modeling."
+  },
+  {
+    "feature": "Automatic port setup and pin grouping",
+    "category": "EM",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Assign connections and collect pins into excitation groups."
+  },
+  {
+    "feature": "Package and board assembly",
+    "category": "Geometry",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Merge chip, redistribution layer, package and PCB geometry, including stacked devices."
+  },
+  {
+    "feature": "Package interconnect editor",
+    "category": "Geometry",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Create or edit bond wires, balls, bumps and leads in 3D."
+  },
+  {
+    "feature": "Embedded lumped elements",
+    "category": "EM",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Place linear passives inside the extracted model."
+  },
+  {
+    "feature": "Via-to-plane coupling",
+    "category": "EM",
+    "source": "https://static.sw.cdn.siemens.com/siemens-disw-assets/public/e8F3qTe52qDiRzf8KBbEH/en-US/Siemens_SW_HyperLynx_full_wave_solver_FS_82742_C1.pdf",
+    "detail": "Represent coupling between vertical interconnects and surrounding planes."
+  },
+  {
+    "feature": "Hybrid board solver",
+    "category": "EM",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/hyperlynx-hybrid-solver/",
+    "detail": "Solve interconnected transmission lines, vias and planes across the complete layout."
+  },
+  {
+    "feature": "Coupled signal and power network",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/signal-integrity/hyperlynx-hybrid-solver/",
+    "detail": "Model interaction of the PDN with switching signal paths in one extraction."
+  },
+  {
+    "feature": "3D quasi-static extraction",
+    "category": "EM",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/quasi-static-solver/",
+    "detail": "Derive lumped parasitics for electrically small layouts and packages."
+  },
+  {
+    "feature": "RLGC extraction and export",
+    "category": "EM",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/quasi-static-solver/",
+    "detail": "Tabulate resistance, inductance, conductance and capacitance for extracted interconnects."
+  },
+  {
+    "feature": "SPICE subcircuit export",
+    "category": "Other",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/quasi-static-solver/",
+    "detail": "Write parasitic networks as reusable circuit netlists."
+  },
+  {
+    "feature": "IBIS parasitic model export",
+    "category": "SI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/quasi-static-solver/",
+    "detail": "Export an extracted network using IBIS model syntax."
+  },
+  {
+    "feature": "Layout crop and edit",
+    "category": "Geometry",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/quasi-static-solver/",
+    "detail": "Import, trim and edit package geometry before solving."
+  },
+  {
+    "feature": "Alternative project versions",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/quasi-static-solver/",
+    "detail": "Maintain design alternatives for independent simulation."
+  },
+  {
+    "feature": "Common solver project",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/",
+    "detail": "Reuse one project and common postprocessing across full-wave, hybrid and quasi-static analyses."
+  },
+  {
+    "feature": "Parametric 3D templates",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/",
+    "detail": "Sweep breakout, cable, trace or via templates and parameterize regions from routed designs."
+  },
+  {
+    "feature": "Adaptive design optimization",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/design-space-exploration/",
+    "detail": "Select new parameter combinations from prior solver results using multiple objectives."
+  },
+  {
+    "feature": "Response surface visualization",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/design-space-exploration/",
+    "detail": "Fit and visualize responses to understand sensitivity and tradeoffs."
+  },
+  {
+    "feature": "Python solver automation",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/full-wave-solver/",
+    "detail": "Run individual solves or orchestrate sequences through Python."
+  },
+  {
+    "feature": "Interactive scripting console",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/full-wave-solver/",
+    "detail": "Develop and test scripts directly inside the solver environment."
+  },
+  {
+    "feature": "Multicore simulation",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/full-wave-solver/",
+    "detail": "Parallelize work within a solve or run several solves concurrently."
+  },
+  {
+    "feature": "Distributed job management",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/advanced-solvers/full-wave-solver/",
+    "detail": "Distribute jobs across a network or submit through LSF or Windows HPC."
+  },
+  {
+    "feature": "DC voltage drop",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-dc-drop/",
+    "detail": "Calculate steady voltage loss in power traces and planes."
+  },
+  {
+    "feature": "Current density analysis",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/",
+    "detail": "Locate concentrations of current in power delivery conductors."
+  },
+  {
+    "feature": "Via current limits",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/",
+    "detail": "Check power vias for excessive current."
+  },
+  {
+    "feature": "Interactive voltage and current maps",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-dc-drop/",
+    "detail": "Display power results in two and three dimensions with configurable color scales."
+  },
+  {
+    "feature": "DC margin reports",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-dc-drop/",
+    "detail": "Link numerical findings and pass or fail margins to locations in the field viewer."
+  },
+  {
+    "feature": "Multiphase power supplies",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-dc-drop/",
+    "detail": "Configure regulators with multiple supply phases and IC current loads."
+  },
+  {
+    "feature": "Remote voltage sensing",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-dc-drop/",
+    "detail": "Include remote sense pins in DC supply setup."
+  },
+  {
+    "feature": "PDN planning editor",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-dc-drop/",
+    "detail": "Edit planes, vias and routing in pre-layout or extracted power regions."
+  },
+  {
+    "feature": "Multi-rail batch analysis",
+    "category": "Automation",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-dc-drop/",
+    "detail": "Verify multiple supply setups in a single batch."
+  },
+  {
+    "feature": "AC PDN impedance",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-pi-ac-decoupling-analysis/",
+    "detail": "Evaluate frequency response at power pin pairs or pin groups."
+  },
+  {
+    "feature": "PDN resonance analysis",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/",
+    "detail": "Identify impedance peaks across frequency."
+  },
+  {
+    "feature": "Target impedance verification",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-pi-ac-decoupling-analysis/",
+    "detail": "Compare impedance against design limits at selected devices."
+  },
+  {
+    "feature": "Decoupling capacitor parasitics",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/",
+    "detail": "Represent capacitor series resistance and inductance in PDN calculations."
+  },
+  {
+    "feature": "Distributed PDN extraction",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-pi-ac-decoupling-analysis/",
+    "detail": "Account for board shape, capacitor positions, fanout and plane geometry."
+  },
+  {
+    "feature": "Mounting inductance extraction",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-pi-ac-decoupling-analysis/",
+    "detail": "Derive capacitor connection inductances from layout."
+  },
+  {
+    "feature": "Interplane capacitance extraction",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-pi-ac-decoupling-analysis/",
+    "detail": "Compute capacitance between planes in the power network."
+  },
+  {
+    "feature": "Plane spreading inductance extraction",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-pi-ac-decoupling-analysis/",
+    "detail": "Compute distributed inductance associated with current spread in planes."
+  },
+  {
+    "feature": "Decoupling optimization",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-pi-power-distribution-network-optimization/",
+    "detail": "Search capacitor populations, locations and values using expert and genetic strategies."
+  },
+  {
+    "feature": "Decoupling cost tradeoffs",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-pi-ac-decoupling-analysis/",
+    "detail": "Consider component cost, available routing area and component count against impedance."
+  },
+  {
+    "feature": "Decoupling configuration reports",
+    "category": "PI",
+    "source": "https://www.siemens.com/en-us/products/pcb/hyperlynx/power-integrity/hyperlynx-pi-power-distribution-network-optimization/",
+    "detail": "Compare candidate decoupling populations in hyperlinked reports."
+  }
+]

@@ -29,10 +29,13 @@ def surface(mesh):
     active=data["active"].reshape(-1)[parent].astype(bool)
     volts=np.where(active,np.mean(voltage[faces],axis=1),0)
     current=np.where(active,np.linalg.norm(data["J_A_per_m2"][parent],axis=1)/1e6,0)
+    extra={}
+    if "steady_C" in mesh.point_data:
+        extra["temperature"]=mesh.point_data["steady_C"].reshape(-1)[faces].mean(axis=1).round(6).tolist()
     return dict(p=mesh.points[ids].round(9).tolist(),f=local.reshape(-1,3).tolist(),
                 region=regions[parent].tolist(),active=active.tolist(),
                 voltage=volts.round(10).tolist(),current=current.round(7).tolist(),
-                elements=len(tets))
+                elements=len(tets),**extra)
 
 
 def render(result,out):
@@ -40,7 +43,7 @@ def render(result,out):
     result["mesh"]["viewer_triangles"]=len(data["f"])
     data["regions"]=result["mesh"]["regions"]
     data["summary"]={k:v for k,v in result.items() if k in
-                     ("load_V","loss_W","drop_V","checks","warnings","vias","loads","inventory","model")}
+                     ("load_V","loss_W","drop_V","checks","warnings","vias","loads","inventory","model","thermal")}
     template=Path(__file__).with_name("solid_view.html").read_text(encoding="utf-8")
     encoded=json.dumps(data,separators=(",",":"),allow_nan=False).replace("<","\\u003c")
     (out/"report.html").write_text(template.replace("__MESH__",encoded),encoding="utf-8")

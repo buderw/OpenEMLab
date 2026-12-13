@@ -1,0 +1,242 @@
+[
+  {
+    "feature": "FDTD solver",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-charge-plus",
+    "detail": "Time-step electromagnetic fields on a grid."
+  },
+  {
+    "feature": "Particle transport",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-charge-plus",
+    "detail": "Simulate three-dimensional particle trajectories."
+  },
+  {
+    "feature": "Charge balance",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-charge-plus",
+    "detail": "Solve accumulation and release of charge."
+  },
+  {
+    "feature": "Surface and internal charging",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-charge-plus",
+    "detail": "Evaluate charge buildup on and inside dielectric materials."
+  },
+  {
+    "feature": "Air discharge",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-charge-plus",
+    "detail": "Evaluate electrostatic discharge with nonlinear air chemistry."
+  },
+  {
+    "feature": "Solid dielectric arcing",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-charge-plus",
+    "detail": "Model arcing within insulation."
+  },
+  {
+    "feature": "FDTD solver",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-emc-plus",
+    "detail": "Calculate time-domain fields for large systems."
+  },
+  {
+    "feature": "Cable and field hybrid simulation",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-emc-plus",
+    "detail": "Couple transmission lines and fields in a harness model."
+  },
+  {
+    "feature": "Shielding effectiveness",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-emc-plus",
+    "detail": "Account for multiple shield layers."
+  },
+  {
+    "feature": "Thin sheet electromagnetic modeling",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-emc-plus",
+    "detail": "Use reduced surfaces for electrically thin objects."
+  },
+  {
+    "feature": "Cable-to-cable interference",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-emc-plus",
+    "detail": "Estimate coupling between harnesses."
+  },
+  {
+    "feature": "Return network optimization",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-emc-plus",
+    "detail": "Evaluate and improve current return networks."
+  },
+  {
+    "feature": "High-intensity radiated field coupling",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-emc-plus",
+    "detail": "Calculate field pickup by cables."
+  },
+  {
+    "feature": "Electrical machine analysis",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-maxwell",
+    "detail": "Solve field problems for electric machines."
+  },
+  {
+    "feature": "Moving conductor transient analysis",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-maxwell",
+    "detail": "Include mechanical motion in time-domain calculations."
+  },
+  {
+    "feature": "Magnetic material models",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-maxwell",
+    "detail": "Model magnetic components with advanced materials."
+  },
+  {
+    "feature": "Low-frequency model reduction",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-maxwell",
+    "detail": "Reduce field results for larger system models."
+  },
+  {
+    "feature": "Power electronics system integration",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-maxwell",
+    "detail": "Link magnetic component models into system simulation."
+  },
+  {
+    "feature": "Passive filter synthesis",
+    "category": "SI",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-nuhertz-filtersolutions",
+    "detail": "Generate lumped filter networks."
+  },
+  {
+    "feature": "Distributed filter layout",
+    "category": "SI",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-nuhertz-filtersolutions",
+    "detail": "Synthesize planar distributed filter geometry."
+  },
+  {
+    "feature": "Active filter synthesis",
+    "category": "SI",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-nuhertz-filtersolutions",
+    "detail": "Generate active filter circuits."
+  },
+  {
+    "feature": "Switched capacitor filter design",
+    "category": "SI",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-nuhertz-filtersolutions",
+    "detail": "Create switched-capacitor filtering stages."
+  },
+  {
+    "feature": "Digital filter design",
+    "category": "SI",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-nuhertz-filtersolutions",
+    "detail": "Synthesize discrete-time filters."
+  },
+  {
+    "feature": "Matching network synthesis",
+    "category": "SI",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-nuhertz-filtersolutions",
+    "detail": "Design impedance transformation networks."
+  },
+  {
+    "feature": "Wireless channel propagation",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-perceive-em",
+    "detail": "Calculate paths through an environment including diffraction."
+  },
+  {
+    "feature": "Antenna pattern import",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-perceive-em",
+    "detail": "Apply patterns from external electromagnetic simulations."
+  },
+  {
+    "feature": "Multichannel platform simulation",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-perceive-em",
+    "detail": "Represent multiple moving antenna systems."
+  },
+  {
+    "feature": "Synthetic RF dataset generation",
+    "category": "EM",
+    "source": "https://ansys.synopsys.com/products/electronics/ansys-perceive-em",
+    "detail": "Produce numerical data for training and analysis."
+  },
+  {
+    "feature": "Device model characterization",
+    "category": "Verification",
+    "source": "https://ansys.synopsys.com/products/digital-twin/ansys-saber",
+    "detail": "Extract power-component models from data."
+  },
+  {
+    "feature": "Periodic small-signal analysis",
+    "category": "Verification",
+    "source": "https://ansys.synopsys.com/products/digital-twin/ansys-saber",
+    "detail": "Solve periodic AC response."
+  },
+  {
+    "feature": "Functional safety assessment",
+    "category": "Verification",
+    "source": "https://ansys.synopsys.com/products/digital-twin/ansys-saber",
+    "detail": "Evaluate safety effects in power system designs."
+  },
+  {
+    "feature": "MATLAB co-simulation",
+    "category": "Verification",
+    "source": "https://ansys.synopsys.com/products/digital-twin/ansys-saber",
+    "detail": "Exchange simulation states with MATLAB."
+  },
+  {
+    "feature": "FMI and ROM import",
+    "category": "Verification",
+    "source": "https://ansys.synopsys.com/products/digital-twin/ansys-saber",
+    "detail": "Bring reduced models into circuit studies."
+  },
+  {
+    "feature": "Wiring harness design",
+    "category": "Verification",
+    "source": "https://ansys.synopsys.com/products/digital-twin/ansys-saber",
+    "detail": "Author electrical harness connectivity."
+  },
+  {
+    "feature": "Drop testing",
+    "category": "Verification",
+    "source": "https://ansys.synopsys.com/products/structures/ansys-sherlock",
+    "detail": "Predict assembly loads during a drop."
+  },
+  {
+    "feature": "Board shock and vibration",
+    "category": "Verification",
+    "source": "https://ansys.synopsys.com/products/structures/ansys-sherlock",
+    "detail": "Analyze mechanical stress under shock or vibration."
+  },
+  {
+    "feature": "Thermal cycling reliability",
+    "category": "Verification",
+    "source": "https://ansys.synopsys.com/products/structures/ansys-sherlock",
+    "detail": "Estimate fatigue over repeated temperature cycles."
+  },
+  {
+    "feature": "Component package library",
+    "category": "Verification",
+    "source": "https://ansys.synopsys.com/products/structures/ansys-sherlock",
+    "detail": "Reuse package dimensions and mechanical properties."
+  },
+  {
+    "feature": "Board weight and density",
+    "category": "Verification",
+    "source": "https://ansys.synopsys.com/products/structures/ansys-sherlock",
+    "detail": "Estimate physical board properties using stackup and routing."
+  },
+  {
+    "feature": "Gerber stackup capture",
+    "category": "Verification",
+    "source": "https://ansys.synopsys.com/products/structures/ansys-sherlock",
+    "detail": "Recover layout information from manufacturing files."
+  }
+]

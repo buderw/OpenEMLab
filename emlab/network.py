@@ -34,6 +34,33 @@ def db(x):
     return 20*np.log10(np.maximum(np.abs(x), 1e-15))
 
 
+def matrices(path,f,s,z0):
+    """Write equal-reference S, Y and Z data. Never regularize singular DC points."""
+    import csv
+    eye=np.eye(4)
+    with Path(path).open("w",newline="",encoding="utf8") as stream:
+        writer=csv.writer(stream)
+        writer.writerow(["frequency_Hz","output","input","z0_ohm","S_real","S_imag",
+                         "Z_real_ohm","Z_imag_ohm","Y_real_S","Y_imag_S"])
+        missing={"Z":0,"Y":0}
+        names=["near+","near-","far+","far-"]
+        for hz,a in zip(f,s):
+            values=[a]
+            for label,sign,scale in (("Z",1,z0),("Y",-1,1/z0)):
+                divisor=eye-sign*a
+                if np.linalg.svd(divisor,compute_uv=False)[-1]<1e-12:
+                    missing[label]+=1
+                    values.append(None)
+                else:
+                    values.append(scale*np.linalg.solve(divisor,eye+sign*a))
+            for i,j in np.ndindex(4,4):
+                row=[hz,names[i],names[j],z0]
+                for mat in values:
+                    row.extend(["",""] if mat is None else [mat[i,j].real,mat[i,j].imag])
+                writer.writerow(row)
+    return missing
+
+
 def analyze(f, s, z0, rate=None, max_il=None, min_rl=None, mask=None):
     f, s = np.asarray(f, float), np.asarray(s, complex)
     if (len(f) < 2 or f[0] < 0 or np.any(np.diff(f)<=0) or

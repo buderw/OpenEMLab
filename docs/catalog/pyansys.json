@@ -1,0 +1,278 @@
+[
+  {
+    "feature": "Python solver automation",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Control electronics simulations from a Python client."
+  },
+  {
+    "feature": "Solver session lifecycle",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Create or attach to a desktop session programmatically."
+  },
+  {
+    "feature": "Python material assignment",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Set simulation materials from scripts."
+  },
+  {
+    "feature": "Scripted stackup definition",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Set layers and thickness using Python."
+  },
+  {
+    "feature": "2D geometry scripting",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Construct and edit planar geometry through modeler operations."
+  },
+  {
+    "feature": "3D geometry scripting",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Create and modify solids programmatically."
+  },
+  {
+    "feature": "Coordinate system management",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Define coordinate systems and operate on geometry."
+  },
+  {
+    "feature": "Boundary setup scripting",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Create and configure boundary assignments."
+  },
+  {
+    "feature": "Mesh control API",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Define solver-specific meshing operations."
+  },
+  {
+    "feature": "Programmatic study setup",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Set simulation parameters and solution types through code."
+  },
+  {
+    "feature": "Sweep automation",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Define frequencies and run sweeps by script."
+  },
+  {
+    "feature": "Postprocessing API",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Retrieve results and calculate derived quantities."
+  },
+  {
+    "feature": "Report automation",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Produce engineering reports from scripts."
+  },
+  {
+    "feature": "Solver logging",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Record application messages and filter output."
+  },
+  {
+    "feature": "Parametric sweeps",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Vary parameter values in repeated studies."
+  },
+  {
+    "feature": "Design optimization",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Control automated design searches."
+  },
+  {
+    "feature": "Variable management",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Define and edit named project and design parameters."
+  },
+  {
+    "feature": "CSV dataset assignment",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Load data tables for use as solver inputs."
+  },
+  {
+    "feature": "Quantity and unit handling",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Convert physical quantities and check units."
+  },
+  {
+    "feature": "Setup templates",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Reuse solution settings across projects."
+  },
+  {
+    "feature": "Schematic API",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Configure circuit objects and component connections."
+  },
+  {
+    "feature": "Mesh and solver profiles",
+    "category": "Automation",
+    "source": "https://aedt.docs.pyansys.com/version/stable/API/index.html",
+    "detail": "Inspect solver run information."
+  },
+  {
+    "feature": "Declarative simulation configuration",
+    "category": "Automation",
+    "source": "https://edb.docs.pyansys.com/version/stable/configuration/index.html",
+    "detail": "Describe repeatable studies in machine-readable configuration files."
+  },
+  {
+    "feature": "Database configuration builder",
+    "category": "Automation",
+    "source": "https://edb.docs.pyansys.com/version/stable/configuration/index.html",
+    "detail": "Generate and edit structured layout configuration sections through Python."
+  },
+  {
+    "feature": "Padstack editing API",
+    "category": "Automation",
+    "source": "https://edb.docs.pyansys.com/version/stable/configuration/index.html",
+    "detail": "Modify padstacks using layout scripting."
+  },
+  {
+    "feature": "Programmable excitation setup",
+    "category": "Automation",
+    "source": "https://edb.docs.pyansys.com/version/stable/configuration/index.html",
+    "detail": "Configure ports, sources and sinks by script."
+  },
+  {
+    "feature": "Net classification scripting",
+    "category": "Automation",
+    "source": "https://edb.docs.pyansys.com/version/stable/configuration/index.html",
+    "detail": "Implement custom rules that group nets by electrical role."
+  },
+  {
+    "feature": "Database inspection and repair",
+    "category": "Automation",
+    "source": "https://edb.docs.pyansys.com/version/stable/configuration/index.html",
+    "detail": "Inspect and correct layout data at object level."
+  },
+  {
+    "feature": "Algorithmic layout modification",
+    "category": "Automation",
+    "source": "https://edb.docs.pyansys.com/version/stable/configuration/index.html",
+    "detail": "Construct and change PCB routing geometry in scripts."
+  },
+  {
+    "feature": "Remote layout service",
+    "category": "Automation",
+    "source": "https://edb.docs.pyansys.com/version/stable/grpc_api/index.html",
+    "detail": "Interact with a design database through a gRPC interface."
+  },
+  {
+    "feature": "HPC job scheduling",
+    "category": "Automation",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Submit and control remote solver jobs through platform services."
+  },
+  {
+    "feature": "HPC file transfer",
+    "category": "Automation",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Stage input and results through HPC data services."
+  },
+  {
+    "feature": "Simulation instance provisioning",
+    "category": "Automation",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Manage remote product instances with PyPIM."
+  },
+  {
+    "feature": "Multiphysics orchestration",
+    "category": "Automation",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Coordinate solver exchanges via PySystemCoupling."
+  },
+  {
+    "feature": "Reusable visualization pipelines",
+    "category": "Automation",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Build result filters with the Data Processing Framework."
+  },
+  {
+    "feature": "Results database management",
+    "category": "Automation",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Operate report databases through PyDynamicReporting."
+  },
+  {
+    "feature": "Cross-solver mesh preparation",
+    "category": "Automation",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Prepare surface and volume meshes with PyPrimeMesh."
+  },
+  {
+    "feature": "Python extension toolkits",
+    "category": "Automation",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Develop reusable custom electronic design tools."
+  },
+  {
+    "feature": "Model-based workflow integration",
+    "category": "Automation",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Connect simulation modules using ModelCenter."
+  },
+  {
+    "feature": "Materials database access",
+    "category": "Automation",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Access Granta records programmatically."
+  },
+  {
+    "feature": "Automated electronics reliability",
+    "category": "Automation",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Use Python to drive Sherlock."
+  },
+  {
+    "feature": "Chip power integrity API",
+    "category": "Automation",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Control RedHawk-SC and Totem-SC from scripts."
+  },
+  {
+    "feature": "Simulation surrogate API",
+    "category": "Automation",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Run AI-assisted simulation workflows with PySimAI."
+  },
+  {
+    "feature": "Parametric antenna modeling",
+    "category": "EM",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Generate antenna models through the AEDT toolkit."
+  },
+  {
+    "feature": "5G power density analysis",
+    "category": "EM",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Calculate power-density statistics with the 5G toolkit."
+  },
+  {
+    "feature": "Transformer model setup",
+    "category": "EM",
+    "source": "https://docs.pyansys.com/version/stable/",
+    "detail": "Configure electronic transformer simulations."
+  }
+]

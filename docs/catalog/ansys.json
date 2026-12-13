@@ -1,0 +1,1172 @@
+[
+  {
+    "feature": "IPC-2581 import",
+    "category": "Geometry",
+    "detail": "Load standardized electronic design and fabrication data.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ImportingProjects.htm"
+  },
+  {
+    "feature": "ODB++ import",
+    "category": "Geometry",
+    "detail": "Read PCB manufacturing jobs.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ImportingProjects.htm"
+  },
+  {
+    "feature": "GDSII import",
+    "category": "Geometry",
+    "detail": "Load chip or package mask layout.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ImportingProjects.htm"
+  },
+  {
+    "feature": "DXF import",
+    "category": "Geometry",
+    "detail": "Read two-dimensional CAD geometry.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ImportingProjects.htm"
+  },
+  {
+    "feature": "Mentor board import",
+    "category": "Geometry",
+    "detail": "Read supported Board Station, HKP and PADS designs.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ImportingProjects.htm"
+  },
+  {
+    "feature": "Ansys EDB import",
+    "category": "Geometry",
+    "detail": "Load a shared electronic design database.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ImportingProjects.htm"
+  },
+  {
+    "feature": "RLC component value import",
+    "category": "Geometry",
+    "detail": "Populate passive device parameters from an external file.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ImportingProjects.htm"
+  },
+  {
+    "feature": "PCB stackup definition",
+    "category": "Geometry",
+    "detail": "Arrange metal and dielectric layers with explicit heights and thicknesses.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/3DLayout/WorkflowOfAnHFSS3DLayoutDesign.htm"
+  },
+  {
+    "feature": "Layout geometry authoring",
+    "category": "Geometry",
+    "detail": "Draw signal conductors and assign material properties.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/3DLayout/WorkflowOfAnHFSS3DLayoutDesign.htm"
+  },
+  {
+    "feature": "Layer-specific material assignment",
+    "category": "Geometry",
+    "detail": "Specify dielectric and metal properties independently by layer.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/3DLayout/WorkflowOfAnHFSS3DLayoutDesign.htm"
+  },
+  {
+    "feature": "Rigid-flex PCB meshing",
+    "category": "Geometry",
+    "detail": "Generate meshes across rigid and flexible board regions.",
+    "source": "https://www.ansys.com/products/electronics/ansys-hfss"
+  },
+  {
+    "feature": "Chip-package-board assembly",
+    "category": "Geometry",
+    "detail": "Combine chip, package and board structures for a system solve.",
+    "source": "https://www.ansys.com/products/electronics/ansys-hfss"
+  },
+  {
+    "feature": "Protected 3D component reuse",
+    "category": "Geometry",
+    "detail": "Include encapsulated supplier components while protecting internal geometry.",
+    "source": "https://www.ansys.com/products/electronics/ansys-electronics-desktop"
+  },
+  {
+    "feature": "Body-fitted thermal meshing",
+    "category": "Geometry",
+    "detail": "Generate unstructured meshes following component outlines.",
+    "source": "https://www.ansys.com/products/electronics/ansys-electronics-desktop"
+  },
+  {
+    "feature": "Via and solder ball geometry",
+    "category": "Geometry",
+    "detail": "Mesh nonplanar interconnects with planar layout metals.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingSYZParametersinSIwave.htm"
+  },
+  {
+    "feature": "Conductor surface roughness",
+    "category": "EM",
+    "detail": "Model excess conductor loss at material interfaces.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS3DLayout/Content/3DLayout/SettingtheLayerSurfaceRoughness.htm"
+  },
+  {
+    "feature": "Face-specific foil profiles",
+    "category": "EM",
+    "detail": "Choose different foil descriptions for top, bottom and side walls.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS3DLayout/Content/3DLayout/SettingtheLayerSurfaceRoughness.htm"
+  },
+  {
+    "feature": "Groiss conductor correction",
+    "category": "EM",
+    "detail": "Apply an empirical frequency-domain roughness law.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS3DLayout/Content/3DLayout/SettingtheLayerSurfaceRoughness.htm"
+  },
+  {
+    "feature": "Causal Huray roughness",
+    "category": "EM",
+    "detail": "Include both roughness loss and frequency-dependent phase correction.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/HurayModel.htm"
+  },
+  {
+    "feature": "Tabulated material dispersion",
+    "category": "EM",
+    "detail": "Interpolate electrical and magnetic data over frequency.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/Materials/DefiningFrequencyDependentMaterialProperties.htm"
+  },
+  {
+    "feature": "Debye dielectric dispersion",
+    "category": "EM",
+    "detail": "Model dielectric relaxation using Debye parameters.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/Materials/DefiningFrequencyDependentMaterialProperties.htm"
+  },
+  {
+    "feature": "Wideband causal dielectric dispersion",
+    "category": "EM",
+    "detail": "Use the Djordjevic–Sarkar dielectric formulation.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/Materials/DefiningFrequencyDependentMaterialProperties.htm"
+  },
+  {
+    "feature": "Driven modal S-parameters",
+    "category": "EM",
+    "detail": "Calculate power-wave response between excited waveguide modes.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/SolutionTypesinHFSS.htm"
+  },
+  {
+    "feature": "Driven terminal S-parameters",
+    "category": "EM",
+    "detail": "Resolve multiconductor terminal voltages and currents in a driven field solve.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/SolutionTypesinHFSS.htm"
+  },
+  {
+    "feature": "Transient electromagnetic fields",
+    "category": "EM",
+    "detail": "Solve pulsed excitation in the time domain including ESD cases.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/SolutionTypesinHFSS.htm"
+  },
+  {
+    "feature": "Electromagnetic eigenmodes",
+    "category": "EM",
+    "detail": "Calculate resonant frequencies and associated field shapes.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/SolutionTypesinHFSS.htm"
+  },
+  {
+    "feature": "Characteristic mode analysis",
+    "category": "EM",
+    "detail": "Solve for weighted modal currents, significance and quality factors.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/SolutionTypesinHFSS.htm"
+  },
+  {
+    "feature": "Automatic open-region setup",
+    "category": "EM",
+    "detail": "Generate an exterior region and appropriate radiation boundary.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/SolutionTypesinHFSS.htm"
+  },
+  {
+    "feature": "Mesh fusion",
+    "category": "EM",
+    "detail": "Combine independently meshed FEM components in one simulation.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/SolutionTypesinHFSS.htm"
+  },
+  {
+    "feature": "Finite antenna arrays",
+    "category": "EM",
+    "detail": "Simulate finite element arrays with hybrid region support.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/SolutionTypesinHFSS.htm"
+  },
+  {
+    "feature": "Hybrid FEM and boundary integral coupling",
+    "category": "EM",
+    "detail": "Couple finite elements and boundary integrals across hybrid regions.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningHybridRegions.htm"
+  },
+  {
+    "feature": "Integral equation solver",
+    "category": "EM",
+    "detail": "Assign integral-equation regions in a hybrid electromagnetic model.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningHybridRegions.htm"
+  },
+  {
+    "feature": "Physical optics solver",
+    "category": "EM",
+    "detail": "Approximate scattering on appropriate electrically large structures.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningHybridRegions.htm"
+  },
+  {
+    "feature": "Shooting and bouncing rays",
+    "category": "EM",
+    "detail": "Estimate platform scattering, antenna coupling and radiation.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningHybridRegions.htm"
+  },
+  {
+    "feature": "Perfect electric and magnetic boundaries",
+    "category": "EM",
+    "detail": "Constrain conducting or magnetic surfaces in the field model.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningBoundariesinHFSSandHFSSIE.htm"
+  },
+  {
+    "feature": "Finite-conductivity boundaries",
+    "category": "EM",
+    "detail": "Represent a lossy metal through a boundary condition.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningBoundariesinHFSSandHFSSIE.htm"
+  },
+  {
+    "feature": "Layered impedance boundary",
+    "category": "EM",
+    "detail": "Collapse material layers into one surface relation.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningBoundariesinHFSSandHFSSIE.htm"
+  },
+  {
+    "feature": "Linked impedance boundary",
+    "category": "EM",
+    "detail": "Reuse impedance boundary information from another design.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningBoundariesinHFSSandHFSSIE.htm"
+  },
+  {
+    "feature": "Gradient roughness boundary",
+    "category": "EM",
+    "detail": "Approximate a rough conductor using a gradient surface model.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningBoundariesinHFSSandHFSSIE.htm"
+  },
+  {
+    "feature": "Lumped RLC boundaries",
+    "category": "EM",
+    "detail": "Place a parallel combination of discrete circuit elements on a surface.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningBoundariesinHFSSandHFSSIE.htm"
+  },
+  {
+    "feature": "Periodic boundaries",
+    "category": "EM",
+    "detail": "Link corresponding surface fields with a phase offset.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningBoundariesinHFSSandHFSSIE.htm"
+  },
+  {
+    "feature": "Symmetry planes",
+    "category": "EM",
+    "detail": "Use electric or magnetic symmetry to reduce a problem.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningBoundariesinHFSSandHFSSIE.htm"
+  },
+  {
+    "feature": "Perfectly matched layers",
+    "category": "EM",
+    "detail": "Absorb outgoing fields in a surrounding mesh region.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningBoundariesinHFSSandHFSSIE.htm"
+  },
+  {
+    "feature": "Radiation boundary",
+    "category": "EM",
+    "detail": "Apply an absorbing field condition at the exterior surface.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningBoundariesinHFSSandHFSSIE.htm"
+  },
+  {
+    "feature": "Infinite ground plane",
+    "category": "EM",
+    "detail": "Account for an electrically extensive plane in radiation calculations.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/AssigningBoundariesinHFSSandHFSSIE.htm"
+  },
+  {
+    "feature": "Wave ports",
+    "category": "EM",
+    "detail": "Launch transmission-line cross-section modes.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS3DLayout/Content/3DLayout/HFSSPortTypes.htm"
+  },
+  {
+    "feature": "Lumped ports",
+    "category": "EM",
+    "detail": "Excite a structure with a horizontal, vertical or coaxial voltage gap.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS3DLayout/Content/3DLayout/HFSSPortTypes.htm"
+  },
+  {
+    "feature": "Pin-based ports",
+    "category": "EM",
+    "detail": "Assign layout excitation through component pins.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS3DLayout/Content/3DLayout/HFSSPortTypes.htm"
+  },
+  {
+    "feature": "Port de-embedding",
+    "category": "EM",
+    "detail": "Remove a modeled launch or shift the measurement reference.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS3DLayout/Content/3DLayout/HFSSPortTypes.htm"
+  },
+  {
+    "feature": "Adaptive electromagnetic meshing",
+    "category": "EM",
+    "detail": "Refine the field mesh using solution feedback.",
+    "source": "https://www.ansys.com/products/electronics/ansys-hfss"
+  },
+  {
+    "feature": "Installed antenna modeling",
+    "category": "EM",
+    "detail": "Evaluate antennas and placement on surrounding platforms.",
+    "source": "https://www.ansys.com/products/electronics/ansys-hfss"
+  },
+  {
+    "feature": "RF cosite interference",
+    "category": "EM",
+    "detail": "Assess interference between nearby RF systems.",
+    "source": "https://www.ansys.com/products/electronics/ansys-hfss"
+  },
+  {
+    "feature": "2.5D full-wave layout solver",
+    "category": "EM",
+    "detail": "Extract PCB and package networks with a hybrid planar solver.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingSYZParametersinSIwave.htm"
+  },
+  {
+    "feature": "Quasi-static hotspot partitioning",
+    "category": "EM",
+    "detail": "Detect regions needing a local 3D parasitic solution.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingSYZParametersinSIwave.htm"
+  },
+  {
+    "feature": "Full-wave regional extraction",
+    "category": "EM",
+    "detail": "Embed user-selected HFSS regions into a board-level channel solution.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingSYZParametersinSIwave.htm"
+  },
+  {
+    "feature": "Discrete frequency sweep",
+    "category": "EM",
+    "detail": "Solve at a prescribed list of frequencies.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingSYZParametersinSIwave.htm"
+  },
+  {
+    "feature": "Adaptive interpolating sweep",
+    "category": "EM",
+    "detail": "Select additional solves using a rational fit and error tolerance.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingSYZParametersinSIwave.htm"
+  },
+  {
+    "feature": "3D layout electromagnetic extraction",
+    "category": "EM",
+    "detail": "Extract selected nets or traces in a PCB or package with 3D fields.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Prismatic package solver",
+    "category": "EM",
+    "detail": "Use prismatic finite elements for package SI and PI extraction.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Near-field EMI analysis",
+    "category": "EM",
+    "detail": "Resolve electromagnetic fields near an operating board.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Far-field emissions",
+    "category": "EM",
+    "detail": "Evaluate radiated board emissions beyond the near field.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Plane-wave susceptibility",
+    "category": "EM",
+    "detail": "Calculate voltage induced by an incident wave of specified angle and polarization.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "3D quasi-static RLGC extraction",
+    "category": "EM",
+    "detail": "Extract frequency-dependent resistance, partial inductance, capacitance and conductance.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Fast multipole acceleration",
+    "category": "EM",
+    "detail": "Accelerate a 3D method-of-moments parasitic solution.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Skin effect",
+    "category": "EM",
+    "detail": "Include frequency-dependent conductor current confinement.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Proximity effect",
+    "category": "EM",
+    "detail": "Account for redistribution of current due to neighboring conductors.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Dielectric loss",
+    "category": "EM",
+    "detail": "Include dielectric dissipation in parasitic extraction.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Ohmic conductor loss",
+    "category": "EM",
+    "detail": "Model finite resistance of current paths.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Complex source excitation",
+    "category": "EM",
+    "detail": "Set source phase and magnitude for resistance and inductance studies.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Touch-panel unit cells",
+    "category": "EM",
+    "detail": "Extract touch-sensor parasitics using unit cells or thin planes.",
+    "source": "https://www.ansys.com/products/electronics/ansys-siwave"
+  },
+  {
+    "feature": "Busbar parasitic extraction",
+    "category": "EM",
+    "detail": "Estimate coupled parasitics for power conductors and conversion assemblies.",
+    "source": "https://www.ansys.com/products/electronics/ansys-siwave"
+  },
+  {
+    "feature": "2D quasi-static RLGC extraction",
+    "category": "SI",
+    "detail": "Solve transmission-line cross sections for per-length parameters using finite elements.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Cable cross-section extraction",
+    "category": "SI",
+    "detail": "Build electrical models from cable cross sections.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Characteristic impedance matrices",
+    "category": "SI",
+    "detail": "Resolve multiconductor characteristic impedances.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Differential and common mode impedance",
+    "category": "SI",
+    "detail": "Calculate coupled-line impedances for the two excitation symmetries.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Propagation delay",
+    "category": "SI",
+    "detail": "Obtain velocity and time of flight from a field-derived line model.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Line attenuation",
+    "category": "SI",
+    "detail": "Predict amplitude decay along a uniform interconnect.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Effective permittivity",
+    "category": "SI",
+    "detail": "Extract propagation-related dielectric loading.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Near-end crosstalk",
+    "category": "SI",
+    "detail": "Derive near-end coupling for transmission lines.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Far-end crosstalk",
+    "category": "SI",
+    "detail": "Derive far-end coupling for transmission lines.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Equivalent SPICE model export",
+    "category": "SI",
+    "detail": "Convert extracted quasi-static parasitics into a circuit model.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Layout impedance scanning",
+    "category": "SI",
+    "detail": "Survey trace impedances over PCB or package layouts.",
+    "source": "https://www.ansys.com/products/electronics/ansys-siwave"
+  },
+  {
+    "feature": "Layout crosstalk scanning",
+    "category": "SI",
+    "detail": "Locate coupled traces and determine coupling coefficients.",
+    "source": "https://www.ansys.com/products/electronics/ansys-siwave"
+  },
+  {
+    "feature": "Package IBIS parasitic extraction",
+    "category": "SI",
+    "detail": "Generate package interconnect parasitics for signals and supply pins.",
+    "source": "https://www.ansys.com/products/electronics/ansys-siwave"
+  },
+  {
+    "feature": "Pin-to-pin waveform simulation",
+    "category": "SI",
+    "detail": "Use frequency-dependent W-element traces and buffer models to simulate a signal path.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Automated TDR setup",
+    "category": "SI",
+    "detail": "Create reference pin groups, ports and a reflectometry circuit from a layout.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Dynamic circuit co-simulation",
+    "category": "SI",
+    "detail": "Connect selected layout nets and buffers to a schematic through an updating N-port.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "N-port model insertion",
+    "category": "SI",
+    "detail": "Embed a component described by measured or simulated network data.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/3DLayout/WorkflowOfAnHFSS3DLayoutDesign.htm"
+  },
+  {
+    "feature": "Differential port mapping",
+    "category": "SI",
+    "detail": "Assign paired terminals and their reference impedances across ports.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS/Content/HFSS/SetDifferentialPairs.htm"
+  },
+  {
+    "feature": "Mixed-mode network conversion",
+    "category": "SI",
+    "detail": "Display differential and common-mode network terms.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/NdExplorerRibbon.htm"
+  },
+  {
+    "feature": "Network data smoothing",
+    "category": "SI",
+    "detail": "Smooth traces across frequency samples.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/NdExplorerRibbon.htm"
+  },
+  {
+    "feature": "Insertion loss",
+    "category": "SI",
+    "detail": "Select forward transmission terms and their reverse counterparts.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/CellFiltering.htm"
+  },
+  {
+    "feature": "Return loss",
+    "category": "SI",
+    "detail": "Inspect reflection at each network port.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/CellFiltering.htm"
+  },
+  {
+    "feature": "S, Y and Z parameter analysis",
+    "category": "SI",
+    "detail": "Inspect scattering, admittance and impedance representations by port and frequency.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/NdExplorerOverview.htm"
+  },
+  {
+    "feature": "Network data comparison",
+    "category": "SI",
+    "detail": "Compare network matrices and frequency traces.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ExploringNetworkDataandModifyingtheDisplay.htm"
+  },
+  {
+    "feature": "Network matrix visualization",
+    "category": "SI",
+    "detail": "Inspect color-coded matrices and statistics over frequency.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ExploringNetworkDataandModifyingtheDisplay.htm"
+  },
+  {
+    "feature": "Network macromodel export",
+    "category": "SI",
+    "detail": "Generate a compact circuit representation from a frequency-domain network.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ExportingDatafromNdExplorer.htm"
+  },
+  {
+    "feature": "Full-wave SPICE model export",
+    "category": "SI",
+    "detail": "Generate a circuit submodel from a field-solver frequency sweep.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingSYZParametersinSIwave.htm"
+  },
+  {
+    "feature": "PRBS generation",
+    "category": "SI",
+    "detail": "Drive data and address nets with prescribed pseudo-random bit patterns.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardSettings.htm"
+  },
+  {
+    "feature": "Per-lane pattern seeds",
+    "category": "SI",
+    "detail": "Assign deterministic, per-bit or random PRBS seeds.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardSettings.htm"
+  },
+  {
+    "feature": "DDR net classification",
+    "category": "SI",
+    "detail": "Identify DQ, DQS, clock and address groups from layout names.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardRunningSims.htm"
+  },
+  {
+    "feature": "DDR speed and command rate configuration",
+    "category": "SI",
+    "detail": "Configure memory type, transfer speed and command frequency.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardRunningSims.htm"
+  },
+  {
+    "feature": "DQ to DQS association",
+    "category": "SI",
+    "detail": "Map data to strobe or clock groups and adjust timing offsets.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardRunningSims.htm"
+  },
+  {
+    "feature": "DDR read and write simulation",
+    "category": "SI",
+    "detail": "Build separate topologies with controller and device roles swapped.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardRunningSims.htm"
+  },
+  {
+    "feature": "DDR command and address analysis",
+    "category": "SI",
+    "detail": "Configure address and clock drivers and receiver models independently.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardRunningSims.htm"
+  },
+  {
+    "feature": "IBIS buffer simulation",
+    "category": "SI",
+    "detail": "Attach nonlinear driver and receiver models to channel pins.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardRunningSims.htm"
+  },
+  {
+    "feature": "Automatic IBIS pin matching",
+    "category": "SI",
+    "detail": "Assign buffer models using component and pin names.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardRunningSims.htm"
+  },
+  {
+    "feature": "On-die termination",
+    "category": "SI",
+    "detail": "Select receiver termination behavior for read and write states.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardRunningSims.htm"
+  },
+  {
+    "feature": "IBIS corner sweeps",
+    "category": "SI",
+    "detail": "Simulate minimum, typical, maximum, fast and slow device behavior.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardRunningSims.htm"
+  },
+  {
+    "feature": "Power-aware DDR simulation",
+    "category": "SI",
+    "detail": "Include regulators, grouped supply pins and power-rail waveforms.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardRunningSims.htm"
+  },
+  {
+    "feature": "Touchstone channel input",
+    "category": "SI",
+    "detail": "Supply an S-parameter file to a transient channel simulation.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardRunningSims.htm"
+  },
+  {
+    "feature": "State-space channel input",
+    "category": "SI",
+    "detail": "Run a transient simulation from a state-space representation.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardRunningSims.htm"
+  },
+  {
+    "feature": "Eye diagram analysis",
+    "category": "SI",
+    "detail": "Generate receive eyes and driver or receiver waveform plots.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DDRwizardRunningSims.htm"
+  },
+  {
+    "feature": "IBIS-AMI channel simulation",
+    "category": "SI",
+    "detail": "Run transmitter and receiver algorithmic models across a linear channel.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Circuit/Content/Circuit/CircuitTimeDomainAnalyses.htm"
+  },
+  {
+    "feature": "Statistical eye analysis",
+    "category": "SI",
+    "detail": "Estimate eye performance statistically including jitter.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Circuit/Content/Circuit/CircuitTimeDomainAnalyses.htm"
+  },
+  {
+    "feature": "Bit error rate contours",
+    "category": "SI",
+    "detail": "Estimate BER variation over the eye and overlay contours.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Circuit/Content/Circuit/CircuitTimeDomainAnalyses.htm"
+  },
+  {
+    "feature": "Single-transition eye approximation",
+    "category": "SI",
+    "detail": "Use transition simulations to estimate channel BER.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Circuit/Content/Circuit/CircuitTimeDomainAnalyses.htm"
+  },
+  {
+    "feature": "DC operating point analysis",
+    "category": "SI",
+    "detail": "Find circuit bias voltages and currents from device models.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Circuit/Content/Circuit/CircuitTimeDomainAnalyses.htm"
+  },
+  {
+    "feature": "Circuit transient simulation",
+    "category": "SI",
+    "detail": "Integrate circuit equations with explicit or solved initial conditions.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Circuit/Content/Circuit/CircuitTimeDomainAnalyses.htm"
+  },
+  {
+    "feature": "Small-signal AC analysis",
+    "category": "SI",
+    "detail": "Linearize about the circuit bias point.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Circuit/Content/Circuit/CircuitTimeDomainAnalyses.htm"
+  },
+  {
+    "feature": "Harmonic balance",
+    "category": "SI",
+    "detail": "Find periodic nonlinear circuit response in the frequency domain.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Circuit/Content/Circuit/CircuitTimeDomainAnalyses.htm"
+  },
+  {
+    "feature": "Circuit noise analysis",
+    "category": "SI",
+    "detail": "Analyze noise with a biased device model.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Circuit/Content/Circuit/CircuitTimeDomainAnalyses.htm"
+  },
+  {
+    "feature": "HSPICE integration",
+    "category": "SI",
+    "detail": "Run supported external HSPICE analyses from a schematic.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Circuit/Content/Circuit/CircuitTimeDomainAnalyses.htm"
+  },
+  {
+    "feature": "EMI design rule checks",
+    "category": "Verification",
+    "detail": "Scan layouts against editable interference rules before field simulation.",
+    "source": "https://www.ansys.com/products/electronics/ansys-siwave"
+  },
+  {
+    "feature": "DDR virtual compliance",
+    "category": "Verification",
+    "detail": "Check a memory interface against protocol-specific electrical rules.",
+    "source": "https://www.ansys.com/products/electronics/ansys-siwave"
+  },
+  {
+    "feature": "USB-C virtual compliance",
+    "category": "Verification",
+    "detail": "Generate protocol-specific electrical conformance reports.",
+    "source": "https://www.ansys.com/products/electronics/ansys-siwave"
+  },
+  {
+    "feature": "Channel operating margin",
+    "category": "Verification",
+    "detail": "Calculate Ethernet COM for supported IEEE 802.3 profiles.",
+    "source": "https://www.ansys.com/products/electronics/ansys-siwave"
+  },
+  {
+    "feature": "Eye mask checks",
+    "category": "Verification",
+    "detail": "Check an eye against configurable mask boundaries.",
+    "source": "https://www.ansys.com/products/electronics/ansys-siwave"
+  },
+  {
+    "feature": "Frequency limit checks",
+    "category": "Verification",
+    "detail": "Apply user-defined limit lines in compliance analysis.",
+    "source": "https://www.ansys.com/products/electronics/ansys-siwave"
+  },
+  {
+    "feature": "Network causality checking",
+    "category": "Verification",
+    "detail": "Test and plot causality of network data.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ExploringNetworkDataandModifyingtheDisplay.htm"
+  },
+  {
+    "feature": "Passivity enforcement",
+    "category": "Verification",
+    "detail": "Correct a fitted network to enforce passivity.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingSYZParametersinSIwave.htm"
+  },
+  {
+    "feature": "Causality enforcement",
+    "category": "Verification",
+    "detail": "Constrain the frequency-domain model for causal behavior.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingSYZParametersinSIwave.htm"
+  },
+  {
+    "feature": "DC setup validation",
+    "category": "Verification",
+    "detail": "Check a power delivery simulation setup before solution.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingDCSimulations.htm"
+  },
+  {
+    "feature": "ISO 26262 tooling support",
+    "category": "Verification",
+    "detail": "Use a parasitic extraction tool with documented functional-safety compliance.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "S-parameter passivity checking",
+    "category": "Verification",
+    "detail": "Assess sampled scattering matrix passivity as a function of frequency.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/DisplayingStatisticsbyFrequency.htm"
+  },
+  {
+    "feature": "Touchstone export",
+    "category": "SI",
+    "detail": "Write an n-port file for another network or circuit tool.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ExportingSYZInformation.htm"
+  },
+  {
+    "feature": "IBIS ICM export",
+    "category": "SI",
+    "detail": "Package network parameters with named-port mapping.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ExportingSYZInformation.htm"
+  },
+  {
+    "feature": "Time-domain reflectometry",
+    "category": "SI",
+    "detail": "Reconstruct apparent impedance over time from reflected waves.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS3DLayout/Content/ReportsandPostProc/PlottingintheTimeDomain.htm"
+  },
+  {
+    "feature": "Step and impulse response",
+    "category": "SI",
+    "detail": "Apply finite-rise steps or impulse excitation to network spectra.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS3DLayout/Content/ReportsandPostProc/PlottingintheTimeDomain.htm"
+  },
+  {
+    "feature": "Port renormalization",
+    "category": "SI",
+    "detail": "Refer network data to a selected constant port impedance.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/HFSS3DLayout/Content/ReportsandPostProc/PlottingintheTimeDomain.htm"
+  },
+  {
+    "feature": "DC IR drop",
+    "category": "PI",
+    "detail": "Calculate DC supply voltage loss from regulator to loads.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingDCSimulations.htm"
+  },
+  {
+    "feature": "DC current density",
+    "category": "PI",
+    "detail": "Map current density in layout conductors.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingDCSimulations.htm"
+  },
+  {
+    "feature": "Via current",
+    "category": "PI",
+    "detail": "Calculate DC flow through vias.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingDCSimulations.htm"
+  },
+  {
+    "feature": "Component-level DC power paths",
+    "category": "PI",
+    "detail": "Resolve resistor, inductor, bondwire and source contributions.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingDCSimulations.htm"
+  },
+  {
+    "feature": "Distributed current loads",
+    "category": "PI",
+    "detail": "Distribute current over multiple supply pins.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingDCSimulations.htm"
+  },
+  {
+    "feature": "Equipotential electrode regions",
+    "category": "PI",
+    "detail": "Join defined contact areas electrically for DC solution.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingDCSimulations.htm"
+  },
+  {
+    "feature": "DC contact resistance",
+    "category": "PI",
+    "detail": "Represent interface resistance arising from thin contact films.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Power-plane resonance modes",
+    "category": "PI",
+    "detail": "Find the voltage modes and resonant frequencies of plane cavities.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingResonantModes.htm"
+  },
+  {
+    "feature": "Electromigration lifetime",
+    "category": "PI",
+    "detail": "Estimate conductor mean time to failure using Black’s equation.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "AC voltage and current mapping",
+    "category": "PI",
+    "detail": "Compute board or package field distributions under AC excitation.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Board PDN impedance",
+    "category": "PI",
+    "detail": "Extract frequency-dependent supply impedance from physical board geometry.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Die and package PDN channel",
+    "category": "PI",
+    "detail": "Generate a combined power path with die, package and regulator models.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "On-die RC power grid",
+    "category": "PI",
+    "detail": "Represent on-chip distribution parasitics between die connection points.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Capacitor loop inductance and sensitivity",
+    "category": "PI",
+    "detail": "Evaluate contributions of installed capacitors to power delivery.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Passive component impedance library",
+    "category": "PI",
+    "detail": "Inspect vendor and imported capacitor or inductor data as frequency traces.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Package RLGC maps",
+    "category": "PI",
+    "detail": "Plot resistance and inductance spatially on a package.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Chip power model exchange",
+    "category": "PI",
+    "detail": "Exchange CPM or simultaneous switching netlists with IC-level power tools.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Target impedance mask",
+    "category": "PI",
+    "detail": "Compare PDN response against a specified frequency-dependent limit.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningthePIAdvisor.htm"
+  },
+  {
+    "feature": "Decoupling optimization",
+    "category": "PI",
+    "detail": "Select capacitor types, counts and placements under cost and impedance constraints.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningthePIAdvisor.htm"
+  },
+  {
+    "feature": "Power schematic generation",
+    "category": "PI",
+    "detail": "Derive a schematic from power-integrity simulation data.",
+    "source": "https://www.ansys.com/products/electronics/ansys-siwave"
+  },
+  {
+    "feature": "3D broadband power integrity",
+    "category": "PI",
+    "detail": "Analyze high-frequency chip, package and board power delivery with 3D fields.",
+    "source": "https://www.ansys.com/products/electronics/ansys-hfss"
+  },
+  {
+    "feature": "Electrical loss to thermal coupling",
+    "category": "Thermal",
+    "detail": "Transfer spatial DC heating results to a thermal model.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingDCSimulations.htm"
+  },
+  {
+    "feature": "Temperature feedback to DC",
+    "category": "Thermal",
+    "detail": "Use a spatial temperature map when solving current flow.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/ComputingDCSimulations.htm"
+  },
+  {
+    "feature": "Layout-linked thermal models",
+    "category": "Thermal",
+    "detail": "Synchronize thermal board geometry with an electrical layout.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Icepak/Content/Icepak/CreatingPCBs.htm"
+  },
+  {
+    "feature": "PCB orthotropic conductivity mapping",
+    "category": "Thermal",
+    "detail": "Estimate direction-dependent thermal conductivity using local metal fractions.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Icepak/Content/Icepak/CreatingPCBs.htm"
+  },
+  {
+    "feature": "Package interconnect thermal models",
+    "category": "Thermal",
+    "detail": "Include solder balls, bumps and bondwires in thermal package geometry.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Icepak/Content/Icepak/CreatingPCBs.htm"
+  },
+  {
+    "feature": "Steady-state thermal solution",
+    "category": "Thermal",
+    "detail": "Compute equilibrium temperatures for an electronic system.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Transient thermal solution",
+    "category": "Thermal",
+    "detail": "Predict temperature evolution under changing loads.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Heat conduction",
+    "category": "Thermal",
+    "detail": "Resolve heat spreading through solids.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Convection",
+    "category": "Thermal",
+    "detail": "Resolve heat exchange between surfaces and flowing coolant.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Thermal radiation",
+    "category": "Thermal",
+    "detail": "Model radiative heat exchange.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Solar loading",
+    "category": "Thermal",
+    "detail": "Include heat input from sunlight.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Conjugate heat transfer",
+    "category": "Thermal",
+    "detail": "Solve coupled fluid and solid thermal fields.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Laminar and turbulent flow",
+    "category": "Thermal",
+    "detail": "Choose flow models suited to enclosure or cooling conditions.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Electronics airflow analysis",
+    "category": "Thermal",
+    "detail": "Evaluate fans and heat sinks using board and system airflow.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Liquid cooling",
+    "category": "Thermal",
+    "detail": "Analyze electronic components cooled by circulating liquid.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Multiple-fluid systems",
+    "category": "Thermal",
+    "detail": "Resolve thermal designs involving distinct fluid domains.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Thermoelectric cooler modeling",
+    "category": "Thermal",
+    "detail": "Include active thermoelectric heat pumping.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Thermal resistance networks",
+    "category": "Thermal",
+    "detail": "Represent components with compact thermal networks.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Variable-flow thermal reduced models",
+    "category": "Thermal",
+    "detail": "Predict response to varying power and cooling using reduced models.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Dynamic thermal management",
+    "category": "Thermal",
+    "detail": "Include system control actions in a thermal study.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Thermal package characterization",
+    "category": "Thermal",
+    "detail": "Determine package-level heat transfer performance.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Thermomechanical stress",
+    "category": "Thermal",
+    "detail": "Transfer temperature fields into structural analysis.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Solder fatigue assessment",
+    "category": "Verification",
+    "detail": "Couple thermal histories to multi-axis joint fatigue analysis.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Dielectric breakdown reliability",
+    "category": "Verification",
+    "detail": "Connect thermal models with insulation reliability workflows.",
+    "source": "https://www.ansys.com/products/electronics/ansys-icepak"
+  },
+  {
+    "feature": "Python automation API",
+    "category": "Automation",
+    "detail": "Use Python to control electromagnetic design and simulation.",
+    "source": "https://www.ansys.com/products/electronics/ansys-hfss"
+  },
+  {
+    "feature": "Cloud execution",
+    "category": "Automation",
+    "detail": "Scale electromagnetic workloads onto cloud resources.",
+    "source": "https://www.ansys.com/products/electronics/ansys-hfss"
+  },
+  {
+    "feature": "GPU field solving",
+    "category": "Automation",
+    "detail": "Accelerate frequency sweeps with GPU sparse solves, listed as beta.",
+    "source": "https://www.ansys.com/products/electronics/ansys-hfss"
+  },
+  {
+    "feature": "Parametric sweeps",
+    "category": "Automation",
+    "detail": "Evaluate combinations of input variables and collect result tables.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Distributed job management",
+    "category": "Automation",
+    "detail": "Schedule parameter cases on multiple compute systems.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "Design optimization",
+    "category": "Automation",
+    "detail": "Search user-defined objectives with continuous or integer constraints.",
+    "source": "https://www.ansys.com/products/electronics/ansys-q3d-extractor"
+  },
+  {
+    "feature": "2D and 3D reports",
+    "category": "Automation",
+    "detail": "Export analysis plots and statistics.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/CreatingReports.htm"
+  },
+  {
+    "feature": "Animated result playback",
+    "category": "Automation",
+    "detail": "Create moving views of solution data.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/CreatingReports.htm"
+  },
+  {
+    "feature": "HTML report generation",
+    "category": "Automation",
+    "detail": "Publish model setup and numerical results for browser review.",
+    "source": "https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/SIwave/Content/RunningSimulations.htm"
+  },
+  {
+    "feature": "Multidomain simulation",
+    "category": "Automation",
+    "detail": "Coordinate field, circuit, thermal and structural simulation workflows.",
+    "source": "https://www.ansys.com/products/electronics/ansys-siwave"
+  }
+]

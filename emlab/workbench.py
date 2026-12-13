@@ -55,7 +55,7 @@ def study(payload, options, root):
         path=folder/"input.s4p"
         path.write_text(payload["upload"],encoding="utf-8")
     else:
-        if kind in ("board","audit","route","solid") and payload.get("upload"):
+        if kind in ("board","audit","route","solid","cutout") and payload.get("upload"):
             board=folder/"input.kicad_pcb"
             board.write_text(payload["upload"],encoding="utf-8")
             spec["board"]=str(board)

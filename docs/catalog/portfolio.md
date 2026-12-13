@@ -1,0 +1,152 @@
+# Portfolio index and scope
+
+The [Ansys site map](https://www.ansys.com/site-map) listed 80 product labels in its product section. The [PyAnsys catalog](https://docs.pyansys.com/version/stable/) showed 61 libraries, toolkits and support projects. These indexes distinguish the wider portfolios from feature rows for the PCB workbench. Names indicate that a product was indexed, without implying that every command, option or product release was audited. A Python interface is not an independent solver.
+
+The feature matrix covers electronics, PCB design, power delivery, fields, thermal analysis, reliability and selected automation. Other product families such as optics, vehicle simulation, geoscience, turbomachinery and embedded code generation are outside its denominator. The PyAnsys portion emphasizes PyAEDT, PyEDB, data processing and engineering automation. Several names in the Python directory are development utilities.
+
+## Ansys product index
+
+- Additive Suite
+- Autodyn
+- AVxcelerate Headlamp
+- AVxcelerate Sensors
+- BladeModeler
+- CFX
+- Chemkin
+- Charge Plus
+- ConceptEV
+- Discovery
+- Digital Safety Manager
+- DME Component Library
+- EMC Plus
+- EnSight
+- FENSAP-ICE
+- Fluent
+- Forming
+- Forte
+- Granta Collaborations
+- Granta EduPack
+- Granta Materials Data Library
+- Granta MI Enterprise
+- Granta MI Pro
+- Granta Selector
+- HFSS
+- HFSS-IC
+- Icepak
+- Lumerical CML Compiler
+- Lumerical FDTD
+- Lumerical INTERCONNECT
+- Lumerical MODE
+- Lumerical Multiphysics
+- LS-DYNA
+- Maxwell
+- MCalibration
+- Mechanical
+- medini analyze
+- medini analyze for Cybersecurity
+- medini analyze for Semiconductors
+- Meshing
+- Minerva
+- ModelCenter
+- Model Fuel Library
+- Motion
+- Motor-CAD
+- nCode DesignLife
+- Nuhertz FilterSolutions
+- Orbit Determination Tool Kit (ODTK)
+- optiSlang
+- Perceive EM
+- Polyflow
+- PolyuMod
+- Q3D Extractor
+- Rocky
+- Saber
+- SCADE Architect
+- SCADE Display
+- SCADE LifeCycle
+- SCADE One
+- SCADE Solutions for ARINC 661
+- SCADE Suite
+- SCADE Test
+- SCADE Vision
+- Sherlock
+- SimAI
+- Simpleware
+- SIwave
+- Sound
+- SpaceClaim
+- Speos
+- Systems Tool Kit (STK)
+- System Coupling
+- Thermal Desktop
+- TPT
+- TurboGrid
+- TwinAI
+- Twin Builder
+- Vista TF
+- Workbench
+- Zemax OpticStudio
+
+## PyAnsys project index
+
+- PyMAPDL
+- PyFluent
+- PyAEDT
+- PyDPF - Core
+- PyAnsys Geometry
+- PyDYNA
+- PyMechanical
+- PyMAPDL Reader
+- PyDPF - Post
+- PyFluent - Visualization
+- Ansys Python Manager
+- PyLumerical
+- PyTwin
+- PySTK
+- PyPrimeMesh
+- Ansys Sphinx Theme
+- PyEDB
+- PyMotorCAD
+- PyOptislang
+- PySpeos
+- PyRocky
+- PyAEDT Antenna Toolkit
+- Ansys GitHub Actions
+- PySimAI
+- PyAEDT Common Toolkit
+- PyDynamicReporting
+- PyDPF - Composites
+- PySystemCoupling
+- PyTurboGrid
+- PyEnSight
+- Ansys Repository Templates
+- PySherlock
+- PySAM SysML2
+- PyAnsys Cheat Sheets
+- API Eigen Example
+- Ansys Tools Repository Sync
+- Reviewer Bot
+- PyACP
+- PyAnsys Sound
+- PyEDB - Core
+- PyScadeOne
+- Ansys 5G Wizard
+- PySeascape
+- PyWorkbench
+- PyConverter-XML2Py
+- PyAnsys Math
+- PyCFX
+- PyPIM
+- Magnet Segmentation Toolkit
+- Electronic Transformer ToolKit
+- Ansys pre-commit Hooks
+- Ansys all-members team
+- PyHPS
+- PyModelCenter
+- PyAdditive
+- Radar Explorer Toolkit
+- PyConceptEV
+- Shared Components - OpenAPI Common
+- PyChemkin
+- PyGranta
+- PyHPS Data Transfer

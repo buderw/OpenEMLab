@@ -1,0 +1,734 @@
+[
+  {
+    "feature": "DC voltage drop",
+    "category": "PI",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "PowerDC calculates component voltages across boards and IC packages."
+  },
+  {
+    "feature": "3D DC conduction",
+    "category": "PI",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Celsius 3D Workbench resolves IR drop on three-dimensional interconnects."
+  },
+  {
+    "feature": "Current density mapping",
+    "category": "PI",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "PowerDC identifies current crowding and hot spots."
+  },
+  {
+    "feature": "Multiple DC loads",
+    "category": "PI",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Combine several current sinks on an irregular distribution network."
+  },
+  {
+    "feature": "Multiple voltage domains",
+    "category": "PI",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Analyze more than one supply domain in a design."
+  },
+  {
+    "feature": "Power and ground resistance",
+    "category": "PI",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Measure DC resistance along a path or around a return loop."
+  },
+  {
+    "feature": "Multi-terminal resistance measurements",
+    "category": "PI",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Select lumped or multiple terminals independently at either end of a resistance measurement."
+  },
+  {
+    "feature": "Resistive SPICE export",
+    "category": "PI",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Generate a resistive circuit equivalent of the PDN."
+  },
+  {
+    "feature": "Multiboard DC analysis",
+    "category": "PI",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Connect layout blocks electrically and combine their results."
+  },
+  {
+    "feature": "Current-limited worst-case IR drop",
+    "category": "PI",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2023-1-hf2-release-now-available",
+    "detail": "Adjust load currents to find each sink's worst case."
+  },
+  {
+    "feature": "Multiboard current limits",
+    "category": "PI",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Apply current-limited voltage drop analysis across boards."
+  },
+  {
+    "feature": "Power tree visualization",
+    "category": "PI",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Capture the schematic power topology and display supply relationships."
+  },
+  {
+    "feature": "Pre-layout PDN analysis",
+    "category": "PI",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Evaluate sources, sinks and passives before board routing."
+  },
+  {
+    "feature": "Power tree to post-layout setup",
+    "category": "PI",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Transfer schematic assumptions to the routed design."
+  },
+  {
+    "feature": "Remote sense optimization",
+    "category": "PI",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Select a regulator sense location and check voltage compensation."
+  },
+  {
+    "feature": "Regulator current sharing",
+    "category": "PI",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Group regulators and balance their output currents."
+  },
+  {
+    "feature": "Multiphase regulator import",
+    "category": "PI",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2025-1-release-now-available",
+    "detail": "Read phase objects from SPD and group compatible supply settings."
+  },
+  {
+    "feature": "Mixed regulator models",
+    "category": "PI",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-1-release-now-available",
+    "detail": "Combine switch-mode and linear stages in one regulator instance."
+  },
+  {
+    "feature": "Sense path voltage reporting",
+    "category": "PI",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2026-1-release-now-available",
+    "detail": "Separate regulator-to-sense and sense-to-load drops."
+  },
+  {
+    "feature": "Power rating conversion",
+    "category": "PI",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2026-1-release-now-available",
+    "detail": "Derive discrete component current limits from power ratings."
+  },
+  {
+    "feature": "Block power assignment import",
+    "category": "PI",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-1-release-now-available",
+    "detail": "Distribute BPA cell current across the associated supply pins."
+  },
+  {
+    "feature": "Transient sink waveforms",
+    "category": "PI",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2023-1-hf2-release-now-available",
+    "detail": "Read piecewise-linear current histories to drive 3D loads."
+  },
+  {
+    "feature": "Temperature-dependent resistors",
+    "category": "PI",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2023-1-hf2-release-now-available",
+    "detail": "Load temperature versus resistance tables for discrete parts."
+  },
+  {
+    "feature": "Plane cutouts and via fields",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Represent perforated copper, via arrays and narrow current paths."
+  },
+  {
+    "feature": "Bond wires and die attach",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Include these package structures in electrical and thermal studies."
+  },
+  {
+    "feature": "PCB stackup and via geometry",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Retain conductors and vias in the cooling model."
+  },
+  {
+    "feature": "Populated PCB geometry",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Preserve component dimensions and placements from board data."
+  },
+  {
+    "feature": "ODB++ import",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Read PCB manufacturing data for cooling studies."
+  },
+  {
+    "feature": "IPC-2581 import",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Read PCB stackup, routing and placement data from IPC-2581."
+  },
+  {
+    "feature": "Native layout database interfaces",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Exchange board and package designs with Cadence, Mentor, Altium, Zuken and AutoCAD tools."
+  },
+  {
+    "feature": "Direct Allegro import",
+    "category": "Geometry",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/celsius-full-detail-electronics-cooling-simulation",
+    "detail": "Transfer detailed layouts into Celsius EC."
+  },
+  {
+    "feature": "STEP import",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Load STEP solids into the mechanical editor."
+  },
+  {
+    "feature": "IGES import",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Load IGES geometry for electronics cooling."
+  },
+  {
+    "feature": "Native MCAD import",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Import Creo, SOLIDWORKS and CATIA models directly."
+  },
+  {
+    "feature": "ECAD and MCAD assembly",
+    "category": "Geometry",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Combine electrical and mechanical models for system analysis."
+  },
+  {
+    "feature": "Rigid-flex stackup zones",
+    "category": "Geometry",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2026-1-release-now-available",
+    "detail": "PowerDC supports region-specific layer stacks in rigid-flex designs."
+  },
+  {
+    "feature": "Direct solid editing",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Change feature dimensions and positions, sketch holes and add extrusions."
+  },
+  {
+    "feature": "CAD defeaturing",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Detect and remove groups of small holes or chamfers."
+  },
+  {
+    "feature": "Object selection and pattern preview",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Select overlapping objects and preview patterned geometry before applying changes."
+  },
+  {
+    "feature": "Interactive geometry measurement",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Snap measurements to objects in the CAD view."
+  },
+  {
+    "feature": "Interactive PCB what-if edits",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Modify geometry to explore alternatives during analysis."
+  },
+  {
+    "feature": "3D IC assembly creation",
+    "category": "Geometry",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Build stacked die structures schematically or import from Integrity 3D-IC."
+  },
+  {
+    "feature": "Reusable block instances",
+    "category": "Geometry",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2025-1-release-now-available",
+    "detail": "Define and reuse multidie blocks through model and instance managers."
+  },
+  {
+    "feature": "Bump arrays",
+    "category": "Geometry",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-1-release-now-available",
+    "detail": "Generate package interconnect arrays using a setup wizard."
+  },
+  {
+    "feature": "Layer stackup CSV export",
+    "category": "Geometry",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-1-release-now-available",
+    "detail": "Save the 3D IC layer stack in tabular form."
+  },
+  {
+    "feature": "Multiphysics model interchange",
+    "category": "Geometry",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-1-release-now-available",
+    "detail": "Exchange detailed models between Celsius tools in CIM files."
+  },
+  {
+    "feature": "Material library",
+    "category": "Geometry",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-1-release-now-available",
+    "detail": "Assign shared properties to blocks and connections."
+  },
+  {
+    "feature": "Object-based meshing",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Apply component-specific meshing rules with automatic local refinement."
+  },
+  {
+    "feature": "Multilevel unstructured mesh",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Discretize cooling assemblies at several local resolutions."
+  },
+  {
+    "feature": "Adaptive mesh refinement",
+    "category": "Geometry",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-thermal-solver-for-electrothermal-analysis-of-rf-microwave-applications-ds.html",
+    "detail": "Refine solid thermal models for intricate RF and package geometry."
+  },
+  {
+    "feature": "Hex-dominant meshing",
+    "category": "Geometry",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2025-1-release-now-available",
+    "detail": "Generate structured hexahedral meshes in Celsius 3DIC with a separate ANSA license."
+  },
+  {
+    "feature": "Steady-state thermal conduction",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-thermal-solver-for-electrothermal-analysis-of-rf-microwave-applications-ds.html",
+    "detail": "Solve solid temperature distributions with finite elements."
+  },
+  {
+    "feature": "Transient thermal simulation",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Track time-dependent temperatures in an electronics assembly."
+  },
+  {
+    "feature": "Two-way electrothermal coupling",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Iterate current, Joule heating, temperature and conductor resistance."
+  },
+  {
+    "feature": "Transient electrothermal coupling",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-thermal-solver-for-electrothermal-analysis-of-rf-microwave-applications-ds.html",
+    "detail": "Resolve temperature and current density changes in packages, connectors and board transitions."
+  },
+  {
+    "feature": "Multiboard electrothermal analysis",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Couple the temperature and current distributions of connected boards."
+  },
+  {
+    "feature": "Chip-package-board electrothermal analysis",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Link die, package and board studies through Voltus."
+  },
+  {
+    "feature": "Electronics cooling CFD",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/explore/electrothermal-simulation.html",
+    "detail": "Simulate fluid motion and heat transfer around electronic assemblies."
+  },
+  {
+    "feature": "Conjugate heat transfer",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/explore/electrothermal-simulation.html",
+    "detail": "Combine solid FEM and fluid CFD for an enclosure-level thermal solution."
+  },
+  {
+    "feature": "Natural convection",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Analyze cooling driven by buoyancy."
+  },
+  {
+    "feature": "Forced convection",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Evaluate flow driven by cooling equipment."
+  },
+  {
+    "feature": "Thermal radiation",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Account for radiative heat exchange."
+  },
+  {
+    "feature": "Solar heating",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Calculate environmental heat input from sunlight."
+  },
+  {
+    "feature": "Liquid cooling",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Assess heat removal with circulating liquid."
+  },
+  {
+    "feature": "Cooling component library",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Place specialized enclosures, fans, cold plates, sinks and heat pipes."
+  },
+  {
+    "feature": "Coupled 1D and 3D flow networks",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Connect pipes or ducts to 3D fluid models, including transient component powers."
+  },
+  {
+    "feature": "Pressure and flow diagnostics",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Report pressure drop, flow rate, velocity and temperature along a flow path."
+  },
+  {
+    "feature": "Junction and duct resistance",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Evaluate junction loss coefficients and resistance of pipes and ducts."
+  },
+  {
+    "feature": "Perforated flow obstructions",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Compute pressure drop with Reynolds-dependent resistance."
+  },
+  {
+    "feature": "Heat exchanger models",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Specify both fluid circuits of an exchanger."
+  },
+  {
+    "feature": "Fan and pump derating",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Compare rated and reduced rotational speeds."
+  },
+  {
+    "feature": "Cooling control convergence",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Track sensors, controller outputs and control error during a solve."
+  },
+  {
+    "feature": "Heat transfer coefficient assignment",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2023-1-hf2-release-now-available",
+    "detail": "Edit boundary heat transfer coefficients and temperatures in bulk."
+  },
+  {
+    "feature": "CFD coefficient import",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-1-release-now-available",
+    "detail": "Apply heat transfer coefficients from a CFD file to a 3D IC."
+  },
+  {
+    "feature": "Transient and multimode power",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-1-release-now-available",
+    "detail": "Configure time-varying and mode-specific power inputs for stacked chips."
+  },
+  {
+    "feature": "Power map terminal generation",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-1-release-now-available",
+    "detail": "Derive thermal extraction terminals from area-based power maps."
+  },
+  {
+    "feature": "Thermal network extraction",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Reduce a layout or solid model to a system-level thermal network."
+  },
+  {
+    "feature": "Thermal network simulation",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Solve extracted thermal networks for characterization and calibration."
+  },
+  {
+    "feature": "Thermal throttling",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-1-release-now-available",
+    "detail": "Model temperature-based power reduction in a thermal network."
+  },
+  {
+    "feature": "Reduced-order cooling models",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2025-1-hf2-release-now-available",
+    "detail": "Reuse a cold-plate model across flow, inlet temperature and power conditions."
+  },
+  {
+    "feature": "Thermal-mechanical-fluid coupling",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2025-1-hf2-release-now-available",
+    "detail": "Apply spatial temperatures across stacked dies in coupled cooling and stress studies."
+  },
+  {
+    "feature": "Thermal floorplan optimization",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/tools/system-analysis/thermal-solutions/celsius-studio.html",
+    "detail": "Optimize die layout under thermal constraints."
+  },
+  {
+    "feature": "Voltage and frequency corners",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/tools/system-analysis/thermal-solutions/celsius-studio.html",
+    "detail": "Evaluate SoC operating points subject to temperature limits."
+  },
+  {
+    "feature": "Temperature sensor placement",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/tools/system-analysis/thermal-solutions/celsius-studio.html",
+    "detail": "Select sensor locations using the predicted hot spots."
+  },
+  {
+    "feature": "RF device thermal models",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-thermal-solver-for-electrothermal-analysis-of-rf-microwave-applications-ds.html",
+    "detail": "Resolve GaN and GaAs transistors, vias, air bridges and package interconnects."
+  },
+  {
+    "feature": "RF dissipation transfer",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-thermal-solver-for-electrothermal-analysis-of-rf-microwave-applications-ds.html",
+    "detail": "Pass component power losses from Microwave Office harmonic balance to a thermal solve."
+  },
+  {
+    "feature": "Thermal source annotation",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-thermal-solver-for-electrothermal-analysis-of-rf-microwave-applications-ds.html",
+    "detail": "Map predicted temperatures back to individual RF layout heat sources."
+  },
+  {
+    "feature": "Temperature-aware RF simulation",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-thermal-solver-for-electrothermal-analysis-of-rf-microwave-applications-ds.html",
+    "detail": "Evaluate efficiency, compression, bandwidth and gain at predicted device temperatures."
+  },
+  {
+    "feature": "Thermal stress and strain",
+    "category": "Thermal",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-thermal-solver-for-electrothermal-analysis-of-rf-microwave-applications-ds.html",
+    "detail": "Assess differential expansion of dissimilar solids."
+  },
+  {
+    "feature": "Warpage analysis",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Calculate board, package and stacked die deformation under thermal loads."
+  },
+  {
+    "feature": "Electrothermal and structural coupling",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Drive stress calculations with coupled electrical and thermal results."
+  },
+  {
+    "feature": "Transient structural loading",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Apply temperature histories and mechanical line loads, displacements or constraints."
+  },
+  {
+    "feature": "Assembly process warpage",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-1-release-now-available",
+    "detail": "Track distortion through multiple packaging stages."
+  },
+  {
+    "feature": "Geometric nonlinearity",
+    "category": "Thermal",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-1-release-now-available",
+    "detail": "Model large deformations with a total Lagrangian formulation."
+  },
+  {
+    "feature": "Voltage and temperature limits",
+    "category": "Verification",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Check electrical and thermal results against specified thresholds."
+  },
+  {
+    "feature": "Post-layout design rule checking",
+    "category": "Verification",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Confirm routed designs against electrical rules after analysis."
+  },
+  {
+    "feature": "IPC constraint generation",
+    "category": "Verification",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Derive electrical constraints from IPC calculations."
+  },
+  {
+    "feature": "Neckdown detection",
+    "category": "Verification",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Locate resistive bottlenecks in current-carrying routes."
+  },
+  {
+    "feature": "Collision and setup checks",
+    "category": "Verification",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Find geometry collisions and modeling errors before solving."
+  },
+  {
+    "feature": "Threshold-based flow results",
+    "category": "Verification",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Separate flow metrics above and below a temperature limit."
+  },
+  {
+    "feature": "Reusable component models",
+    "category": "Automation",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Share analysis settings for recurring components."
+  },
+  {
+    "feature": "Engineering change tracking",
+    "category": "Automation",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-powerdc-solver-ds.html",
+    "detail": "Reuse PDN setup and track schematic changes through PowerTree."
+  },
+  {
+    "feature": "IC design tool integration",
+    "category": "Automation",
+    "source": "https://www.cadence.com/en_US/home/explore/electrothermal-simulation.html",
+    "detail": "Link in-design analysis to Virtuoso and Innovus workflows."
+  },
+  {
+    "feature": "AI design optimization",
+    "category": "Automation",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Use Optimality to optimize coupled design variables across disciplines."
+  },
+  {
+    "feature": "Parameter sweeps",
+    "category": "Automation",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Run systematic variations of design inputs."
+  },
+  {
+    "feature": "Monte Carlo analysis",
+    "category": "Automation",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Evaluate spread under sampled input variations."
+  },
+  {
+    "feature": "Sensitivity analysis",
+    "category": "Automation",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Measure the effect of design changes on target results."
+  },
+  {
+    "feature": "Python objective functions",
+    "category": "Automation",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2026-1-release-now-available",
+    "detail": "Define custom optimization criteria through Python."
+  },
+  {
+    "feature": "Python thermal control API",
+    "category": "Automation",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2025-1-release-now-available",
+    "detail": "Implement adaptive power-map switching, including PID feedback, in Celsius 3DIC."
+  },
+  {
+    "feature": "Batch DC studies",
+    "category": "Automation",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-1-release-now-available",
+    "detail": "Run multiple current-limited sink cases sequentially."
+  },
+  {
+    "feature": "Distributed parallel solving",
+    "category": "Automation",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Distribute steady or transient simulations across CPU cores and machines."
+  },
+  {
+    "feature": "GPU acceleration",
+    "category": "Automation",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2026-1-release-now-available",
+    "detail": "Run supported Layout and 3D Workbench computations on Linux GPUs."
+  },
+  {
+    "feature": "GPU cooling solver",
+    "category": "Automation",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/celsius-full-detail-electronics-cooling-simulation",
+    "detail": "Use the 2026.1 GPU solver in Celsius EC."
+  },
+  {
+    "feature": "HPC job scheduling",
+    "category": "Automation",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Submit to Windows or Linux nodes and inspect queue priority."
+  },
+  {
+    "feature": "Checkpoint and restart",
+    "category": "Automation",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Recover a steady or transient calculation from a saved iteration."
+  },
+  {
+    "feature": "Automated reports",
+    "category": "Automation",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Generate customizable reports comparing simulation results."
+  },
+  {
+    "feature": "Per-net distribution plots",
+    "category": "Automation",
+    "source": "https://community.cadence.com/cadence_blogs_8/b/pcb/posts/sigrity-and-systems-analysis-2024-0-release-now-available",
+    "detail": "Separate supply and ground maps to inspect local extremes."
+  },
+  {
+    "feature": "3D result visualization",
+    "category": "Automation",
+    "source": "https://www.cadence.com/en_US/home/resources/datasheets/celsius-ec-solver-targets-electronics-cooling-applications-ds.html",
+    "detail": "Inspect simulated fields in a three-dimensional assembly."
+  },
+  {
+    "feature": "Result-plane animations",
+    "category": "Automation",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Sweep section planes through the model and export images or video."
+  },
+  {
+    "feature": "Field legend and extrema controls",
+    "category": "Automation",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Set color intervals and attach min/max markers to particular objects."
+  },
+  {
+    "feature": "Design version management",
+    "category": "Automation",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Manage design alternatives and export the version tree as CSV."
+  },
+  {
+    "feature": "Word report export",
+    "category": "Automation",
+    "source": "https://www.cadence.com/en_US/home/resources/technical-briefs/celsius-ec-solver-tb.html",
+    "detail": "Generate Word documents with selectable report tables."
+  }
+]

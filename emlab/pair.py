@@ -227,10 +227,41 @@ def _line(mode, f, length, z0, rho, area, stack, trace_excess, plane_z):
     return reflection, transmission
 
 
+def synthesize(spec):
+    """Find nominal differential width within supplied manufacturing bounds."""
+    from scipy.optimize import brentq
+    setup=dict(spec)
+    goal=setup.pop("synthesize")
+    target=_number(goal,"target_ohm",minimum=.001)
+    lo=_number(goal,"min_width_mm",minimum=1e-6)
+    hi=_number(goal,"max_width_mm",minimum=1e-6)
+    if lo>=hi:
+        raise ValueError("Provide increasing width bounds.")
+    trace=[]
+    def error(width):
+        r=solve(dict(setup,width_mm=width,include_fields=False))
+        value=r["impedance_diff_ohm"]
+        trace.append([float(width),value])
+        return value-target
+    if error(lo)*error(hi)>0:
+        raise ValueError(f"Target outside endpoint impedances {trace[0][1]:.3f} and {trace[1][1]:.3f} ohm.")
+    width=brentq(error,lo,hi,xtol=1e-8,maxiter=40)
+    result=solve(dict(setup,width_mm=width))
+    residual=result["impedance_diff_ohm"]-target
+    if abs(residual)>.05:
+        raise ValueError("Width search exceeded 0.05 ohm numerical tolerance. Refine the cross-section mesh.")
+    result["synthesis"]=dict(target_ohm=target,width_mm=width,residual_ohm=residual,
+                             evaluated_width_mm_and_ohm=trace)
+    result["warnings"].append("Nominal width synthesis holds edge gap fixed. Round to manufacturing limits and recheck the stackup.")
+    return result
+
+
 def solve(spec: dict) -> dict:
     """Return the 4x4 power-wave S matrix at each frequency, in near +,- / far +,- order."""
     if not isinstance(spec, dict):
         raise ValueError("Expected a pair specification object")
+    if "synthesize" in spec:
+        return synthesize(spec)
     kind = spec.get("kind", "microstrip")
     if kind not in ("microstrip", "stripline"):
         raise ValueError("kind must be microstrip or stripline")

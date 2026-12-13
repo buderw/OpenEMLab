@@ -70,6 +70,11 @@ class TestPDN(unittest.TestCase):
         self.assertEqual(check["failing_sample_ranges"], [{"first_hz": 1e4, "last_hz": 1e8}])
         data["ports"][0]["target_ohm"] = 0.05
         self.assertTrue(solve(data)["driving"]["A"]["sampled_pass"])
+        data["ports"][0]["target_ohm"]={"frequency_hz":[1e4,1e6,1e8],"ohm":[.08,.03,.09]}
+        self.assertAlmostEqual(solve(data)["driving"]["A"]["margin_ohm"],-.02)
+        data["ports"][0]["target_ohm"]["frequency_hz"][0]=2e4
+        with self.assertRaisesRegex(ValueError,"cover"):
+            solve(data)
 
     def test_example_low_frequency_and_export(self):
         data = json.loads((ROOT / "examples/pdn.json").read_text(encoding="utf-8"))

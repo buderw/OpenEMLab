@@ -144,12 +144,21 @@ def _extrema(f, magnitude):
 
 
 def _target(f, magnitude, target):
-    fail = magnitude > target
+    if isinstance(target,dict):
+        freq=np.array([_number(v,"mask frequency") for v in target["frequency_hz"]])
+        values=np.array([_number(v,"mask impedance") for v in target["ohm"]])
+        if (len(freq)!=len(values) or len(freq)<2 or np.any(np.diff(freq)<=0) or
+                freq[0]>f[0] or freq[-1]<f[-1]):
+            raise ValueError("Target mask must cover the sweep and increase in frequency.")
+        limit=np.interp(np.log(f),np.log(freq),values)
+    else:
+        limit=np.full(len(f),_number(target,"target_ohm"))
+    fail = magnitude > limit
     edges = np.diff(np.r_[False, fail, False].astype(int))
     intervals = [{"first_hz": float(f[a]), "last_hz": float(f[b-1])}
                  for a, b in zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1))]
     return {"target_ohm": target, "sampled_pass": not intervals,
-            "margin_ohm": target-float(magnitude.max()), "failing_sample_ranges": intervals}
+            "margin_ohm": float(np.min(limit-magnitude)), "failing_sample_ranges": intervals},limit
 
 
 def solve(spec: dict, out: Path | None = None) -> dict:
@@ -181,9 +190,9 @@ def solve(spec: dict, out: Path | None = None) -> dict:
         result = _extrema(f, mag)
         lines = {"Magnitude": 1000*mag}
         if "target_ohm" in port or "target_ohm" in spec:
-            target = _number(port.get("target_ohm", spec.get("target_ohm")), "target_ohm")
-            result.update(_target(f, mag, target))
-            lines["Target"] = np.full(len(f), 1000*target)
+            check,limit = _target(f,mag,port.get("target_ohm",spec.get("target_ohm")))
+            result.update(check)
+            lines["Target"] = 1000*limit
         summary["driving"][name] = result
         chart(name + " · driving impedance", "mΩ", lines)
         chart(name + " · phase", "°", {"Phase": np.angle(z[:, k, k], deg=True)})
