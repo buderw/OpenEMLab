@@ -1,0 +1,16 @@
+{
+  "kind": "stripline",
+  "width_mm": 0.1,
+  "gap_mm": 0.15,
+  "height_mm": 0.12,
+  "top_height_mm": 0.12,
+  "thickness_mm": 0.018,
+  "length_mm": 60,
+  "er": 3.8,
+  "tan_delta": 0.009,
+  "rho_ohm_m": 1.724e-8,
+  "z0_ohm": 50,
+  "start_hz": 0,
+  "stop_hz": 16000000000,
+  "points": 321
+}

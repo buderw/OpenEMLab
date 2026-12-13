@@ -1,0 +1,92 @@
+{
+  "input": {
+    "width_mm": 0.22,
+    "gap_mm": 0.2,
+    "height_mm": 0.15,
+    "length_mm": 5,
+    "er": 4.05,
+    "tan_delta": 0.014,
+    "resolution": 2,
+    "longitudinal_cells": 12,
+    "padding_heights": 5,
+    "frequency_hz": [
+      3100000000.0,
+      3200000000.0,
+      3300000000.0
+    ],
+    "rho_ohm_m": 0,
+    "thickness_mm": 0
+  },
+  "results": [
+    {
+      "case": "2D",
+      "settings": {
+        "cells_per_height": 32,
+        "padding_heights": 15
+      },
+      "frequency_Hz": 3200000000.0,
+      "insertion_loss_dB": 0.03502763735029994,
+      "return_loss_near_dB": 27.389744641506862,
+      "return_loss_far_dB": 27.389744641506862,
+      "Scd21_dB": -300.0,
+      "group_delay_ps": 27.919741651215208,
+      "reciprocity": 0.0,
+      "max_singular": 0.9998327603458427
+    },
+    {
+      "case": "3D coarse",
+      "settings": {
+        "resolution": 1,
+        "longitudinal_cells": 6
+      },
+      "frequency_Hz": 3200000000.0,
+      "insertion_loss_dB": 0.15560935998308587,
+      "return_loss_near_dB": 15.73462167849037,
+      "return_loss_far_dB": 15.735164802443398,
+      "Scd21_dB": -75.56527795262878,
+      "group_delay_ps": 29.185803991160153,
+      "reciprocity": 3.7056011384396326e-14,
+      "max_singular": 0.9998757930968187
+    },
+    {
+      "case": "3D base",
+      "settings": {},
+      "frequency_Hz": 3200000000.0,
+      "insertion_loss_dB": 0.03615640938946307,
+      "return_loss_near_dB": 29.55407704246801,
+      "return_loss_far_dB": 29.5712945804423,
+      "Scd21_dB": -93.24535645799375,
+      "group_delay_ps": 28.852213634910708,
+      "reciprocity": 5.930644377321733e-14,
+      "max_singular": 0.9998497677330118
+    },
+    {
+      "case": "3D longer air region",
+      "settings": {
+        "padding_heights": 10
+      },
+      "frequency_Hz": 3200000000.0,
+      "insertion_loss_dB": 0.03653102266300375,
+      "return_loss_near_dB": 29.212185068172253,
+      "return_loss_far_dB": 29.227896184352446,
+      "Scd21_dB": -93.37599697526306,
+      "group_delay_ps": 28.818226941624147,
+      "reciprocity": 5.1176905398767034e-14,
+      "max_singular": 0.9998511028543539
+    },
+    {
+      "case": "3D finer length",
+      "settings": {
+        "longitudinal_cells": 24
+      },
+      "frequency_Hz": 3200000000.0,
+      "insertion_loss_dB": 0.03469608334242411,
+      "return_loss_near_dB": 31.25461707016662,
+      "return_loss_far_dB": 31.266890608780123,
+      "Scd21_dB": -90.9984042798373,
+      "group_delay_ps": 29.209590859885058,
+      "reciprocity": 8.915458678525529e-14,
+      "max_singular": 0.9998473407950734
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "z0_ohm": 50,
+  "start_hz": 0,
+  "stop_hz": 20000000000,
+  "points": 401,
+  "segments": [
+    {"name": "Main board", "pair_file": "examples/pair_wideband.json"},
+    {"name": "Illustrative 8 ps leg skew", "delay_ps": [8, 0]},
+    {
+      "name": "Short fanout",
+      "pair": {
+        "kind": "stripline",
+        "width_mm": 0.09,
+        "gap_mm": 0.12,
+        "height_mm": 0.1,
+        "thickness_mm": 0.018,
+        "length_mm": 12,
+        "er": 3.9,
+        "tan_delta": 0.01,
+        "dielectric_model": "wideband"
+      }
+    }
+  ]
+}

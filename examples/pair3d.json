@@ -1,0 +1,6 @@
+{
+  "width_mm": 0.22, "gap_mm": 0.20, "height_mm": 0.15,
+  "length_mm": 5, "er": 4.05, "tan_delta": 0.014,
+  "resolution": 2, "longitudinal_cells": 12, "padding_heights": 5,
+  "frequency_hz": [500000000,1000000000,2000000000,3200000000,4000000000,5000000000]
+}

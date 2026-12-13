@@ -1,0 +1,31 @@
+{
+  "rho_ohm_m": 1.724e-8,
+  "source": {"positive": "vin", "negative": "gnd", "voltage_V": 1.0},
+  "loads": [{"name": "U1", "positive": "vdd", "negative": "vss", "current_A": 5.0}],
+  "sheets": [
+    {
+      "name": "F.Cu", "size_m": [0.05, 0.002], "thickness_m": 0.000035,
+      "cells": [50, 4], "contacts": {"left": "vin", "right": "vdd"}
+    },
+    {
+      "name": "In1.Cu", "size_m": [0.05, 0.001], "thickness_m": 0.000035,
+      "cells": [50, 4], "contacts": {"left": "aux_in", "right": "aux_out"}
+    },
+    {
+      "name": "B.Cu", "size_m": [0.05, 0.005], "thickness_m": 0.000035,
+      "cells": [50, 8], "contacts": {"left": "gnd", "right": "vss"}
+    }
+  ],
+  "vias": [
+    {
+      "name": "V1", "from": "vin", "to": "aux_in",
+      "length_m": 0.0004, "finished_hole_m": 0.00025, "plating_m": 0.00002
+    },
+    {
+      "name": "V2", "from": "aux_out", "to": "vdd",
+      "length_m": 0.0004, "finished_hole_m": 0.00025, "plating_m": 0.00002
+    }
+  ],
+  "contact_ohm": {"vin": 0.001, "gnd": 0.001, "vdd": 0.0005, "vss": 0.0005},
+  "fields": false
+}

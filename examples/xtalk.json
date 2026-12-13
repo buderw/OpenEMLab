@@ -1,0 +1,33 @@
+{
+  "rate_mtps": 6400,
+  "rise_ps": 35,
+  "prbs_order": 7,
+  "samples_per_ui": 128,
+  "setup_ps": 18,
+  "hold_ps": 14,
+  "uncertainty_ps": 6,
+  "min_abs_level": 0.2,
+  "sample_phase_ui": 0.5,
+  "training_ps": 20,
+  "strobe": {
+    "file": "runs/strobe/channel.s4p"
+  },
+  "data": {
+    "Quiet DQ": {
+      "file": "runs/strobe/channel.s4p",
+      "mode": "positive"
+    },
+    "DQ with adjacent aggressor": {
+      "file": "runs/strobe/channel.s4p",
+      "mode": "positive",
+      "aggressors": [
+        {
+          "file": "runs/strobe/channel.s4p",
+          "mode": "fext_to_positive",
+          "shift_bits": 13,
+          "amplitude": 1
+        }
+      ]
+    }
+  }
+}

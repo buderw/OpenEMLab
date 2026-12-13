@@ -1,0 +1,150 @@
+"""OpenEMLab command line."""
+import os
+for key in ("OPENBLAS_NUM_THREADS","MKL_NUM_THREADS","OMP_NUM_THREADS"):
+    os.environ[key] = "1"
+import argparse
+import csv
+import hashlib
+import json
+from pathlib import Path
+from importlib import import_module, metadata
+import sys
+import numpy as np
+from . import report, __version__
+
+
+def save(path, data):
+    path.write_text(json.dumps(data, indent=2, allow_nan=False,
+                               default=lambda x:x.tolist())+"\n",encoding="utf-8")
+
+
+def run(args):
+    source = Path(args.input)
+    out = Path(args.out)
+    out.mkdir(exist_ok=True,parents=True)
+    kind = args.study
+    spec = {} if kind=="network" else json.loads(source.read_text(encoding="utf-8-sig"))
+    if not isinstance(spec,dict):
+        raise ValueError("Study must be a JSON object.")
+    def dependencies(obj):
+        if isinstance(obj,dict):
+            for k,v in obj.items():
+                if k in ("board","file","pair_file") and isinstance(v,str):
+                    yield Path(v)
+                else:
+                    yield from dependencies(v)
+        elif isinstance(obj,list):
+            for item in obj:
+                if isinstance(item,(list,dict)):
+                    yield from dependencies(item)
+    inputs=set([source,*dependencies(spec)])
+    if getattr(args,"mask",None):
+        inputs.add(Path(args.mask))
+    names=("model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
+           "tdr.json","manifest.json","report.html","channel.s4p","guide.s2p","sweep.csv")
+    targets={(out/name).resolve() for name in names}
+    if any(p.resolve() in targets for p in inputs):
+        raise ValueError("Choose a separate output folder to preserve inputs.")
+    hashes={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
+    if kind in ("dc","board"):
+        if args.fields:
+            spec["fields"]=True
+        result = import_module("emlab."+kind).solve(spec)
+        if "fields" in result:
+            from .dc_view import render
+            render(result,out/"report.html")
+            save(out/"fields.json",result.pop("fields"))
+    elif kind=="timing":
+        from .timing import evaluate
+        result,eyes = evaluate(spec)
+        result["assumptions"] = spec
+        result["model"] = "Linear resistively terminated paths, periodic NRZ, normalized levels. Exploratory only."
+        save(out/"eyes.json",eyes)
+        report.timing(out/"report.html",result,eyes)
+    elif kind in ("wave","pdn","audit"):
+        result = import_module("emlab."+kind).solve(spec,out)
+    else:
+        from . import network
+        if kind=="network":
+            f,s,z0 = network.read(source,args.order,args.z0)
+            details = {"input_order":args.order}
+        else:
+            if kind=="route":
+                from .routes import extract
+                spec = extract(spec)
+                save(out/"section.json",spec)
+            model = import_module("emlab."+("pair" if kind=="route" else kind))
+            if kind in ("route","pair"):
+                spec.setdefault("include_fields",True)
+            details = model.solve(spec)
+            if kind=="route":
+                details["route_metadata"]=spec.get("route_metadata",{})
+            f = np.asarray(details.pop("frequency_hz"))
+            s = np.asarray(details.pop("s_real"))+1j*np.asarray(details.pop("s_imag"))
+            z0 = details.pop("z0_ohm")
+            save(out/"model.json",details)
+        mask=spec.get("loss_mask")
+        if getattr(args,"mask",None):
+            mask=json.loads(Path(args.mask).read_text(encoding="utf-8-sig"))
+        result,traces,mixed = network.analyze(f,s,z0,args.rate,args.max_il,args.min_rl,mask)
+        if mask is not None:
+            result["loss_mask"]=mask
+        extra=[]
+        if args.tdr_ps is not None:
+            from . import tdr
+            result["tdr"],extra = tdr.solve(f,mixed,z0,args.tdr_ps)
+            save(out/"tdr.json",extra)
+        if kind=="route":
+            result["route"]=details["route_metadata"]
+        result["warnings"].extend(details.get("warnings",[]))
+        for name in ("impedance_diff_ohm","impedance_common_ohm","input_order"):
+            if name in details:
+                result[name]=details[name]
+        result["output_order"] = ["near+","near-","far+","far-"]
+        network.write(out/"channel.s4p",f,s,z0)
+        with (out/"sweep.csv").open("w",newline="") as fh:
+            writer=csv.writer(fh)
+            writer.writerow(traces)
+            writer.writerows(zip(*traces.values()))
+        report.network(out/"report.html",result,traces,extra,details)
+    save(out/"summary.json",result)
+    save(out/"manifest.json",dict(version=__version__,python=sys.version,options={k:str(v) if isinstance(v,Path) else v for k,v in vars(args).items()},
+        source=str(source),sha256=hashes[str(source)],input_hashes=hashes,
+        packages={p:metadata.version(p) for p in
+                  ("numpy","scipy","scikit-rf","scikit-fem","shapely","sexpdata")}))
+    print(out/"summary.json")
+    print(json.dumps({k:v for k,v in result.items() if isinstance(v,(int,float)) or
+                      k in ("warnings","nyquist","checks","data")},indent=2))
+
+
+def arguments(argv=None):
+    parser=argparse.ArgumentParser(description="OpenEMLab · headless engineering preview")
+    sub=parser.add_subparsers(dest="study",required=True)
+    for kind in ("dc","board","pair","route","network","cascade","timing","wave","pdn","audit","pair3d"):
+        p=sub.add_parser(kind)
+        p.add_argument("input",help="JSON study or single-ended S4P for network")
+        p.add_argument("-o","--out",default="runs/"+kind)
+        if kind in ("dc","board"):
+            p.add_argument("--fields",action="store_true")
+        if kind in ("network","route","pair","cascade","pair3d"):
+            p.add_argument("--mask",help="JSON with piecewise insertion and return loss limits")
+            p.add_argument("--tdr-ps",type=float,help="TDR rise time in ps")
+            p.add_argument("--rate",type=float,help="MT/s for Nyquist marker")
+            p.add_argument("--max-il",type=float,help="maximum positive insertion loss, dB")
+            p.add_argument("--min-rl",type=float,help="minimum positive return loss, dB")
+        if kind=="network":
+            p.add_argument("--order",type=int,nargs=4,default=[1,2,3,4],
+                           help="1-based near+, near-, far+, far-")
+            p.add_argument("--z0",type=float,help="renormalize single-ended ports in ohms")
+    return parser.parse_args(argv)
+
+
+def main():
+    try:
+        run(arguments())
+    except (ValueError,KeyError,OSError,TypeError) as error:
+        raise SystemExit(f"Study failed: {error}") from error
+
+
+if __name__=="__main__":
+    main()

@@ -1,0 +1,142 @@
+"""Local, single-user workbench. No browser is launched."""
+from .__main__ import run
+from .demo import STUDIES, command
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Lock
+from types import SimpleNamespace
+from urllib.parse import urlsplit
+import argparse
+import json
+import mimetypes
+import re
+import secrets
+
+
+def presets():
+    options={}
+    for folder,kind,src,title,desc in STUDIES:
+        if folder in ("flight","trained"):
+            continue
+        path=Path(command(folder,kind,src)[1])
+        spec={} if kind=="network" else json.loads(path.read_text(encoding="utf-8-sig"))
+        options[folder]=dict(kind=kind,title=title,description=desc,spec=spec)
+    return options
+
+
+def validate_files(obj):
+    if isinstance(obj,list):
+        for item in obj:
+            validate_files(item)
+    if isinstance(obj,dict):
+        for key,value in obj.items():
+            if key in ("board","file","pair_file"):
+                if not isinstance(value,str) or ":" in value or value.startswith(("/","\\")):
+                    raise ValueError("Use a project-relative file.")
+                path=Path(value).resolve()
+                if not any(path.is_relative_to(Path(folder).resolve()) for folder in ("runs","examples")):
+                    raise ValueError("Files must be in runs or examples.")
+                if path.suffix.lower() not in (".s2p",".s4p",".json",".kicad_pcb") or not path.is_file():
+                    raise ValueError("Missing or unsupported input. Generate examples with python -m emlab.demo first.")
+            validate_files(value)
+
+
+def study(payload, options, root):
+    kind=options[payload["preset"]]["kind"]
+    folder=root/secrets.token_hex(8)
+    folder.mkdir(parents=True)
+    spec=payload["spec"]
+    if not isinstance(spec,dict):
+        raise ValueError("Study settings must be a JSON object.")
+    path=folder/"input.json"
+    if kind=="network":
+        if not payload.get("upload"):
+            raise ValueError("Select a four-port S4P file.")
+        path=folder/"input.s4p"
+        path.write_text(payload["upload"],encoding="utf-8")
+    else:
+        if kind in ("board","audit","route") and payload.get("upload"):
+            board=folder/"input.kicad_pcb"
+            board.write_text(payload["upload"],encoding="utf-8")
+            spec["board"]=str(board)
+        validate_files(spec)
+        path.write_text(json.dumps(spec,indent=2,allow_nan=False),encoding="utf-8")
+    order=payload.get("order",[1,2,3,4])
+    if sorted(order)!=[1,2,3,4] or not all(type(n) is int for n in order):
+        raise ValueError("Specify the four port numbers once each.")
+    def number(k):
+        return float(payload[k]) if payload.get(k) not in ("",None) else None
+    run(SimpleNamespace(study=kind,input=path,out=folder,fields=True,order=order,
+                        rate=number("rate"),tdr_ps=number("rise"),max_il=number("max_il"),
+                        min_rl=number("min_rl"),z0=None))
+    return {"id":folder.name,"files":[p.name for p in folder.iterdir() if p.is_file()]}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def send(self,code,body,mime="application/json"):
+        if isinstance(body,dict):
+            body=json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type",mime)
+        self.send_header("X-Content-Type-Options","nosniff")
+        self.send_header("Cache-Control","no-store")
+        self.send_header("Content-Length",str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def authorized(self):
+        return self.headers.get("Host")==self.server.address_text
+
+    def do_GET(self):
+        if not self.authorized():
+            return self.send(403,{})
+        path=urlsplit(self.path).path
+        if path=="/":
+            return self.send(200,Path(__file__).with_name("workbench.html").read_bytes(),"text/html; charset=utf-8")
+        if path=="/presets":
+            return self.send(200,{"token":self.server.token,"options":self.server.options})
+        if re.fullmatch(r"/jobs/[a-f0-9]{16}/[a-z0-9_]+[.](html|csv|json|s4p|s2p|kicad_pcb)",path):
+            target=self.server.root/path[6:]
+            if target.is_file():
+                return self.send(200,target.read_bytes(),mimetypes.guess_type(target.name)[0] or "application/octet-stream")
+        self.send(404,{})
+
+    def do_POST(self):
+        if (not self.authorized() or self.path!="/run" or
+                self.headers.get("X-Study-Token")!=self.server.token):
+            return self.send(403,{})
+        if not self.server.lock.acquire(False):
+            return self.send(409,{"error":"Another study is running."})
+        try:
+            size=int(self.headers.get("Content-Length","0"))
+            if not 0<size<=32*1024**2:
+                raise ValueError("Request exceeds the 32 MiB workbench limit.")
+            payload=json.loads(self.rfile.read(size))
+            response=study(payload,self.server.options,self.server.root)
+        except Exception as exc:
+            return self.send(400,{"error":str(exc)})
+        finally:
+            self.server.lock.release()
+        self.send(200,response)
+
+
+def server(port=8765,root=Path("runs/jobs")):
+    options=presets()
+    http=ThreadingHTTPServer(("127.0.0.1",port),Handler)
+    http.address_text="127.0.0.1:"+str(http.server_port)
+    http.token=secrets.token_hex(20)
+    http.lock=Lock()
+    http.options=options
+    http.root=root
+    return http
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--port",type=int,default=8765)
+    with server(parser.parse_args().port) as http:
+        print("Open http://"+http.address_text+" to run local studies. Ctrl+C stops the workbench.",flush=True)
+        try:
+            http.serve_forever()
+        except KeyboardInterrupt:
+            pass

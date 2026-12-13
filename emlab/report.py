@@ -1,0 +1,141 @@
+"""Portable reports with embedded data and no external assets."""
+import html
+import json
+import numpy as np
+
+
+def render(path, title, summary, charts, field=None):
+    cards = ""
+    for key,val in summary.items():
+        if isinstance(val,(int,float)) and not isinstance(val,bool):
+            cards += "<div><small>"+html.escape(key.replace("_"," "))+"</small><strong>"+f"{val:.6g}</strong></div>"
+    payload = json.dumps(charts,allow_nan=False,default=lambda a:a.tolist()).replace("<","\\u003c")
+    path.write_text("""<!doctype html><html lang=en><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>OpenEMLab</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;background:#f3f6fa;color:#10273c;
+font:15px/1.5 system-ui;padding:28px}b{color:#06766f;letter-spacing:2px}h1{font-size:28px}
+section,pre{background:white;border:1px solid #dbe1eb;border-radius:12px;margin:18px 0;padding:20px}
+article{display:flex;flex-wrap:wrap;gap:10px}article div{background:#122f49;color:white;padding:12px 18px;
+border-radius:8px;flex:auto}small{color:#a7c8db}strong{display:block;font-size:21px}
+canvas{width:100%;height:290px;touch-action:pan-y}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+h3{margin:0 0 8px}output{display:block;min-height:26px;font-variant-numeric:tabular-nums}
+</style><b>OPENEMLAB &nbsp; / &nbsp; ENGINEERING PREVIEW</b><h1>"""+html.escape(title)+"""</h1>
+<article>"""+cards+"""</article><main></main><details open><summary>Measurements and assumptions</summary>
+<pre>"""+html.escape(json.dumps(summary,indent=2,allow_nan=False))+"""</pre></details>
+<script>
+const charts="""+payload+""";
+const colors=['#037973','#cb5121','#2859b6','#8635a6'];
+const views=charts.map(({name,x,xunit,yunit,lines,eye,xlog})=>{
+ const scale=xlog?Math.log10:a=>a,inv=xlog?a=>10**a:a=>a;
+ const start=scale(x[0]),span=scale(x.at(-1))-start;
+ let el=document.createElement('section'); document.querySelector('main').append(el);
+ let h=document.createElement('h3');h.textContent=name+'  ·  '+yunit;el.append(h);
+ let c=document.createElement('canvas'),o=document.createElement('output');el.append(c,o);
+ const entries=Object.entries(lines);
+ let lo=Infinity,hi=-Infinity;
+ for(let a of [...Object.values(lines),...(eye||[])])for(let y of a){lo=Math.min(y,lo);hi=Math.max(y,hi)}
+ let pad=Math.max((hi-lo)*.09,0.01);lo-=pad;hi+=pad;
+ function draw(v){
+ let W=c.clientWidth,H=c.clientHeight,r=devicePixelRatio||1;c.width=W*r;c.height=H*r;
+ let ctx=c.getContext('2d');ctx.scale(r,r);ctx.font='12px system-ui';
+ const X=a=>66+(W-95)*(scale(a)-start)/span,Y=a=>H-36-(H-52)*(a-lo)/(hi-lo);
+ function line(a,b,d,e,color){ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(d,e);ctx.stroke()}
+ ctx.fillStyle='#4e667e';ctx.textAlign='right';
+ for(let i=0;i<=5;i++){let y=lo+(hi-lo)*i/5;line(66,Y(y),W-29,Y(y),'#dde4ec');ctx.fillText(+y.toPrecision(4),60,Y(y)+4)}
+ ctx.textAlign='center';let count=W>500?8:4;
+ for(let i=0;i<=count;i++){let a=inv(start+span*i/count);ctx.fillText(+a.toPrecision(4),X(a),H-17)}
+ function curve(a,color,width){ctx.lineWidth=width;ctx.strokeStyle=color;ctx.beginPath();
+ a.forEach((y,i)=>ctx.lineTo(X(x[i]),Y(y)));ctx.stroke()}
+ if(eye)eye.forEach(a=>curve(a,'#3165a126',1));
+ entries.forEach(([,a],i)=>curve(a,colors[i],2));
+ let k=x.reduce((p,a,i)=>Math.abs(a-v)<Math.abs(x[p]-v)?i:p,0);
+ line(X(x[k]),14,X(x[k]),H-36,'#8195a9');
+ o.textContent=(+x[k].toPrecision(6))+' '+xunit+'    ';
+ entries.forEach(([label,a],i)=>{let s=document.createElement('span');s.style.color=colors[i];
+ s.textContent='  •  '+label+' '+(+a[k].toPrecision(5))+' '+yunit+'   ';o.append(s)})}
+ c.onpointermove=e=>{let v=inv(start+span*(e.offsetX-66)/(c.clientWidth-95));
+ views.forEach(q=>{if(q.xunit==xunit)q.draw(v)})};
+ const reset=()=>draw(inv(start+span/2));reset();window.addEventListener('resize',reset);
+ return {draw,xunit};
+});
+</script>"""+(field_html(field) if field else "")+"</html>", encoding="utf-8")
+
+
+def field_html(data):
+    return """<script>
+{
+const {x,y,odd,even}=REPLACE_FIELD;
+let box=document.createElement('section');
+document.querySelector('main').prepend(box);
+box.innerHTML='<h3>Cross-section potential · V</h3><select aria-label="Mode"><option>Odd · differential</option><option>Even · common</option></select> <label><input type=checkbox> Mesh</label><canvas></canvas><output>Move over the section to probe the field.</output>';
+const c=box.querySelector('canvas'),mode=box.querySelector('select'),grid=box.querySelector('input'),out=box.querySelector('output');
+function drawField(){
+ const W=c.clientWidth,H=c.clientHeight,r=devicePixelRatio||1;c.width=W*r;c.height=H*r;
+ const ctx=c.getContext('2d');ctx.scale(r,r);
+ const scale=Math.min((W-12)/(2*x.at(-1)),(H-20)/y.at(-1));
+ const X=a=>W/2+scale*a,Y=b=>H-10-scale*b;
+ const v=mode.selectedIndex?even:odd;
+ for(let sign of [-1,1])for(let j=0;j<y.length-1;j++)for(let i=0;i<x.length-1;i++){
+  let a=X(sign*x[i]),b=Y(y[j+1]),w=scale*(x[i+1]-x[i]),h=scale*(y[j+1]-y[j]);
+  let z=(v[j][i]+v[j][i+1]+v[j+1][i]+v[j+1][i+1])/4*(mode.selectedIndex?1:sign);
+  let weight=Math.min(1,Math.abs(z))**0.65;
+  let rgb=(z>=0?[220,80,26]:[17,145,211]).map((p,k)=>Math.round([15,38,60][k]*(1-weight)+p*weight));
+  ctx.fillStyle='rgb('+rgb.join(',')+')';let left=sign<0?a-w:a;
+  ctx.fillRect(left,b,w+.6,h+.6);
+  if(grid.checked){ctx.strokeStyle='#ffffff45';ctx.lineWidth=.45;ctx.strokeRect(left,b,w,h)}
+ }
+ c.onpointermove=e=>{
+  let a=(e.offsetX-W/2)/scale,b=(H-10-e.offsetY)/scale;
+  if(b<0||b>y.at(-1)||Math.abs(a)>x.at(-1))return;
+  function nearest(arr,num){return arr.reduce((k,val,i)=>Math.abs(val-num)<Math.abs(arr[k]-num)?i:k,0)}
+  let i=nearest(x,Math.abs(a)),j=nearest(y,b),sign=a<0?-1:1;
+  out.textContent='Node · x '+(x[i]*sign).toFixed(5)+' mm · y '+y[j].toFixed(5)+' mm · '+(v[j][i]*(mode.selectedIndex?1:sign)).toFixed(5)+' V';
+ };
+}
+mode.onchange=grid.onchange=drawField;window.addEventListener('resize',drawField);drawField();
+}
+</script>""".replace("REPLACE_FIELD",json.dumps(data,allow_nan=False).replace("<","\\u003c"))
+
+
+def network(path, result, traces, extra=(), model=None):
+    x = np.asarray(traces["frequency_Hz"])/1e9
+    charts = []
+    for title, keys in [
+        ("Differential insertion loss",["insertion_loss_dB"]),
+        ("Differential return loss",["return_loss_near_dB","return_loss_far_dB"]),
+        ("Differential transmission and reflection",["Sdd21_dB","Sdd12_dB","Sdd11_dB","Sdd22_dB"]),
+        ("Mode conversion",["Scd21_dB","Sdc21_dB","Scd11_dB","Scd22_dB"]),
+        ("Differential group delay",["group_delay_ps"])]:
+        lines={k.rsplit("_",1)[0]:traces[k] for k in keys}
+        axis=x
+        if keys[0] in ("insertion_loss_dB","return_loss_near_dB"):
+            prefix=keys[0].split("_")[0]
+            if prefix+"_limit_dB" in traces:
+                lines["limit"]=traces[prefix+"_limit_dB"]
+                if "loss_mask" in result:
+                    mask=result["loss_mask"]
+                    grid=np.asarray(mask["frequency_Hz"])/1e9
+                    axis=np.union1d(x,grid[(grid>=x[0])&(grid<=x[-1])])
+                    lines={key:np.interp(axis,x,line) for key,line in lines.items()}
+                    limit=mask["max_il_dB" if prefix=="insertion" else "min_rl_dB"]
+                    lines["limit"]=np.interp(axis,grid,np.broadcast_to(limit,grid.shape))
+        charts.append(dict(name=title,x=axis,xunit="GHz",yunit=keys[0].split("_")[-1],lines=lines))
+    field=None
+    if model and "potential_v" in model.get("modes",{}).get("odd",{}):
+        field=dict(x=model["mesh"]["x_mm"],y=model["mesh"]["y_mm"],
+                   odd=model["modes"]["odd"]["potential_v"],even=model["modes"]["even"]["potential_v"])
+    render(path,"Differential channel",result,charts+list(extra),field)
+
+
+def timing(path,result,eyes):
+    result=dict(result)
+    sweep=result.pop("phase_sweep")
+    result.update(best_adjust_ps=sweep["best_adjust_ps"],best_margin_ps=sweep["best_margin_ps"])
+    render(path,"Timing relative to the sampling strobe",result,[
+        dict(name="Worst lane margin vs sampling adjustment",x=sweep["offset_ps"],xunit="ps",yunit="ps",
+             lines={"minimum margin":sweep["margin_ps"],"required":[0]*len(sweep["offset_ps"])})
+    ]+[
+        dict(name=name+" · eye centered on sample",x=e["time_ps"],xunit="ps",yunit="normalized",
+             lines={"high minimum":e["high_min"],"low maximum":e["low_max"]},eye=e["traces"])
+        for name,e in eyes.items()])

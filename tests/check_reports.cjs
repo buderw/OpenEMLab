@@ -1,0 +1,32 @@
+// Optional headless smoke test. Run from the project directory after emlab.demo.
+const fs=require('fs'), vm=require('vm'), assert=require('assert');
+const read=p=>fs.readFileSync(p,"utf8");
+const links=Array.from(read("runs/index.html").matchAll(/href="([^"]+)"/g),m=>m[1]);
+const noop=()=>{};
+for(const path of links){
+  const filename="runs/"+path;
+  assert(fs.existsSync(filename),filename);
+  if(!path.endsWith(".html"))continue;
+  const canvases=[];
+  function element(tag){
+    const nodes={};
+    const item={append:noop,prepend:noop,style:{},addEventListener:noop,
+      clientWidth:870,clientHeight:290,selectedIndex:0,
+      querySelector:k=>nodes[k]??=element(k),
+      getContext:()=>new Proxy({},{get:()=>noop})};
+    if(tag==="canvas")canvases.push(item);
+    return item;
+  }
+  const page=read(filename);
+  const document=element("document");document.createElement=element;
+  const env=vm.createContext({document,window:element("window"),devicePixelRatio:1});
+  for(const [,code] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)){
+    const script=new vm.Script(code,{filename});
+    if(code.includes("const charts=")||code.includes("drawField"))script.runInContext(env);
+  }
+  for(const c of canvases)c.onpointermove?.({offsetX:345,offsetY:123});
+  if(page.includes("const charts="))assert(canvases.length>0);
+  console.log(path,canvases.length);
+}
+const workbench=read("emlab/workbench.html");
+new vm.Script(workbench.match(/<script>([\s\S]*?)<\/script>/)[1]);

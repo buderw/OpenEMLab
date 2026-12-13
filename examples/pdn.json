@@ -1,0 +1,19 @@
+{
+  "start_hz": 1000,
+  "stop_hz": 500000000,
+  "points": 801,
+  "ports": [
+    {"name": "Board", "positive": "board", "negative": "ground", "target_ohm": 0.025},
+    {"name": "Die", "positive": "die", "negative": "vss", "target_ohm": 0.05}
+  ],
+  "branches": [
+    {"name": "VRM output", "from": "vrm", "to": "return", "r_ohm": 0.0015, "l_h": 2e-9},
+    {"name": "Power plane", "from": "vrm", "to": "board", "r_ohm": 0.001, "l_h": 3e-10},
+    {"name": "Return plane", "from": "ground", "to": "return", "r_ohm": 0.001, "l_h": 3e-10},
+    {"name": "Bulk capacitor", "from": "board", "to": "ground", "c_f": 1e-4, "r_ohm": 0.012, "l_h": 1e-9},
+    {"name": "Local MLCC", "from": "board", "to": "ground", "c_f": 1e-6, "r_ohm": 0.006, "l_h": 4e-10, "parallel": 4},
+    {"name": "Package power", "from": "board", "to": "die", "r_ohm": 0.0005, "l_h": 8e-11},
+    {"name": "Package return", "from": "ground", "to": "vss", "r_ohm": 0.0005, "l_h": 8e-11},
+    {"name": "Die capacitance", "from": "die", "to": "vss", "c_f": 2e-8, "r_ohm": 0.018, "l_h": 4e-11}
+  ]
+}

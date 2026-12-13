@@ -1,0 +1,20 @@
+{
+  "case": "dc_loop",
+  "input": {
+    "length_m": 0.1,
+    "width_m": 0.002,
+    "thickness_m": 3.5e-05,
+    "rho_ohm_m": 1.724e-08,
+    "load_A": 5.0,
+    "supply_V": 1.0,
+    "strips": 2,
+    "contact": "full end faces, zero resistance"
+  },
+  "expected": {
+    "loop_ohm": 0.04925714285714287,
+    "drop_V": 0.24628571428571433,
+    "load_V": 0.7537142857142857,
+    "return_rise_V": 0.12314285714285716,
+    "loss_W": 1.2314285714285718
+  }
+}

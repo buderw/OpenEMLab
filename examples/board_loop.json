@@ -1,0 +1,8 @@
+{
+  "board": "examples/board_loop.kicad_pcb",
+  "mesh_mm": 1.0,
+  "rho_ohm_m": 1.724e-8,
+  "source": {"positive": "J1.1", "negative": "J1.2", "voltage_V": 1.0},
+  "loads": [{"name": "U1", "positive": "J2.1", "negative": "J2.2", "current_A": 5.0}],
+  "fields": false
+}

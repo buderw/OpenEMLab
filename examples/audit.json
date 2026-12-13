@@ -1,0 +1,17 @@
+{
+  "board": "examples/board_lane.kicad_pcb",
+  "rate_mtps": 6400,
+  "strobe_nets": ["DQS+", "DQS-"],
+  "data_nets": ["DQ0", "DQ1", "DQ2", "DQ3", "DQ4", "DQ5", "DQ6", "DQ7"],
+  "ps_per_mm_by_layer": {"F.Cu": 5.8, "B.Cu": 6.1},
+  "ps_per_mm_by_net": {"DQS+": {"F.Cu": 5.65}, "DQS-": {"F.Cu": 5.65}},
+  "via_ps_per_mm": 6.7,
+  "package_delay_ps": {"DQS+": 36, "DQS-": 38, "DQ0": 34, "DQ1": 38, "DQ2": 40, "DQ3": 39, "DQ4": 40, "DQ5": 37, "DQ6": 37, "DQ7": 49},
+  "max_dq_skew_ps": 40,
+  "max_dqs_skew_ps": 5,
+  "timing": {
+    "rise_ps": 35, "prbs_order": 7, "samples_per_ui": 128,
+    "setup_ps": 18, "hold_ps": 14, "uncertainty_ps": 6,
+    "min_abs_level": 0.2, "sample_phase_ui": 0.5
+  }
+}

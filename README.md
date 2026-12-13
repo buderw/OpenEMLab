@@ -1,0 +1,65 @@
+# OpenEMLab 0.1 · Engineering preview
+
+[Open the offline study library](runs/index.html) · [Build plan](BUILD_PLAN.md) · [Differential SI](docs/PAIR.md) · [KiCad](docs/BOARD.md) · [DC](docs/DC.md) · [PDN](docs/PDN.md) · [Timing](docs/TIMING.md) · [3D validation](docs/WAVE.md)
+
+This prototype runs on local files. The study library contains synthetic examples with plots, downloadable data and recorded assumptions. Start with [the cascaded channel](runs/cascade/report.html), [sampling before adjustment](runs/timing/report.html) and [sampling after adjustment](runs/trained/report.html). Move across the plots to probe the data.
+
+## Run the local workbench
+
+From PowerShell on this workstation, run the following when convenient.
+
+```powershell
+Set-Location F:\Sims\OpenEMLab
+.venv\Scripts\python.exe -m emlab.workbench
+```
+
+Visit [the loopback address](http://127.0.0.1:8765/) in a browser. The command itself opens no browser. Stop the server with Ctrl+C. Only loopback connections are accepted. Run one study at a time. The workbench stores inputs and results under runs/jobs with a new directory per run. Use trusted inputs. The HTTP request limit is 32 MiB. The CLI supports larger input files subject to available resources.
+
+* Select **Imported four-port network** for a measured or simulated single-ended S4P. Map near positive, near negative, far positive, far negative. For a file ordered P-in, P-out, N-in, N-out, enter 1 3 2 4. Verify polarity against the fixture.
+* Select **Uniform differential pair** for coupled microstrip. Adjust geometry, dielectric, frequency and loss settings. The report includes odd and even potential maps and a mesh overlay.
+* Select **KiCad differential pair** and choose a board. Edit the JSON net names, reference net and sweep. Only straight, aligned runs with continuous plane coverage are supported. Other KiCad workflows cover DC and length auditing.
+* Select **Skew and impedance change** to cascade uniform line models, measured sections and independent delays. JSON file paths are relative to the project directory. Web input references must be under examples or runs. The CLI accepts other local paths.
+* Select **Eight-bit sampling window** to explore sampling phase, training, thresholds and setup/hold budgets. The example depends on runs/strobe/channel.s4p. Generate the study library first on a fresh installation.
+
+## Command line
+
+Use distinct output directories to retain past results. Reusing one replaces same-named outputs. The demo command rebuilds the named sample folders.
+
+```powershell
+$python = ".venv\Scripts\python.exe"
+& $python -m emlab.demo
+& $python -m emlab pair examples/pair_wideband.json --rate 6400 --tdr-ps 80 -o runs/my_pair
+& $python -m emlab network runs/my_pair/channel.s4p --order 1 2 3 4 --mask examples/mask.json --rate 6400 -o runs/check
+& $python -m emlab cascade examples/cascade.json --rate 6400 --tdr-ps 80 -o runs/channel
+& $python -m emlab route examples/board_pair.json --rate 6400 -o runs/layout
+& $python -m emlab board examples/board_vias.json --fields -o runs/load
+& $python -m emlab pdn examples/pdn.json -o runs/power
+& $python -m emlab audit examples/audit.json -o runs/lengths
+& $python -m emlab timing runs/lengths/timing.json -o runs/layout_eye
+& $python -m emlab timing examples/lane.json -o runs/lane
+& $python -m emlab wave examples/wave.json -o runs/tem
+& $python -m emlab pair3d examples/pair3d.json --rate 6400 -o runs/coupon
+```
+
+The solver uses SI units internally. Input suffixes specify units. For network studies, Sdd21 is forward differential transmission, Sdd11 and Sdd22 are near and far reflection, and Scd21 is forward differential-to-common conversion. S magnitudes use 20 log10 with a −300 dB display floor. Positive insertion and return losses use the opposite sign. An ideal zero shown at the floor carries no measurement precision. Group delay follows the derivative of unwrapped phase. Resolve fast changes with finer sweeps.
+
+**Limits.** Use --max-il and --min-rl for constant dB limits or --mask for a piecewise linear mask covering the sweep. The [example mask](examples/mask.json) is illustrative. Comparison uses forward insertion and both ends of return loss. The check includes mask corners and sample frequencies with dB interpolation. A narrow resonance between samples can still be missed. --rate sets the Nyquist readout in MT/s. --z0 renormalizes a measured network to an equal real single-ended impedance.
+
+## Reproduce on another machine
+
+The supplied requirements pin the tested Python 3.14 Windows environment. On a clean copy, create the virtual environment and regenerate examples.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe -m emlab.demo
+.venv\Scripts\python.exe -m benchmarks.compare
+node tests/check_reports.cjs
+```
+
+The last optional step uses Node.js to check dashboard links, report scripts and plot interactions with a mock canvas. The heavy numerical CLI kernels default to one BLAS/OpenMP thread. The 3D comparison is a separate sensitivity study. The current build has no Palace, openEMS, ngspice or PyPEEC runtime dependency.
+
+## Boundaries
+
+This is an engineering preview evaluated against synthetic fixtures and analytic checks. No physical coupon, VNA, vendor simulator, IBIS model or DDR5 compliance suite has been used. No TI files are included. The working name and proposed Apache 2.0 license remain provisional. No license has been granted for redistribution of the original project yet. Dependencies retain their own licenses.

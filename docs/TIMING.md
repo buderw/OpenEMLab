@@ -1,0 +1,29 @@
+# Source-synchronous timing experiments
+
+[Unadjusted lane](../runs/timing/report.html) · [Adjusted lane](../runs/trained/report.html) · [Adjacent aggressor](../runs/xtalk/report.html) · [Layout audit](../runs/audit/report.html)
+
+## What the examples test
+
+The illustrative lane uses 6400 MT/s, a 156.25 ps unit interval, an assumed 35 ps Gaussian transmitter rise time, 18 ps setup, 14 ps hold and 6 ps uncertainty on each side. A normalized level must exceed +0.2 or fall below −0.2. These inputs belong to the example and are independent of any particular DRAM specification.
+
+The strobe uses differential Sdd21 from the [wideband pair](../examples/pair_wideband.json). Each data bit uses one of the single-ended paths of that same four-port file, with its neighboring conductor terminated and a specified extra path offset. The eight channels are replicated synthetic paths. A different example uses a [KiCad byte lane](../examples/audit.json) and centerline flight times. The latter has no frequency-dependent loss model.
+
+The nominal strobe shift of half a UI represents an assumed sampling relationship. Change sample_phase_ui to represent the effective launch-to-sample alignment, including controller phase shifts. Keep read and write studies separate. Use reverse on a path for the reverse propagation direction and supply the actual read/write source, package, rank and termination assumptions. A direction change by itself cannot model a complete memory transaction.
+
+## Input options
+
+* Set rate_mtps, rise_ps, setup_ps, hold_ps, uncertainty_ps and min_abs_level. Use samples_per_ui between 32 and 512 and prbs_order from 5 to 11. Longer patterns and higher resolution cost more memory.
+* Every strobe and data path takes either a delay_ps or a file with optional added delay_ps. S2P uses the two specified ports. S4P defaults to differential mode. Use positive or negative mode for one single-ended conductor. The order array maps near+, near−, far+, far−. Other modes or conductors are terminated at their reference impedances.
+* source_ohm and load_ohm optionally set positive resistive terminations. Differential inputs take the full differential resistance. Loaded voltage is normalized to the ideal resistive divider. Flying lead, receiver capacitance and nonlinear effects need external channel or device models.
+* training_ps shifts every sample. A per-bit deskew_ps shifts only that bit's sampling instant. Positive shifts move the sample later. The timing model never reduces skew modulo one UI when assigning bits to sample instants.
+* The [crosstalk example](../examples/xtalk.json) adds a matched linear contribution from an explicitly selected neighbor. Set aggressors on a data path with file, shift_bits, amplitude and mode. Modes fext_to_positive and fext_to_negative drive the opposite conductor at the near end. Modes next_to_positive and next_to_negative observe near-end coupling. Reverse exchanges the ends. Use the correct input orientation for every contribution. PRBS phase and amplitude affect the result. Test multiple patterns before interpreting risk.
+
+## Calculation and interpretation
+
+1. Generate a periodic maximal-length NRZ pattern for data and an alternating pattern for the strobe. Smooth transitions with a Gaussian response. Transform the waveform to frequency space, multiply by complex channel gain, and transform back.
+2. Remove bulk linear phase for through-path interpolation. Estimate missing DC from the first real component and truncate above the sweep. Inspect bandwidth warnings and repeat with smaller frequency spacing and more bandwidth. An inferred bulk delay can alias if sample spacing is too wide.
+3. Locate the rising strobe zero crossing and apply the sample phase and training shift. Each bit's skew uses the corresponding quiet alternating waveform. Combine specified aggressors into the data waveform.
+4. Superpose all bits over two UIs and compute the worst high and low envelopes. The report draws at most 128 traces per bit, while the envelopes use every bit. Measure contiguous valid time on each side of the sample. Subtract setup or hold and the per-side uncertainty. For an already closed sample, valid time is zero and the negative margin is a budget indication rather than the recovery distance.
+5. Search a common adjustment across ±1 UI. The phase plot uses a finite observation window and a discrete grid. The shared adjustment estimate intersects the openings containing the original sample. It can be empty when the initial sample is closed. Re-run any adjustment against the original waveforms. The synthetic example moves from −9.35 ps worst margin to +22.39 ps after a 31.907 ps shift at 1.221 ps resolution.
+
+The calculations omit jitter distributions, BER, voltage-dependent device behavior, Vref training, power noise, DQS duty-cycle distortion, preambles, device-specific masks and command scheduling. Complete DDR5 qualification requires device and controller models, actual topology, measured correlation and the applicable timing requirements.

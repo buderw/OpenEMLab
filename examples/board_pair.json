@@ -1,0 +1,9 @@
+{
+  "board": "examples/board_pair.kicad_pcb",
+  "nets": ["DP+", "DP-"],
+  "reference_net": "GND",
+  "start_hz": 0.0,
+  "stop_hz": 20000000000.0,
+  "points": 401,
+  "cells_per_height": 16
+}

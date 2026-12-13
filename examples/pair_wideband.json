@@ -1,0 +1,19 @@
+{
+  "kind": "microstrip",
+  "width_mm": 0.16,
+  "gap_mm": 0.18,
+  "height_mm": 0.1,
+  "thickness_mm": 0.018,
+  "length_mm": 100,
+  "er": 4.1,
+  "tan_delta": 0.015,
+  "dielectric_model": "wideband",
+  "reference_hz": 1000000000,
+  "relaxation_low_hz": 1000,
+  "relaxation_high_hz": 1000000000000,
+  "rho_ohm_m": 1.724e-8,
+  "z0_ohm": 50,
+  "start_hz": 0,
+  "stop_hz": 20000000000,
+  "points": 401
+}
