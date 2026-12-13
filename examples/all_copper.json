@@ -1,0 +1,7 @@
+{
+  "board": "examples/stackup.kicad_pcb",
+  "mesh_only": true,
+  "all_nets": true,
+  "mesh_mm": 0.6,
+  "thickness_cells": 1
+}

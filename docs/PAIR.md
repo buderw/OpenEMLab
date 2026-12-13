@@ -18,7 +18,7 @@ Copy examples/pair_wideband.json for a straight symmetric microstrip or examples
 
 | Input | Meaning |
 |---|---|
-| kind | microstrip with air above the substrate, or stripline with one homogeneous dielectric and two reference planes |
+| kind | microstrip or stripline. See [dielectric layers and foil models](MATERIALS.md) for multiple plies, coatings and conductor settings |
 | width_mm, gap_mm | Trace width and clear edge-to-edge gap |
 | thickness_mm, length_mm | Copper thickness and uniform length. Zero thickness requires zero resistivity |
 | height_mm | Trace underside to bottom reference surface |
@@ -36,7 +36,7 @@ Copy examples/pair_wideband.json for a straight symmetric microstrip or examples
 
 The 2D bilinear finite-element solver evaluates electric potential on a graded rectangular mesh with element boundaries at each material interface. The reference planes are grounded. Remote side and open-air boundaries have zero normal flux. Each half-domain contains a +1 V trace. Mirroring the potential with equal sign produces even excitation. Reversing the sign produces odd excitation. Charge reactions give each mode's capacitance C per conductor. A vacuum solve gives C₀ and the external inductance L = 1/(c² C₀). The nominal differential impedance is twice the odd-mode value √(L/C), and the common impedance is half the even-mode value. The nominal transit time is length × √(LC). Loaded group delay can differ.
 
-For smooth conductors, the normalized vacuum surface charge squared is integrated on the trace and reference planes to estimate skin-effect weighting. The trace internal impedance per metre interpolates as √(Rdc² + 2j Rskin²). Each plane contributes a surface impedance proportional to (1+j)√f. DC reference-plane resistance, plating, roughness, solder mask, glass weave, launches, vias, bends, radiation and higher-order modes are excluded. This is an engineering estimate for a uniform section. Verify losses with coupon measurements and independently refine the mesh near corners.
+For smooth conductors, the normalized vacuum surface charge squared is integrated on the trace and reference planes to estimate skin-effect weighting. The trace internal impedance per metre interpolates as √(Rdc² + 2j Rskin²). Each plane contributes a surface impedance proportional to (1+j)√f. Optional roughness models correct the trace and plane impedances separately. DC reference-plane resistance, plating, glass weave, launches, vias, bends, radiation and higher-order modes are excluded. This is an engineering estimate for a uniform section. Verify losses with coupon measurements and independently refine the mesh near corners.
 
 The [wideband dielectric model](https://scikit-rf.readthedocs.io/en/latest/api/media/generated/skrf.media.definedAEpTandZ0.DefinedAEpTandZ0.html) uses logarithmically distributed Debye relaxations. At the reference frequency the complex permittivity is εr(1−j tan δ) for exp(+jωt). Microstrip dispersion uses a first-order correction with the fraction of electric energy in the substrate fixed at the reference frequency. The constant model fixes εr and loss tangent across the sweep and is unsuitable for precise broadband timing.
 

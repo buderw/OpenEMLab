@@ -1,0 +1,11 @@
+{
+  "board": "examples/board_vias.kicad_pcb",
+  "mesh_mm": 0.25,
+  "thickness_cells": 1,
+  "barrel_cells": 8,
+  "contact_mode": "face",
+  "rho_ohm_m": 1.724e-8,
+  "plating_mm": 0.025,
+  "source": {"positive": "J1.1", "negative": "J1.2", "voltage_V": 1.0},
+  "loads": [{"name": "U1", "positive": "J2.1", "negative": "J2.2", "current_A": 5.0}]
+}

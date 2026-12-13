@@ -1,0 +1,15 @@
+{
+  "kind": "stripline",
+  "width_mm": 0.105, "gap_mm": 0.14, "thickness_mm": 0.018, "length_mm": 5.0,
+  "below_layers": [
+    {"name": "Prepreg", "thickness_mm": 0.06, "er": 3.65, "tan_delta": 0.012, "dielectric_model": "wideband"},
+    {"name": "Core", "thickness_mm": 0.06, "er": 4.2, "tan_delta": 0.016}
+  ],
+  "above_layers": [{"name": "Upper core", "thickness_mm": 0.12, "er": 4.1, "tan_delta": 0.014}],
+  "gap_material": {"name": "Resin", "er": 3.4, "tan_delta": 0.012},
+  "rho_ohm_m": 1.724e-8,
+  "trace_roughness": {"model":"huray","radius_um":0.5,"surface_ratio":1.8},
+  "plane_roughness": {"model":"hammerstad","rms_um":0.6},
+  "frequency_hz": [1000000000,2000000000,3200000000,4000000000,5000000000],
+  "resolution": 2, "longitudinal_cells": 12, "padding_heights": 5
+}

@@ -50,15 +50,45 @@ def _layer_depths(layers, stack, thickness):
         between = stack[i+1:j]
         if a not in thickness or b not in thickness or not between:
             return {}
-        if any(len(list(_items(d,'thickness'))) != 1 or _get(d,'add_sublayer') for d in between):
-            return {}
-        height = sum(_positive(_value(d,'thickness'),'dielectric thickness') for d in between)
+        height = 0
+        for row in between:
+            depths = list(_items(row,'thickness'))
+            if len(depths)!=1+sum(str(tok)=='addsublayer' for tok in row[2:]) or _get(row,'add_sublayer'):
+                return {}
+            height += sum(_positive(d[1],'dielectric thickness') for d in depths)
         z[b] = z[a] + height + (thickness[a]+thickness[b])/2
     return z
 
 
 def _xy(node, key):
     return tuple(map(float, _get(node, key)[1:3]))
+
+
+def _arc_geometry(row):
+    """Return center and signed angular travel through the KiCad middle point."""
+    a,b,c=(complex(*_xy(row,key)) for key in ("start","mid","end"))
+    u,v=b-a,c-a
+    area=(u.conjugate()*v).imag
+    if abs(area)<1e-14:
+        raise ValueError("Collinear arc points")
+    center=a+0.5j*(abs(v)**2*u-abs(u)**2*v)/area
+    radius=abs(a-center)
+    direction=1 if area>0 else -1
+    z=(c-center)/(a-center)
+    theta=direction*((direction*math.atan2(z.imag,z.real))%(2*math.pi))
+    return a,c,center,radius,theta
+
+
+def _arc_track(row,tolerance):
+    """Approximate the centerline within the specified sagitta."""
+    a,c,center,radius,theta=_arc_geometry(row)
+    max_step=4*math.asin(math.sqrt(min(tolerance/(2*radius),.01)))
+    count=max(2,math.ceil(abs(theta)/max_step))
+    if count>20000:
+        raise ValueError("Arc has too many chords. Increase arc_tolerance_mm.")
+    points=center+(a-center)*np.exp(1j*np.linspace(0,theta,count+1))
+    points[0],points[-1]=a,c
+    return sh.LineString(np.column_stack((points.real,points.imag)))
 
 
 def _reference(fp):
@@ -163,6 +193,32 @@ class Board:
         self.contacts = {}
         self.copper = {}
         self.holes = defaultdict(list)
+        self.arc_tolerance=_positive(spec.get("arc_tolerance_mm",.001),"arc_tolerance_mm")
+
+    def inventory(self):
+        """Count routed features before any net filtering or geometry union."""
+        counts=defaultdict(lambda:defaultdict(int))
+        excluded=defaultdict(int)
+        for parent in (self.root,*_items(self.root,"footprint")):
+            for item in parent[1:]:
+                if not isinstance(item,list) or not item:
+                    continue
+                kind=str(item[0])
+                if kind in ("pad","via","segment","arc","zone"):
+                    if kind=="zone" and _get(item,"keepout"):
+                        continue
+                    if kind=="pad" and str(item[2])=="np_thru_hole":
+                        continue
+                    net=self.net(item)
+                    if net:
+                        counts[net][kind]+=1
+                    else:
+                        excluded["unassigned_"+kind]+=1
+                elif (kind.startswith(("gr_","fp_")) or kind in ("property","image","dimension")) and str(_value(item,"layer")).endswith(".Cu"):
+                    if any(str(v)=="hide" for v in item[1:]) or str(_value(item,"hide","no"))=="yes":
+                        continue
+                    excluded[kind]+=1
+        return {"named_nets":{k:dict(v) for k,v in counts.items()},"unmodeled":dict(excluded)}
 
     def net(self, node):
         token = _value(node, 'net', '')
@@ -242,8 +298,11 @@ class Board:
                 w = _positive(_value(item,'width'),'trace width')
                 parts[net,str(_value(item,'layer'))].append(line.buffer(w/2))
         for item in _items(self.root,'arc'):
-            if self.net(item) in selected:
-                raise ValueError("Unsupported curved tracks on selected nets")
+            net=self.net(item)
+            if net in selected:
+                w=_positive(_value(item,"width"),"arc width")
+                line=_arc_track(item,min(self.arc_tolerance,w/20))
+                parts[net,str(_value(item,"layer"))].append(line.buffer(w/2))
         for zone in _items(self.root,'zone'):
             net = self.net(zone)
             if net not in selected or _get(zone,'keepout'):

@@ -7,7 +7,7 @@ import json
 import math
 from pathlib import Path
 
-from .board import Board, GRID, _items, _positive, _value, _xy
+from .board import Board, GRID, _items, _positive, _value, _xy, _arc_geometry
 
 
 def _node(row, token, layer):
@@ -15,16 +15,8 @@ def _node(row, token, layer):
 
 
 def _arc_mm(row):
-    a,b,c = (complex(*_xy(row,key)) for key in ("start","mid","end"))
-    ab,ac = b-a,c-a
-    cross = (ab.conjugate()*ac).imag
-    if cross == 0:
-        raise ValueError("Collinear arc definition")
-    center = a + 0.5j*(abs(ac)**2*ab - abs(ab)**2*ac)/cross
-    # Directed sweep from start to end passing the middle point, including major arcs.
-    ratio = (c-center)/(a-center)
-    sweep = (math.atan2(ratio.imag,ratio.real)*(1 if cross>0 else -1))%(2*math.pi)
-    return abs(a-center)*sweep
+    _,_,_,radius,theta=_arc_geometry(row)
+    return radius*abs(theta)
 
 
 def _chain(board, net, tracks, vias):

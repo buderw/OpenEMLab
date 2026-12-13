@@ -41,7 +41,7 @@ def run(args):
     if getattr(args,"mask",None):
         inputs.add(Path(args.mask))
     names=("model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
-           "tdr.json","manifest.json","report.html","channel.s4p","guide.s2p","sweep.csv")
+           "tdr.json","manifest.json","report.html","channel.s4p","guide.s2p","sweep.csv","solid.vtu")
     targets={(out/name).resolve() for name in names}
     if any(p.resolve() in targets for p in inputs):
         raise ValueError("Choose a separate output folder to preserve inputs.")
@@ -61,6 +61,10 @@ def run(args):
         result["model"] = "Linear resistively terminated paths, periodic NRZ, normalized levels. Exploratory only."
         save(out/"eyes.json",eyes)
         report.timing(out/"report.html",result,eyes)
+    elif kind=="solid":
+        from . import solid, solid_view
+        result=solid.solve(spec,out)
+        solid_view.render(result,out)
     elif kind in ("wave","pdn","audit"):
         result = import_module("emlab."+kind).solve(spec,out)
     else:
@@ -87,6 +91,24 @@ def run(args):
         if getattr(args,"mask",None):
             mask=json.loads(Path(args.mask).read_text(encoding="utf-8-sig"))
         result,traces,mixed = network.analyze(f,s,z0,args.rate,args.max_il,args.min_rl,mask)
+        if "materials" in details:
+            result["materials"]=details["materials"]
+            if "modes" in details:
+                result["participation"]={k:v["layer_participation"] for k,v in details["modes"].items()}
+            if "conductor_model" in details:
+                result["conductor_model"]=details["conductor_model"]
+                result["mesh"]=details["mesh"]
+            if any(details["materials"][k]["model"]!="smooth" for k in ("trace_roughness","plane_roughness")):
+                ref=model.solve(dict(spec,trace_roughness={"model":"smooth"},
+                                     plane_roughness={"model":"smooth"},include_fields=False))
+                baseline=np.asarray(ref["s_real"])+1j*np.asarray(ref["s_imag"])
+                control,curves,_=network.analyze(f,baseline,z0,args.rate)
+                for key in ("insertion_loss_dB","return_loss_near_dB","return_loss_far_dB","group_delay_ps"):
+                    traces["smooth_"+key]=curves[key]
+                    traces["delta_"+key]=traces[key]-curves[key]
+                if "nyquist" in result:
+                    result["smooth_nyquist"]=control["nyquist"]
+                    result["extra_il_at_nyquist_dB"]=result["nyquist"]["insertion_loss_dB"]-control["nyquist"]["insertion_loss_dB"]
         if mask is not None:
             result["loss_mask"]=mask
         extra=[]
@@ -111,7 +133,7 @@ def run(args):
     save(out/"manifest.json",dict(version=__version__,python=sys.version,options={k:str(v) if isinstance(v,Path) else v for k,v in vars(args).items()},
         source=str(source),sha256=hashes[str(source)],input_hashes=hashes,
         packages={p:metadata.version(p) for p in
-                  ("numpy","scipy","scikit-rf","scikit-fem","shapely","sexpdata")}))
+                  ("numpy","scipy","scikit-rf","scikit-fem","shapely","sexpdata","meshio")}))
     print(out/"summary.json")
     print(json.dumps({k:v for k,v in result.items() if isinstance(v,(int,float)) or
                       k in ("warnings","nyquist","checks","data")},indent=2))
@@ -120,7 +142,7 @@ def run(args):
 def arguments(argv=None):
     parser=argparse.ArgumentParser(description="OpenEMLab · headless engineering preview")
     sub=parser.add_subparsers(dest="study",required=True)
-    for kind in ("dc","board","pair","route","network","cascade","timing","wave","pdn","audit","pair3d"):
+    for kind in ("dc","board","solid","pair","route","network","cascade","timing","wave","pdn","audit","pair3d"):
         p=sub.add_parser(kind)
         p.add_argument("input",help="JSON study or single-ended S4P for network")
         p.add_argument("-o","--out",default="runs/"+kind)

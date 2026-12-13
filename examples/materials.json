@@ -1,0 +1,26 @@
+{
+  "kind": "stripline",
+  "length_mm": 100,
+  "width_mm": 0.09,
+  "gap_mm": 0.16,
+  "thickness_mm": 0.018,
+  "dielectric_model": "wideband",
+  "reference_hz": 1000000000,
+  "below_layers": [
+    {"name": "Lower bondply", "thickness_mm": 0.045, "er": 3.4, "tan_delta": 0.009},
+    {"name": "Lower core", "thickness_mm": 0.075, "er": 4.0, "tan_delta": 0.012}
+  ],
+  "above_layers": [
+    {"name": "Upper bondply", "thickness_mm": 0.035, "er": 3.45, "tan_delta": 0.008},
+    {"name": "Upper core", "thickness_mm": 0.065, "er": 3.9, "tan_delta": 0.011}
+  ],
+  "gap_material": {"name": "Resin fill", "er": 3.25, "tan_delta": 0.008},
+  "rho_ohm_m": 1.724e-8,
+  "trace_roughness": {"model": "huray", "radius_um": 0.4, "surface_ratio": 1.2},
+  "plane_roughness": {"model": "hammerstad", "rms_um": 0.6},
+  "z0_ohm": 50,
+  "start_hz": 0,
+  "stop_hz": 20000000000,
+  "points": 401,
+  "cells_per_height": 16
+}

@@ -1,0 +1,93 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>OpenEMLab · Copper solids</title>
+<style>
+*{box-sizing:border-box}body{max-width:1280px;margin:auto;padding:24px;background:#eff4f8;color:#102e47;font:15px/1.5 system-ui}
+b{color:#05776b;letter-spacing:2px}h1{margin:10px 0}section,pre{border-radius:12px;background:white;padding:16px}
+nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px}select,button{border:1px solid #ccdbe6;border-radius:6px;padding:8px;background:white;color:inherit}
+canvas{display:block;width:100%;height:clamp(360px,58vh,740px);background:#0e263c;border-radius:8px;margin:15px 0;cursor:grab;touch-action:none}
+output{font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere}#bar{height:10px;width:160px;border-radius:6px;background:linear-gradient(90deg,#3488da,#28c3ad,#ffdb76,#f56248)}
+</style>
+<b>OPENEMLAB &nbsp; / &nbsp; DC VOLUME</b>
+<h1>Copper conductors</h1><p id=stats></p>
+<section>
+<nav><select id=mode aria-label="Field"><option value=region>Conductor regions</option><option value=current>Current density · A/mm²</option><option value=voltage>Voltage · V</option></select>
+<select id=layer aria-label="Region"><option value=all>All regions</option></select>
+<label>Thickness ×<span id=factor>1</span> <input id=stretch type=range min=1 max=40 value=1></label>
+<label><input id=edges type=checkbox checked> Surface mesh</label><button id=reset>Reset view</button></nav>
+<canvas id=scene></canvas>
+<footer><span id=lo></span><span id=bar></span><span id=hi></span><output id=probe></output></footer>
+<p>Drag to orbit. Shift-drag to pan. Scroll to zoom. Hover to inspect a triangle. In DC studies, grey denotes isolated copper. Thickness scaling affects the view only.</p>
+</section>
+<h2>Study details</h2><pre id=result></pre>
+<script>
+const data=__MESH__;
+const $=id=>document.getElementById(id),c=$('scene'),ctx=c.getContext('2d'),sel=$('layer');
+if(data.mesh_only){$('mode').disabled=true;data.active=data.f.map(()=>true)}
+const names=new Map(data.regions.map(r=>[r.id,[r.name||r.layer||r.kind,'#'+r.id].join(' · ')]));
+for(let [i,name] of names)sel.add(new Option(name,i));
+$('stats').textContent=data.elements.toLocaleString()+' tetrahedra · '+data.f.length.toLocaleString()+' region boundary triangles · '+names.size+' conductor regions';
+$('result').textContent=JSON.stringify(data.summary,null,2);
+let angle,pitch,zoom,ox,oy,drag,scene=[],visible=[],projected=[],color=[],pending=false;
+const bounds=[0,1,2].map(i=>data.p.reduce(([a,b],p)=>[Math.min(a,p[i]),Math.max(b,p[i])],[Infinity,-Infinity]));
+const mid=bounds.map(([a,b])=>(a+b)/2);
+const palette=[[52,136,218],[40,195,173],[255,219,118],[245,98,72]];
+function rgb(t){
+ const i=Math.max(0,Math.min(2,Math.floor(t*3))),u=t*3-i;
+ return 'rgb('+palette[i].map((a,k)=>Math.round(a*(1-u)+palette[i+1][k]*u)).join(',')+')';
+}
+function update(){
+ visible=data.f.map((_,i)=>i).filter(i=>sel.value==='all'||Number(sel.value)===data.region[i]);
+ const mode=$('mode').value,values=data[mode];
+ let low=Infinity,high=-Infinity;
+ for(let i of visible)if(data.active[i]){low=Math.min(low,values[i]);high=Math.max(high,values[i])}
+ let show=mode!=='region'&&isFinite(low);
+ $('bar').hidden=!show;$('lo').textContent=show?low.toPrecision(5):'';$('hi').textContent=show?high.toPrecision(5):'';
+ for(let i of visible)color[i]=!data.active[i]?'#82939e':mode==='region'?'hsl('+((26+data.region[i]*137)%360)+' 62% 60%)':rgb((values[i]-low)/(high-low||1));
+ draw();
+}
+function draw(){
+ if(pending)return;pending=true;
+ requestAnimationFrame(()=>{
+ pending=false;
+ const W=c.clientWidth,H=c.clientHeight,r=Math.min(devicePixelRatio||1,2);
+ c.width=W*r;c.height=H*r;ctx.scale(r,r);
+ let sz=Number($('stretch').value);$('factor').textContent=sz;
+ const cs=Math.cos(angle),sn=Math.sin(angle),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const pos=data.p.map(([x,y,z])=>{x-=mid[0];y-=mid[1];z=-(z-mid[2])*sz;
+ let ax=cs*x-sn*y,ay=sn*x+cs*y;return [ax,-sp*ay-cp*z,-cp*ay+sp*z]});
+ let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+ for(let i of visible)for(let j of data.f[i]){let [x,y]=pos[j];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ let s=.88*zoom*Math.min(W/(x1-x0||1),H/(y1-y0||1));
+ projected=pos.map(([x,y,z])=>[W/2+ox+s*(x-(x0+x1)/2),H/2+oy+s*(y-(y0+y1)/2),z]);
+ const depths=visible.map(i=>[i,data.f[i].reduce((a,j)=>a+pos[j][2],0)]);
+ scene=depths.sort((a,b)=>a[1]-b[1]).map(row=>row[0]);
+ let mesh=$('edges').checked;ctx.lineWidth=mesh?.45:.6;
+ for(let i of scene){
+ let [a,b,d]=data.f[i].map(j=>projected[j]);
+ ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(d[0],d[1]);ctx.closePath();
+ ctx.fillStyle=color[i];ctx.fill();ctx.strokeStyle=mesh?'#0c233f80':color[i];ctx.stroke();
+ }
+ });
+}
+function reset(){angle=.25;pitch=.65;zoom=1;ox=oy=0;update()}
+c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
+c.onpointerup=c.onpointercancel=()=>drag=null;
+c.onpointermove=e=>{
+ if(drag){
+ let dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=[e.clientX,e.clientY];
+ if(e.shiftKey){ox+=dx;oy+=dy}else{angle+=dx*.009;pitch+=dy*.009}
+ draw();return;
+ }
+ let x=e.offsetX,y=e.offsetY;
+ function side(a,b){return (b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0])}
+ $('probe').textContent='';
+ for(let j=scene.length-1;j>=0;j--){
+ let i=scene[j],[a,b,d]=data.f[i].map(k=>projected[k]);
+ let u=side(a,b),v=side(b,d),w=side(d,a);
+ if(Math.abs(u+v+w)>1e-8&&((u>=0&&v>=0&&w>=0)||(u<=0&&v<=0&&w<=0))){
+ $('probe').textContent=names.get(data.region[i])+(data.mesh_only?'':data.active[i]?' · '+data.voltage[i].toFixed(6)+' V · '+data.current[i].toPrecision(5)+' A/mm²':' · isolated');break}
+ }
+};
+c.onwheel=e=>{e.preventDefault();zoom=Math.min(100,Math.max(.15,zoom*Math.exp(-.001*e.deltaY)));draw()};
+$('mode').onchange=update;$('edges').onchange=$('stretch').oninput=draw;sel.onchange=$('reset').onclick=reset;window.addEventListener('resize',draw);reset();
+</script></html>

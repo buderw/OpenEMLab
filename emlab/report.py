@@ -121,6 +121,14 @@ def network(path, result, traces, extra=(), model=None):
                     limit=mask["max_il_dB" if prefix=="insertion" else "min_rl_dB"]
                     lines["limit"]=np.interp(axis,grid,np.broadcast_to(limit,grid.shape))
         charts.append(dict(name=title,x=axis,xunit="GHz",yunit=keys[0].split("_")[-1],lines=lines))
+    if "smooth_insertion_loss_dB" in traces:
+        for title,key,unit in [("Insertion loss","insertion_loss_dB","dB"),
+                               ("Near return loss","return_loss_near_dB","dB"),
+                               ("Group delay","group_delay_ps","ps")]:
+            charts.append(dict(name=title+" · same geometry",x=x,xunit="GHz",yunit=unit,
+                lines={"specified copper":traces[key],"smooth copper":traces["smooth_"+key]}))
+        charts.insert(1,dict(name="Insertion loss change from copper roughness",x=x,xunit="GHz",yunit="dB",
+                       lines={"change":traces["delta_insertion_loss_dB"]}))
     field=None
     if model and "potential_v" in model.get("modes",{}).get("odd",{}):
         field=dict(x=model["mesh"]["x_mm"],y=model["mesh"]["y_mm"],

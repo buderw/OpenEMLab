@@ -1,8 +1,22 @@
-# OpenEMLab 0.1 · Engineering preview
+# OpenEMLab 0.2 · Engineering preview
 
 [Open the offline study library](runs/index.html) · [Build plan](BUILD_PLAN.md) · [Differential SI](docs/PAIR.md) · [KiCad](docs/BOARD.md) · [DC](docs/DC.md) · [PDN](docs/PDN.md) · [Timing](docs/TIMING.md) · [3D validation](docs/WAVE.md)
 
 This prototype runs on local files. The study library contains synthetic examples with plots, downloadable data and recorded assumptions. Start with [the cascaded channel](runs/cascade/report.html), [sampling before adjustment](runs/timing/report.html) and [sampling after adjustment](runs/trained/report.html). Move across the plots to probe the data.
+
+## Copper and dielectric studies
+
+The repository contains the source and synthetic fixtures. Run the installation steps below on a new checkout to generate the linked local reports. The preview archive includes the reports.
+
+| Study | Scope |
+|---|---|
+| [Rough versus smooth copper](runs/materials/report.html) | Compare insertion loss, return loss and delay for identical geometry, with per-ply Dk and Df. See [material models](docs/MATERIALS.md). |
+| [KiCad stackup](runs/stackup/report.html) and [coating](runs/mask/report.html) | Extract multiple dielectric plies and optional planar solder mask. See [stackup import](docs/STACKUP.md). |
+| [All named copper](runs/copper/report.html) | Rotate the mesh and isolate copper regions. The inventory lists modeled and excluded nets. |
+| [3D DC](runs/solid/report.html) | Solve current through solid copper and plated barrels. Download the tetrahedral VTU mesh for sectioning. See [solid conduction](docs/SOLID.md). |
+| [3D stripline](runs/layered3d/report.html) | Four-port coupon with layered dielectrics and finite-thickness conductor surfaces. See [full-wave limitations](docs/WAVE.md). |
+
+Volumetric DC and full-wave simulations have different meshes. The RF solver currently accepts uniform pair coupons. It does not run arbitrary imported PCB solids through a full-wave solve.
 
 ## Run the local workbench
 
@@ -28,6 +42,11 @@ Use distinct output directories to retain past results. Reusing one replaces sam
 ```powershell
 $python = ".venv\Scripts\python.exe"
 & $python -m emlab.demo
+& $python -m emlab pair examples/materials.json --rate 6400 -o runs/foil
+& $python -m emlab route examples/stackup.json --rate 6400 -o runs/stack
+& $python -m emlab solid examples/all_copper.json -o runs/geometry
+& $python -m emlab solid examples/solid_vias.json -o runs/volume
+& $python -m emlab pair3d examples/layered3d.json --rate 6400 -o runs/stripline
 & $python -m emlab pair examples/pair_wideband.json --rate 6400 --tdr-ps 80 -o runs/my_pair
 & $python -m emlab network runs/my_pair/channel.s4p --order 1 2 3 4 --mask examples/mask.json --rate 6400 -o runs/check
 & $python -m emlab cascade examples/cascade.json --rate 6400 --tdr-ps 80 -o runs/channel

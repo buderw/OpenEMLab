@@ -55,7 +55,7 @@ def study(payload, options, root):
         path=folder/"input.s4p"
         path.write_text(payload["upload"],encoding="utf-8")
     else:
-        if kind in ("board","audit","route") and payload.get("upload"):
+        if kind in ("board","audit","route","solid") and payload.get("upload"):
             board=folder/"input.kicad_pcb"
             board.write_text(payload["upload"],encoding="utf-8")
             spec["board"]=str(board)
@@ -95,7 +95,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200,Path(__file__).with_name("workbench.html").read_bytes(),"text/html; charset=utf-8")
         if path=="/presets":
             return self.send(200,{"token":self.server.token,"options":self.server.options})
-        if re.fullmatch(r"/jobs/[a-f0-9]{16}/[a-z0-9_]+[.](html|csv|json|s4p|s2p|kicad_pcb)",path):
+        if re.fullmatch(r"/jobs/[a-f0-9]{16}/[a-z0-9_]+[.](html|csv|json|s4p|s2p|kicad_pcb|vtu)",path):
             target=self.server.root/path[6:]
             if target.is_file():
                 return self.send(200,target.read_bytes(),mimetypes.guess_type(target.name)[0] or "application/octet-stream")

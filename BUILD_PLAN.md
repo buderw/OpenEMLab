@@ -4,6 +4,8 @@ Working name. Start with PCB and package signal integrity and power integrity. K
 
 ## Implementation checkpoint
 
+Version 0.2 adds [dielectric plies and roughness](docs/MATERIALS.md), [KiCad stackup import](docs/STACKUP.md), [tetrahedral copper DC](docs/SOLID.md) and a [layered RF coupon](docs/WAVE.md). The remaining geometry milestone is an arbitrary PCB cutout containing both dielectric and metal boundaries, calibrated ports, controlled outer boundaries and a converged full-wave solution.
+
 The [study library](runs/index.html) and [README](README.md) describe the runnable preview. The first prototype uses a standalone Python core so we can test DC, differential networks and timing together. The framework comparison below remains open. No third-party workbench has been adopted. The current 3D solver is a narrow scikit-fem implementation. Palace, openEMS and PyPEEC integration remain future work.
 
 | Workstream | Implemented | Next acceptance gate |

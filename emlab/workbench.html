@@ -20,6 +20,8 @@ nav{padding:14px 20px;display:flex;flex-wrap:wrap;gap:16px}a{color:#026c67;font-
 <div id=uploadBox><label id=filelabel for=upload></label><input type=file id=upload></div>
 <label id=ports>Near +, near −, far +, far −<input id=order value="1 2 3 4"></label>
 <div id=params></div>
+<details id=materials><summary>Foil and dielectric properties</summary><div id=plies></div>
+<small>Enter fabricator values. Roughness dimensions are in µm. Use RMS height for Hammerstad and sphere radius and surface ratio for Huray.</small></details>
 <div id=rf>
 <label>Data rate · MT/s<input id=rate type=number value=6400></label>
 <label>TDR rise · ps<input id=rise type=number value=80></label>
@@ -34,15 +36,67 @@ nav{padding:14px 20px;display:flex;flex-wrap:wrap;gap:16px}a{color:#026c67;font-
 <script>
 const el=id=>document.getElementById(id), study=el('study'), raw=el('spec'), run=el('run');
 let conf;
+function materialControls(obj){
+ const parent=el('plies');parent.replaceChildren();
+ const edit=(path,value)=>{
+   let spec=JSON.parse(raw.value),target=spec;
+   for(let key of path.slice(0,-1))target=target[key];
+   target[path.at(-1)]=value;
+   raw.value=JSON.stringify(spec,null,2);
+   return spec;
+ };
+ function number(container,label,path,value){
+   const l=document.createElement('label'),input=document.createElement('input');
+   input.type='number';input.min='0';input.step='any';input.value=value??'';
+   l.textContent=label;l.append(input);container.append(l);
+   input.onchange=()=>{try{
+     if(!Number.isFinite(input.valueAsNumber))throw Error('Enter a number.');
+     edit(path,input.valueAsNumber)
+   }catch(e){el('state').textContent=e.message}};
+ }
+ for(let [key,label] of [['trace_roughness','Trace foil'],['plane_roughness','Reference planes']]){
+   const l=document.createElement('label'),s=document.createElement('select');
+   l.textContent=label;l.append(s);parent.append(l);
+   for(let m of ['smooth','hammerstad','huray'])s.add(new Option(m,m));
+   s.value=obj[key]?.model||'smooth';
+   s.onchange=()=>{try{
+     const value={model:s.value};
+     if(s.value==='hammerstad')value.rms_um=0;
+     if(s.value==='huray')Object.assign(value,{radius_um:0.5,surface_ratio:0});
+     materialControls(edit([key],value));
+   }catch(e){el('state').textContent=e.message}};
+   if(s.value==='hammerstad')number(parent,'RMS · µm',[key,'rms_um'],obj[key].rms_um);
+   if(s.value==='huray'){
+     number(parent,'Radius · µm',[key,'radius_um'],obj[key].radius_um);
+     number(parent,'Surface ratio',[key,'surface_ratio'],obj[key].surface_ratio);
+   }
+ }
+ for(let side of ['below_layers','above_layers','gap_material']){
+   if(!obj[side])continue;
+   const regions=side==='gap_material'?[obj[side]]:obj[side];
+   regions.forEach((p,i)=>{
+     const details=document.createElement('details'),title=document.createElement('summary');
+     title.textContent=(side==='gap_material'?'Gap':side.split('_')[0]+' '+(i+1))+' · '+(p.name||'dielectric');
+     details.append(title);parent.append(details);
+     for(let [key,label] of [['thickness_mm','Thickness · mm'],['er','Dk'],['tan_delta','Df']]){
+       if(key==='thickness_mm'&&side==='gap_material')continue;
+       number(details,label,side==='gap_material'?[side,key]:[side,i,key],p[key]??obj[key]??0);
+     }
+   });
+ }
+}
 function configure(){
- const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['board','audit','route'].includes(kind);
+ const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['board','audit','route','solid'].includes(kind);
  el('desc').textContent=p.description;el('ports').hidden=!net;el('uploadBox').hidden=!net&&!board;
  el('filelabel').textContent=net?'Single-ended S4P file':'KiCad board · optional override';
  el('upload').accept=net?'.s4p':'.kicad_pcb';el('upload').value='';
  el('rf').hidden=!['pair','route','pair3d','cascade','network'].includes(kind);
  el('rise').value=['pair3d','network'].includes(kind)?'':80;
- el('raw').hidden=net;el('raw').open=['board','audit','route','pdn','cascade','timing'].includes(kind);
+ el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing'].includes(kind);
  raw.value=JSON.stringify(p.spec,null,2);el('params').replaceChildren();
+ el('materials').hidden=!['pair','route','pair3d'].includes(kind)||(kind==='pair3d'&&!p.spec.thickness_mm);
+ el('materials').open=Boolean(p.spec.trace_roughness);
+ if(!el('materials').hidden)materialControls(p.spec);
  for(let [key,v] of Object.entries(p.spec)){
   if(typeof v!=='number'||!['width_mm','gap_mm','height_mm','length_mm','er','tan_delta','thickness_mm',
       'rate_mtps','training_ps','rise_ps','setup_ps','hold_ps','mesh_mm','plating_mm','uncertainty_ps'].includes(key))continue;
@@ -55,6 +109,7 @@ function configure(){
  el('state').textContent='';run.disabled=false;
 }
 raw.onchange=()=>{try{let data=JSON.parse(raw.value);
+ if(!el('materials').hidden)materialControls(data);
  for(let a of el('params').querySelectorAll('input'))a.value=data[a.dataset.key]??''}
  catch(e){el('state').textContent=e.message}};
 study.onchange=configure;
