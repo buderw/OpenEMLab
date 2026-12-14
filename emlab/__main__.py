@@ -152,6 +152,9 @@ def run(args):
         if kind=="route":
             result["route"]=details["route_metadata"]
         if kind=="cutout":
+            for key in ("adaptive_sweep","factorization","pivot_fallback_indices","sidewalls","shield","frequency_workers","via_geometry","foil_thickness_mm"):
+                if key in details:
+                    result[key]=details[key]
             for key in ("window_mm","ports","mesh","removed_delay_ps","max_relative_residual","field_frequency_hz","dielectrics"):
                 result[key]=details[key]
         result["warnings"].extend(details.get("warnings",[]))

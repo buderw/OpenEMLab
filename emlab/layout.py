@@ -48,7 +48,8 @@ def solve(spec,out):
                          path=_path(pad),unique=len(board.pads[name])==1))
     drills=[]
     for v in board.barrels:
-        drill=dict(name=v.name,net=v.net,layers=v.layers,xy=list(v.center),drill_mm=v.drill)
+        drill=dict(name=v.name,net=v.net,layers=v.layers,xy=list(v.center),drill_mm=v.drill,land_layers=v.land_layers,
+                   plated_layers=v.plated_layers,backdrill=v.backdrill)
         drills.append(drill)
         if v.name in board.pads:
             pins.append(dict(**drill,path=_path(v.bore),unique=len(board.pads[v.name])==1))
@@ -62,7 +63,8 @@ def solve(spec,out):
                 bounds_mm=sh.total_bounds(list(board.copper.values())).tolist(),
                 pins=[{k:v for k,v in p.items() if k!="path"} for p in pins],drills=drills,
                 pair_candidates=signals,net_count=len(nets),pin_count=len(pins),warnings=warnings)
-    data=dict(result,nets=nets,pins=pins,shapes=shapes)
+    data=dict(result,nets=nets,pins=pins,shapes=shapes,
+              overrides={k:spec[k] for k in ("via_padstacks","thickness_mm_by_layer","z_mm_by_layer") if k in spec})
     template=Path(__file__).with_suffix(".html").read_text(encoding="utf8")
     html=template.replace("__DATA__",json.dumps(data,allow_nan=False).replace("<","\\u003c"))
     (Path(out)/"report.html").write_text(html,encoding="utf8")

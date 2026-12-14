@@ -124,7 +124,7 @@ def _section(item,f,z,out=None):
         if len(pairs)!=8 or any(not isinstance(a,list) or len(a)!=2 for a in pairs):
             raise ValueError("Use eight [P,N] pairs in a full-wave section.")
         if f is None or set(data)&{"start_hz","stop_hz","points","frequency_hz","z0_ohm"}:
-            raise ValueError("Provide 2..101 positive frequencies at channel level for a 3D cutout.")
+            raise ValueError("Provide positive frequencies at channel level for a 3D cutout.")
         data.update(nets=[v for pair in pairs for v in pair],frequency_hz=f.tolist(),z0_ohm=z)
         info=cutout.solve(data,out,bank=True)
         info["route_metadata"]=dict(nets=pairs)
@@ -187,7 +187,8 @@ def solve(spec,out):
     from . import bankio
     out=Path(out)
     out.mkdir(parents=True,exist_ok=True)
-    sections=spec["sections"]
+    from .hybrid import expand
+    sections=[s for item in spec["sections"] for s in (expand(item) if item["type"]=="hybrid" else [item])]
     labels=spec.get("labels",[f"Lane {i+1}" for i in range(8)])
     if not isinstance(labels,list) or len(labels)!=8 or not all(isinstance(a,str) and a and a[0].isalnum() and len(a)<=64 for a in labels) or len(set(labels))!=8:
         raise ValueError("Specify eight unique lane labels starting with a letter or digit.")
@@ -230,11 +231,16 @@ def solve(spec,out):
         raise ValueError("mesh_check requires a boolean and a geometric section when enabled.")
     if check and any(item["type"]=="cutout" for item in sections):
         raise ValueError("Use separate 3D window mesh sweeps. mesh_check only refines quasi-TEM sections.")
-    if sum(item["type"]=="cutout" for item in sections)>1:
-        raise ValueError("Use a separate run per 3D cutout and cascade their channel.s32p files.")
+    if any(item["type"]=="hybrid" for item in spec["sections"]):
+        notices.append("Hybrid sections use matched terminal planes. Check modal truncation and shift each window boundary for sensitivity.")
+    count=0
     chain=coarse=None
     for item in sections:
-        f,s,details=_section(item,f,z,out)
+        if item["type"]=="cutout":
+            count+=1
+        f,s,details=_section(item,f,z,out if count<=1 else None)
+        if item["type"]=="cutout":
+            details["field_export"]="field.vtu" if count==1 else None
         info=details["details"]
         notices.extend(info.get("warnings",[]))
         notices.extend(info.get("notices",[]))

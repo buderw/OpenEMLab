@@ -252,8 +252,10 @@ H82|Tested|channels|Transform a four-port channel and calculate differential, co
 H83|Tested|touchstone|Select a four-port from single-ended Touchstone 1 or 2 and export the reduced channel. Python writes full version 2 matrices with fixed real references.
 H86|Limited|cutout|Export one electric near-field solution. Add calibrated radiation and far-field transforms.
 H89|Tested|materials|Frequency-dependent surface impedance and wideband dielectric response.
+H90|Tested|adaptive|Select direct PEC samples with held-out matrix checks and interpolate complex scattering responses. Narrow resonances require independent checks.
+H98|Limited|portfield|Partition a parallel eight-pair bank into uniform lines and localized 3D via windows. Add general route graph decomposition.
 H93|Limited|layout|Infer unique adjacent returns at both boundaries and select DC pins. Add pin grouping.
-H97|Limited|cutout|Meshed via walls and optional first-order barrel loss. Add mesh-qualified arrays and plating geometry.
+H97|Limited|portfield|Model retained lands, backdrilled walls and stub lengths. Add convergence qualification and finite plating.
 H101|Limited|pair|Per-mode frequency data in JSON. Add general coupled matrix and interchange formats.
 H104|Limited|layout|Draw rectangular full-wave windows in a copper viewer. Add geometry editing.
 H106|Limited|workbench|Shared study runner and reports. Add a linked project model across all solvers.

@@ -148,7 +148,7 @@ def solve(spec,out=None,*,checks=()):
         elif kind=="stitch":
             planes=rule["planes"]
             ret=rule["return_net"]
-            stitches=[v for v in board.barrels if v.net==ret and set(planes)<=set(v.layers)]
+            stitches=[v for v in board.barrels if v.net==ret and set(planes)<=set(v.land_layers)]
             for via in board.barrels:
                 if via.net==ret or not selected(via.net,via.layers[0]):
                     continue

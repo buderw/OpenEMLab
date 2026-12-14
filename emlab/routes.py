@@ -7,7 +7,21 @@ import shapely as sh
 from .board import Board, GRID, _get, _items, _positive, _value, _xy
 
 
-def _line(board, net):
+def _line(board, net, bounds=None):
+    if bounds is not None:
+        x0,y0,x1,y1=bounds
+        box=sh.box(*bounds)
+        parts=[(layer,copper.intersection(box)) for (n,layer),copper in board.copper.items()
+               if n==net and copper.intersection(box).area>0]
+        if len(parts)!=1:
+            raise ValueError(f"Expected a single signal layer in the line interval for {net}")
+        layer,shape=parts[0]
+        a,lo,b,hi=shape.bounds
+        if (abs(a-x0)>GRID or abs(b-x1)>GRID or lo<=y0 or hi>=y1 or
+                not shape.equals(sh.box(a,lo,b,hi))):
+            raise ValueError(f"Nonuniform copper on {net}. Enlarge the 3D window.")
+        y=(lo+hi)/2
+        return layer,round(hi-lo,9),np.array([x0,y]),np.array([x1,y])
     segments = [s for s in _items(board.root, "segment") if board.net(s) == net]
     if not segments:
         raise ValueError(f"No segments on {net}")
@@ -169,8 +183,8 @@ def extract(spec: dict) -> dict:
     board = Board(spec).build(set(nets+[ref]))
     if [str(row[1]) for row in board.stack if str(row[1]).endswith('.Cu')] != board.layers:
         raise ValueError("Board copper layer order must match the saved stackup")
-    layer,w,p0,p1 = _line(board,nets[0])
-    other,w2,n0,n1 = _line(board,nets[1])
+    layer,w,p0,p1 = _line(board,nets[0],spec.get("line_bounds_mm"))
+    other,w2,n0,n1 = _line(board,nets[1],spec.get("line_bounds_mm"))
     if layer!=other or w!=w2:
         raise ValueError("Pair must share one layer and width")
     length = float(np.linalg.norm(p1-p0))

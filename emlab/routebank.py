@@ -25,7 +25,7 @@ def extract(spec: dict) -> dict:
         raise ValueError("pair_gap_mm is derived from board copper")
 
     board = Board(spec).build(set([*names, ref]))
-    lines = [routes._line(board, name) for name in names]
+    lines = [routes._line(board, name, spec.get("line_bounds_mm")) for name in names]
     layer, width, start, end = lines[0]
     if any(trace_layer != layer or w != width for trace_layer, w, _, _ in lines):
         raise ValueError("All traces must share one layer and width")

@@ -2,7 +2,7 @@
 from pathlib import Path
 import numpy as np
 import shapely as sh
-from scipy.sparse import csc_matrix, coo_matrix
+from scipy.sparse import csc_matrix, coo_matrix, bmat, eye
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import splu
 from skfem import MeshTet, Basis, FacetBasis, ElementTetN1, LinearForm, asm
@@ -52,7 +52,7 @@ def _geometry(spec):
         p=shape.intersection(box)
         if p.area:
             # Reuse exactly the same ring on every foil and the vertical wall.
-            drills=[(v,bore) for v,bore in holes if v.net==key[0] and key[1] in v.layers]
+            drills=[(v,bore) for v,bore in holes if v.net==key[0] and key[1] in v.land_layers]
             for via,_ in drills:
                 p=sh.union(p,via.bore,grid_size=1e-6)
             p=p.simplify(tol,preserve_topology=True)
@@ -66,9 +66,33 @@ def _geometry(spec):
             raise ValueError("Polygon simplification changed clearance. Reduce curve_tolerance_mm.")
     for layer,drills in board.holes.items():
         for drill in drills:
-            if drill.intersects(box) and not any(drill.equals(v.bore) and layer in v.layers for v,_ in holes):
+            if drill.intersects(box) and not any(layer in v.layers and (drill.equals(v.bore) or (v.backdrill and drill.equals(v.backdrill_bore))) for v,_ in holes):
                 raise ValueError("Unplated drill inside full-wave window is unsupported.")
     pieces=[(None,p) for p in [box,*metal.values(),*(b for _,b in holes)]]
+    for via,_ in holes:
+        if via.backdrill:
+            if not box.contains(via.backdrill_bore):
+                raise ValueError("Cut boundary intersects backdrill.")
+            pieces.append((None,via.backdrill_bore))
+    # Align transverse refinement with strip edges at both end planes.
+    if "edge_refinement_mm" in spec:
+        offsets=spec["edge_refinement_mm"]
+        if not isinstance(offsets,list) or not 1<=len(offsets)<=8:
+            raise ValueError("Use 1..8 positive edge offsets.")
+        ys=set()
+        for x in (x0,x1):
+            edge=sh.LineString([(x,y0),(x,y1)])
+            for (net,_),shape in metal.items():
+                if net not in spec["nets"]:
+                    continue
+                crossing=edge.intersection(shape)
+                if crossing.geom_type!="LineString" or not crossing.length:
+                    continue
+                for y in crossing.bounds[1::2]:
+                    for distance in offsets:
+                        step=_positive(distance,"edge refinement offset")
+                        ys.update([round(y-step,6),round(y+step,6)])
+        pieces.extend((None,sh.box(x0,y0,x1,y)) for y in sorted(ys) if y0<y<y1)
     # Grid tiles add constraints only. The window already selects every face.
     for region in spec.get("refine",[]):
         a,b,c,d=map(float,region["bounds_mm"])
@@ -86,23 +110,64 @@ def _geometry(spec):
     return board,metal,holes,xy,tri
 
 
+def _tip(via,depths):
+    drill=via.backdrill
+    stop=drill["stop_layer"]
+    sign=1 if drill["from_layer"]==via.layers[-1] else -1
+    adjacent=via.layers[via.layers.index(stop)+sign]
+    if drill["stub_mm"]>=abs(depths[adjacent]-depths[stop]):
+        raise ValueError("Residual barrel reaches the next sheet in the cutout model.")
+    return depths[stop]+sign*drill["stub_mm"]
+
+
 def _volume(board,spec,xy,tri):
-    # PEC sheets are placed at dielectric interfaces. Foil thickness is omitted.
+    # Depth denotes the upper face, or the sheet position for zero thickness.
     air=_positive(spec["air_mm"],"air_mm")
     subdivisions=spec.get("cells_per_ply",1)
     if type(subdivisions)!=int or not 1<=subdivisions<=8:
         raise ValueError("Use 1..8 cells per ply.")
     layers=board.layers
     z=[-air,0.]
-    depths={layers[0]:0.}
+    depths={}
     media=[dict(name="Air",er=1.,tan_delta=0.)]
     tags=[0]
-    for upper,lower in zip(layers,layers[1:]):
-        for ply in _dielectric(board,upper,lower,spec):
-            z.extend(np.linspace(z[-1],z[-1]+ply["thickness_mm"],subdivisions+1)[1:])
-            tags.extend([len(media)]*subdivisions)
-            media.append(ply)
-        depths[lower]=z[-1]
+    foils=spec.get("_foil",{})
+    grading=spec.get("ply_grading","uniform")
+    if grading not in ("uniform","cosine"):
+        raise ValueError("Use uniform or cosine ply_grading.")
+    intervals=np.linspace(0.,1.,subdivisions+1)[1:]
+    if grading=="cosine":
+        intervals=(1-np.cos(np.pi*intervals))/2
+    for i,layer in enumerate(layers):
+        depths[layer]=z[-1]
+        if layer in foils:
+            z.append(z[-1]+foils[layer])
+            fill=spec.get("foil_fill",{}).get(layer)
+            if fill is None:
+                if i not in (0,len(layers)-1):
+                    raise ValueError("Specify foil_fill er and tan_delta for each internal copper layer.")
+                tags.append(0)
+            else:
+                er=_positive(fill["er"],"foil fill er")
+                df=float(fill["tan_delta"])
+                if not np.isfinite(df) or df<0 or er<1:
+                    raise ValueError("Invalid foil fill.")
+                tags.append(len(media))
+                media.append(dict(name=layer+" fill",er=er,tan_delta=df))
+        if i+1<len(layers):
+            for ply in _dielectric(board,layer,layers[i+1],spec):
+                z.extend(z[-1]+ply["thickness_mm"]*intervals)
+                tags.extend([len(media)]*subdivisions)
+                media.append(ply)
+    # Insert a common XY plane at every residual barrel tip.
+    window=sh.box(*spec["bounds_mm"])
+    for via in board.barrels:
+        if via.backdrill and window.intersects(via.bore) and via.layers[0] in depths:
+            tip=_tip(via,depths)
+            where=int(np.searchsorted(z,tip))
+            if not np.isclose(z[where],tip,rtol=0,atol=1e-10):
+                z.insert(where,tip)
+                tags.insert(where,tags[where-1])
     z.append(z[-1]+air)
     tags.append(0)
     limit=34000 if len(spec.get("nets",[]))==16 else 24000
@@ -119,13 +184,14 @@ def _volume(board,spec,xy,tri):
     return mesh,xyz,cells,depths,media,np.repeat(tags,3*len(tri))
 
 
-def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes):
+def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils):
     faces=xyz[mesh.facets.T]
     center=faces.mean(axis=1)
     planar=np.ptp(faces[:,:,2],axis=1)<1e-10
     pec=np.zeros(len(center),bool)
     coverage={}
     groups={'trace':[], 'plane':[], 'barrel':[]}
+    centers=xyz[cells].mean(axis=1)
     for (net,layer),p in metal.items():
         ix=np.flatnonzero(planar & np.isclose(center[:,2],depths[layer],atol=1e-9,rtol=0))
         hit=ix[sh.contains_xy(p,*center[ix,:2].T)]
@@ -135,11 +201,28 @@ def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes):
             raise ValueError(f"Failed copper area check for {net} on {layer}. Refine polygon tolerance.")
         groups['plane' if net==reference else 'trace'].extend(hit)
         pec[hit]=True
+        if foils:
+            top=depths[layer]
+            ix=np.flatnonzero((centers[:,2]>top)&(centers[:,2]<top+foils[layer]))
+            copper=ix[sh.contains_xy(p,*centers[ix,:2].T)]
+            hit=np.unique(mesh.t2f[:,copper])
+            # Eliminate every edge of every solid PEC cell, including walls.
+            pec[hit]=True
+            tags[copper]=-1
         coverage[f"{layer} {net}"]=int(len(hit))
-    centers=xyz[cells].mean(axis=1)
     barrels={}
     for via,bore in holes:
         above,below=[depths[via.layers[i]] for i in (0,-1)]
+        below+=foils.get(via.layers[-1],0.)
+        if via.backdrill:
+            tip=_tip(via,depths)
+            entry=depths[via.backdrill["from_layer"]]
+            counter=sh.contains_xy(via.backdrill_bore,*centers[:,:2].T)
+            tags[counter&(centers[:,2]>min(tip,entry))&(centers[:,2]<max(tip,entry))]=0
+            if entry==above:
+                above=tip
+            else:
+                below=tip
         inside=sh.contains_xy(bore,*centers[:,:2].T)&(centers[:,2]>above)&(centers[:,2]<below)
         if not inside.any():
             raise ValueError("Unresolved barrel")
@@ -168,62 +251,112 @@ def _infer_layers(spec,metal,layers,x):
                 plane=metal.get((spec["reference_net"],layers[j]),sh.Polygon())
                 if all(plane.covers(s) for s in strips):
                     choices.append([layer,layers[j]])
+    if len(choices)==2 and choices[0][0]==choices[1][0] and spec.get("port_mode")!="single":
+        return [*choices[0],choices[1][1]]
     if len(choices)!=1:
         raise ValueError(f"Found {len(choices)} port layer choices at x={x}. Check bounds or set near_layers and far_layers.")
     return choices[0]
 
 
-def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free):
+def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
+    from .portfield import project
     netlist=spec["nets"]
     ref=spec["reference_net"]
     n=len(netlist)
     if n not in (2,16) or len(set([*netlist,ref]))!=n+1:
         raise ValueError("Select two or sixteen distinct signal nets and a separate reference net.")
     x0,y0,x1,y1=spec["bounds_mm"]
-    # Check actual connectivity of the marked PEC surfaces across the cutout.
     i,j,k=mesh.facets[:,pec]
     graph=coo_matrix((np.ones(2*len(i)),(np.r_[i,j],np.r_[j,k])),shape=(mesh.nvertices,)*2)
     labels=connected_components(graph,directed=False)[1]
-    connections=[]
+    signals=[]
+    returns=[]
     columns=[]
     info=[]
+    foils=spec.get("_foil",{})
+    mode=spec.get("port_mode","auto")
+    if mode not in ("auto","single","split","quasi_tem"):
+        raise ValueError("Choose auto, single, split or quasi_tem port_mode.")
     for x,end in [(x0,"near"),(x1,"far")]:
-        signal,ground=spec[end+"_layers"]
-        a,b=depths[signal],depths[ground]
-        if a==b or any(min(a,b)<z<max(a,b) for z in depths.values()):
-            raise ValueError("Port needs an adjacent reference layer")
+        layers=spec[end+"_layers"]
+        if len(layers) not in (2,3) or len(set(layers))!=len(layers):
+            raise ValueError("Supply signal and one or two adjacent reference layers.")
+        signal,*grounds=layers
+        a=depths[signal]
         edge=sh.LineString([(x,y0),(x,y1)])
-        for net in netlist:
-            section=metal[(net,signal)].intersection(edge)
-            if section.geom_type!="LineString" or not section.length:
-                raise ValueError(f"{end} port needs one connected strip on {net}")
-            if not metal[(ref,ground)].covers(section):
-                raise ValueError(f"No continuous reference under {end} port on {net}")
+        sections=[metal.get((net,signal),sh.Polygon()).intersection(edge) for net in netlist]
+        if any(s.geom_type!="LineString" or not s.length for s in sections):
+            raise ValueError(f"{end} port needs one connected strip per signal.")
+        adjacent=[l for l,z in depths.items() if z!=a and
+                  not any(min(a,z)<v<max(a,z) for v in depths.values())]
+        if not set(grounds)<=set(adjacent):
+            raise ValueError("Port needs an adjacent reference layer")
+        if mode!="single":
+            for layer in adjacent:
+                plane=metal.get((ref,layer))
+                if layer not in grounds and plane is not None and all(plane.covers(s) for s in sections):
+                    grounds.append(layer)
+        if (mode=="single" and len(grounds)!=1) or (mode=="split" and len(grounds)!=2):
+            raise ValueError("Single needs one return and split needs two returns.")
+        actual=("quasi_tem" if len(grounds)==2 else "single") if mode=="auto" else mode
+        side=np.all(abs(faces[:,:,0]-x)<2e-6,axis=1)
+        electrodes=[]
+        end_returns=set()
+        for net,section in zip(netlist,sections):
             lo,hi=section.bounds[1::2]
-            side=np.all(abs(faces[:,:,0]-x)<2e-6,axis=1)
-            select=side&(center[:,1]>lo)&(center[:,1]<hi)&(center[:,2]>min(a,b))&(center[:,2]<max(a,b))
-            ids=np.flatnonzero(select)
-            if not len(ids) or pec[ids].any():
-                raise ValueError("Invalid port surface.")
-            a1,b1,c1=faces[ids].transpose(1,0,2)
-            area=np.linalg.norm(np.cross(b1-a1,c1-a1),axis=1).sum()/2
-            if not np.isclose(area,section.length*abs(a-b),rtol=1e-5):
-                raise ValueError("Port area mismatch")
-            vertices=np.unique(mesh.facets[:,ids])
-            pair=[]
-            for h in (a,b):
-                nodes=vertices[np.abs(mesh.p[2,vertices]*1e3-h)<1e-8]
-                groups=np.unique(labels[nodes])
-                if len(groups)!=1:
-                    raise ValueError("Port electrodes do not touch a continuous metal surface.")
-                pair.append(int(groups[0]))
-            connections.append(pair)
-            feed=asm(vertical,FacetBasis(mesh,basis.elem,facets=ids))[free]
-            columns.append(np.sign(b-a)*feed/(section.length*1e-3))
-            info.append(dict(end=end,net=net,signal=signal,reference=ground,width_mm=section.length,
-                             position_mm=[x,(lo+hi)/2,a],facets=len(ids)))
-    sig,ret=np.array(connections).T
-    if len(set(ret))!=1 or len(set(sig))!=n or not np.array_equal(sig[:n],sig[n:]) or ret[0] in sig:
+            feeds=[]
+            count=0
+            sig_nodes=[]
+            for ground in grounds:
+                b=depths[ground]
+                start=a+foils.get(signal,0.) if b>a else a
+                if b<a:
+                    b+=foils.get(ground,0.)
+                if not metal.get((ref,ground),sh.Polygon()).covers(section):
+                    raise ValueError(f"No continuous reference under {end} port on {net}")
+                select=side&(center[:,1]>lo)&(center[:,1]<hi)&(center[:,2]>min(start,b))&(center[:,2]<max(start,b))
+                ids=np.flatnonzero(select)
+                if not len(ids) or pec[ids].any():
+                    raise ValueError("Invalid port surface.")
+                a1,b1,c1=faces[ids].transpose(1,0,2)
+                area=np.linalg.norm(np.cross(b1-a1,c1-a1),axis=1).sum()/2
+                if not np.isclose(area,section.length*abs(start-b),rtol=1e-5):
+                    raise ValueError("Port area mismatch")
+                vertices=np.unique(mesh.facets[:,ids])
+                for h in (start,b):
+                    nodes=vertices[np.abs(mesh.p[2,vertices]*1e3-h)<1e-8]
+                    groups=np.unique(labels[nodes])
+                    if len(groups)!=1 or not np.isin(nodes,mesh.facets[:,pec]).all():
+                        raise ValueError("Port electrodes do not touch a continuous metal surface.")
+                    if h==start:
+                        sig_nodes.extend(nodes)
+                    else:
+                        end_returns.add(int(groups[0]))
+                count+=len(ids)
+                if actual!="quasi_tem":
+                    feed=asm(vertical,FacetBasis(mesh,basis.elem,facets=ids))[free]
+                    feeds.append(np.sign(b-a)*feed/(section.length*1e-3))
+            if len(np.unique(labels[sig_nodes]))!=1:
+                raise ValueError("Disconnected signal faces.")
+            if foils:
+                nodes=np.unique(mesh.facets[:,side])
+                sig_nodes=nodes[labels[nodes]==labels[sig_nodes[0]]]
+            electrodes.append(np.unique(sig_nodes))
+            signals.append(int(labels[sig_nodes[0]]))
+            if feeds:
+                weights=[1/abs(depths[l]-a) for l in grounds]
+                columns.append(np.average(feeds,axis=0,weights=weights))
+            info.append(dict(end=end,net=net,signal=signal,reference=grounds[0],references=grounds,
+                             port_mode=actual,width_mm=section.length,position_mm=[x,(lo+hi)/2,a],facets=count))
+        if len(end_returns)>len(grounds):
+            raise ValueError("Disconnected returns across port electrodes.")
+        returns.append(end_returns)
+        if actual=="quasi_tem":
+            profile,cap=project(mesh,basis,free,np.flatnonzero(side&~pec),tags,media,electrodes)
+            columns.extend(profile.T)
+            for row,values in zip(info[-n:],cap):
+                row["port_capacitance_F_per_m"]=values.tolist()
+    if returns[0]!=returns[1] or len(set(signals))!=n or signals[:n]!=signals[n:] or returns[0].intersection(signals):
         raise ValueError("Disconnected or shorted signal and return paths within the cutout.")
     return np.column_stack(columns),info
 
@@ -301,53 +434,110 @@ def solve(spec,out=None,*,bank=False):
     if "include_mask" in spec:
         raise ValueError("Routed solder mask is unsupported.")
     f=_frequencies(spec)
-    if not 2<=len(f)<=101 or f[0]<=0:
-        raise ValueError("Use 2..101 positive frequencies.")
+    adaptive=spec.get("adaptive_sweep")
+    maximum=4096 if adaptive is not None else 101
+    if not 2<=len(f)<=maximum or f[0]<=0:
+        raise ValueError(f"Use 2..{maximum} positive frequencies.")
+    if adaptive is not None and lossy:
+        raise ValueError("Adaptive sweep currently requires PEC.")
+    walls=spec.get("sidewalls","pmc")
+    if walls not in ("pmc","radiation"):
+        raise ValueError("Choose pmc or radiation sidewalls.")
+    workers=spec.get("frequency_workers",1)
+    if type(workers)!=int or not 1<=workers<=4 or workers>1 and (adaptive is not None or lossy):
+        raise ValueError("Use 1..4 workers. Adaptive and perturbation studies require one worker.")
     z0=_positive(spec.get("z0_ohm",50),"z0_ohm")
+    spec=dict(spec)
+    spec.pop("_foil",None)
+    finite=spec.get("finite_foil",False)
+    if type(finite)!=bool or ("foil_fill" in spec and not finite):
+        raise ValueError("Use finite_foil=true with foil_fill.")
+    if finite and not isinstance(spec.get("foil_fill",{}),dict):
+        raise ValueError("foil_fill must map copper layer names to dielectric properties.")
+    if finite and lossy:
+        raise ValueError("Finite foil currently supports PEC only.")
     board,metal,holes,xy,tri=_geometry(spec)
+    from .shield import reduce
+    board,metal,holes,shield_info=reduce(board,metal,holes,spec)
+    if finite:
+        if any(v.backdrill for v,_ in holes):
+            raise ValueError("Use sheet mode for backdrills.")
+        spec["_foil"]={layer:_positive(board.thickness.get(layer),"foil thickness") for layer in board.layers}
     mesh,xyz,cells,depths,media,tags=_volume(board,spec,xy,tri)
-    pec,coverage,barrels,center,faces,groups=_boundaries(spec['reference_net'],mesh,xyz,cells,depths,tags,metal,holes)
+    pec,coverage,barrels,center,faces,groups=_boundaries(spec['reference_net'],mesh,xyz,cells,depths,tags,metal,holes,spec.get("_foil",{}))
     basis=Basis(mesh,ElementTetN1())
     free=basis.complement_dofs(basis.get_dofs(facets=np.flatnonzero(pec)))
     edge_limit=36000 if bank else 17000
     if len(free)>edge_limit:
         raise ValueError(f"Mesh has {len(free)} edges. Reduce mesh size below {edge_limit} unconstrained edges for local direct solve.")
-    spec=dict(spec)
     for end,x in zip(("near","far"),spec["bounds_mm"][::2]):
         if end+"_layers" not in spec:
             spec[end+"_layers"]=_infer_layers(spec,metal,board.layers,x)
-    G,ports=_feeds(spec,mesh,basis,metal,depths,pec,center,faces,free)
+    G,ports=_feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media)
     K=asm(stiffness,basis)[free][:,free]
     terms=[]
     for i,mat in enumerate(media):
         ids=np.flatnonzero(tags==i)
         eps=mat["er"]*_relative_eps(mat,mat["er"],mat["tan_delta"],f)
         terms.append((asm(mass,basis.with_elements(ids))[free][:,free],eps))
-    load=csc_matrix(G)@csc_matrix(G.T)
+    from .portfield import radiation
+    sides=radiation(mesh,basis,free,tags,pec) if walls=="radiation" else []
+    # The terminal auxiliary variables avoid dense low-rank outer products
+    # for distributed ports. Eliminating them restores drive*G@G.T exactly.
+    coupling=csc_matrix(G)
+    nports=G.shape[1]
+    rhs=np.zeros((len(free)+nports,nports),complex)
+    rhs[-nports:]=2*np.eye(nports)
     controls=[]
     losses=[]
     if lossy:
         surfaces,smooth=_surfaces(spec,board,metal,groups,mesh,f)
-    peak_nnz=0
-    residual=[]
-    samples=[]
-    for i,freq in enumerate(f):
+    backend=spec.get("factorization","auto")
+    if backend not in ("auto","pivoted"):
+        raise ValueError("Use auto or pivoted factorization.")
+    fallbacks=[]
+    nnz={}
+    residual={}
+    def evaluate(i):
+        freq=f[i]
         k=2*np.pi*freq/299792458.
         drive=2j*np.pi*freq*4e-7*np.pi/z0
-        A=(K-k*k*sum(m*eps[i] for m,eps in terms)+drive*load).tocsc()
-        rhs=2*drive*G
-        factor=splu(A,permc_spec="MMD_AT_PLUS_A")
-        peak_nnz=max(peak_nnz,factor.nnz)
-        fields=factor.solve(rhs)
-        del factor
-        sample=G.T@fields-np.eye(G.shape[1])
+        base=K-k*k*sum(m*eps[i] for m,eps in terms)
+        for region,B in sides:
+            base=base+1j*k*np.sqrt(terms[region][1][i])*B
+        A=bmat([[base,coupling],[coupling.T,-eye(nports)/drive]],format="csc")
+        # Try to preserve the symbolic ordering of this complex symmetric
+        # system. Require a residual check for *each* driven terminal. Near
+        # zero pivots and cavity poles can force standard partial pivoting.
+        scales=np.linalg.norm(2*drive*G,axis=0)
+        for symmetric in ([True,False] if backend=="auto" else [False]):
+            options=dict(diag_pivot_thresh=0.,options={"SymmetricMode":True}) if symmetric else {}
+            try:
+                factor=splu(A,permc_spec="MMD_AT_PLUS_A",**options)
+                nnz[i]=factor.nnz
+                solution=factor.solve(rhs)
+                del factor
+            except RuntimeError as exc:
+                if not symmetric:
+                    raise ValueError("Sparse factorization failed. Check the mesh and frequency.") from exc
+                fallbacks.append(i)
+                continue
+            delta=A@solution-rhs
+            fields=solution[:-nports]
+            sample=G.T@fields-np.eye(nports)
+            residual[i]=float(np.maximum(np.linalg.norm(delta[:-nports],axis=0)/scales,
+                                         np.linalg.norm(delta[-nports:],axis=0)/2).max())
+            if not symmetric or (residual[i]<1e-8 and np.max(abs(sample-sample.T))<1e-8
+                                 and np.linalg.norm(sample,ord=2)<=1.000001):
+                break
+            fallbacks.append(i)
+        if not np.isfinite(residual[i]) or residual[i]>1e-6:
+            raise ValueError(f"Large residual at {freq:g} Hz. Check low-frequency conditioning and mesh.")
         if lossy:
             change,baseline,fraction=_perturb(basis,free,fields,surfaces,smooth,i,freq,z0)
             controls.append(sample+baseline)
             losses.append(fraction)
             sample+=change
-        samples.append(sample)
-        residual.append(float(np.linalg.norm(A@fields-rhs)/np.linalg.norm(rhs)))
         if i==0 and out is not None:
             import meshio
             vector=np.zeros(basis.N,complex)
@@ -355,17 +545,47 @@ def solve(spec,out=None,*,bank=False):
             electric=basis.interpolate(vector).mean(axis=-1).T
             meshio.write_points_cells(Path(out)/"field.vtu",xyz,[("tetra",cells)],
                 cell_data={"material_id":[tags],"E_real_V_m":[electric.real],"E_imag_V_m":[electric.imag]})
+        return sample
+    sweep_info=None
+    if adaptive is not None:
+        from .adaptive import sweep
+        samples,sweep_info=sweep(f,evaluate,adaptive)
+    elif workers>1:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            samples=list(pool.map(evaluate,range(len(f))))
+    else:
+        samples=[evaluate(i) for i in range(len(f))]
     delays=spec.get("remove_delay_ps",[0]*G.shape[1])
     s=shift_reference(np.array(samples),f,delays)
     result=dict(frequency_hz=f.tolist(),s_real=s.real.tolist(),s_imag=s.imag.tolist(),z0_ohm=z0,
                 field_frequency_hz=float(f[0]),window_mm=spec["bounds_mm"],dielectrics=media,
-                mesh=dict(peak_factor_nnz=peak_nnz,tetrahedra=len(cells),free_edges=len(free),copper_facets=coverage,barrel_facets=barrels,
+                mesh=dict(peak_factor_nnz=max(nnz.values()),tetrahedra=len(cells),free_edges=len(free),copper_facets=coverage,barrel_facets=barrels,
                           material_ids={i:m["name"] for i,m in enumerate(media)}),
-                ports=ports,removed_delay_ps=delays,max_relative_residual=max(residual),
+                shield=shield_info,ports=ports,removed_delay_ps=delays,max_relative_residual=max(residual.values()),
+                frequency_workers=workers,sidewalls=walls,adaptive_sweep=sweep_info,
+                factorization=backend,pivot_fallback_indices=sorted(fallbacks),
+                via_geometry=[dict(name=v.name,land_layers=v.land_layers,backdrill=v.backdrill,
+                                   tip_depth_mm=_tip(v,depths) if v.backdrill else None) for v,_ in holes],
                 warnings=["Experimental cutout with PEC sheets and drill-wall barrels. Foil thickness, plating loss, mask and roughness are omitted.",
-                          "Magnetic outer walls and local lumped feeds affect reflection. Sweep window and mesh before relying on results.",
+                          "Port truncation and sidewall choice affect reflection. Sweep window and mesh before relying on results.",
                           "Matched delay removal shifts phase only. It does not correct port mismatch."])
 
+    if finite:
+        result["foil_thickness_mm"]=spec["_foil"]
+        result["mesh"]["pec_volume_cells"]=int(np.count_nonzero(tags==-1))
+        result["mesh"]["material_ids"][-1]="Solid PEC"
+        result["warnings"][0]="Extruded rectangular PEC foil with dielectric-filled gaps. Metal loss and solder mask omitted."
+    if any(len(p["references"])==1 and p["signal"] not in (board.layers[0],board.layers[-1]) for p in ports):
+        result["warnings"].append("Internal signal driven against one reference only. Verify both enclosing returns.")
+    if walls=="pmc":
+        result["warnings"].append("Magnetic transverse walls can support artificial cavity resonances.")
+    if walls=="radiation":
+        result["warnings"].append("First-order local radiation on transverse walls is approximate at grazing incidence.")
+    if any(p["port_mode"]=="quasi_tem" for p in ports):
+        result["warnings"].append("Static port profiles at nominal permittivity. No higher-order modal termination.")
+    if sweep_info:
+        result["warnings"].append("Interpolated samples can miss narrow resonances. Confirm critical frequencies directly.")
     if lossy:
         control=shift_reference(np.asarray(controls),f,delays)
         result.update(conductor_model="First-order surface impedance",loss_fractions=losses,

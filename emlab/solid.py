@@ -68,6 +68,7 @@ def _regions(board, spec):
                                 z0_mm=top, z1_mm=bottom, cells=count), shape))
     gaps = {}
     for barrel in board.barrels:
+        barrel.require_all_lands("Volume DC")
         p = _positive(spec.get("plating_mm"), "plating_mm")
         outer = sh.Point(barrel.center).buffer(barrel.drill/2 + p)
         ring = sh.difference(outer, barrel.bore, grid_size=GRID)

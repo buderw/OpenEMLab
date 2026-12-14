@@ -6,7 +6,7 @@ One fixed coordinate grid (1 nm) keeps coincident boundaries identical.
 from __future__ import annotations
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import sha256
 import math
 from pathlib import Path
@@ -158,6 +158,100 @@ class Barrel:
     bore: sh.Polygon
     drill: float
     center: tuple[float,float]
+    # Empty diameter map denotes a footprint pin, whose pad may be noncircular.
+    pad_diameters_mm: dict[str,float] = field(default_factory=dict)
+    backdrill: dict | None = None
+    backdrill_bore: sh.Polygon | None = None
+
+    @property
+    def land_layers(self):
+        return [l for l in self.layers if self.pad_diameters_mm.get(l, 1.)]
+
+    @property
+    def plated_layers(self):
+        if not self.backdrill:
+            return self.layers
+        i = self.layers.index(self.backdrill["stop_layer"])
+        return (self.layers[i:] if self.backdrill["from_layer"] == self.layers[0]
+                else self.layers[:i+1])
+
+    def require_all_lands(self, solver):
+        if self.backdrill or self.land_layers != self.layers:
+            raise ValueError(f"{solver} does not support removed lands or backdrill on {self.name}")
+
+
+def _flag(node, key):
+    row = _get(node, key, (key, 'no'))
+    if len(row) != 2 or str(row[1]) not in ('yes','true','no','false'):
+        raise ValueError(f"Invalid {key}")
+    return str(row[1]) in ('yes','true')
+
+
+def _diameter(value, drill, name):
+    if type(value) in (float,int) and value == 0:
+        return 0.
+    if _positive(value, f"{name} diameter") <= drill:
+        raise ValueError(f"{name} diameter must exceed drill or be zero")
+    return float(value)
+
+
+def _via_sizes(item, layers, via):
+    size = _positive(_value(item,'size'),'via size')
+    if size <= via.drill:
+        raise ValueError("Via size must exceed drill")
+    sizes = dict.fromkeys(via.layers, size)
+    stack = _get(item, 'padstack')
+    if not stack:
+        return sizes
+    mode = str(_value(stack, 'mode'))
+    rows = list(_items(stack, 'layer'))
+    if (mode not in ('custom', 'front_inner_back') or not rows or
+            len(stack) != len(rows)+2 or len(list(_items(item,'padstack'))) != 1):
+        raise ValueError(f"Unsupported via padstack on {via.name}")
+    seen = set()
+    for row in rows:
+        if len(row) != 3 or len(_get(row,'size')) != 2:
+            raise ValueError(f"Expected one circular padstack size on {via.name}")
+        layer = str(row[1])
+        allowed = layers if mode == 'custom' else ('Inner',layers[-1])
+        if layer in seen or layer not in allowed:
+            raise ValueError(f"Invalid or duplicate padstack layer {layer} on {via.name}")
+        seen.add(layer)
+        diameter = _diameter(_value(row,'size'), via.drill, via.name)
+        # KiCad can serialize all board layers even for a blind via.
+        for target in (layers[1:-1] if layer == 'Inner' else [layer]):
+            if target in sizes:
+                sizes[target] = diameter
+    return sizes
+
+
+def _backdrill(item, override, via, layers, z):
+    row = _get(item, 'backdrill')
+    if row:
+        span = _get(row, 'layers')
+        if (len(span) != 3 or len(_get(row,'size')) != 2 or len(row) != 3
+                or len(list(_items(item,'backdrill'))) != 1 or 'backdrill' in override):
+            raise ValueError(f"Invalid or duplicate backdrill on {via.name}")
+        data = dict(from_layer=str(span[1]), stop_layer=str(span[2]), diameter_mm=_value(row,'size'))
+    elif 'backdrill' in override:
+        data = override['backdrill']
+    else:
+        return
+    if not isinstance(data, dict) or set(data)-{'from_layer','stop_layer','diameter_mm','stub_mm'}:
+        raise ValueError(f"Invalid backdrill on {via.name}")
+    start, stop = data.get('from_layer'), data.get('stop_layer')
+    if start not in (layers[0],layers[-1]) or start not in via.layers or stop not in via.layers[1:-1]:
+        raise ValueError(f"Backdrill requires a board face and interior stop layer on {via.name}")
+    diameter = _positive(data.get('diameter_mm'), 'backdrill diameter_mm')
+    if diameter <= via.drill:
+        raise ValueError("Backdrill diameter must exceed via drill")
+    stub = data.get('stub_mm',0.)
+    neighbor = via.layers[via.layers.index(stop) + (-1 if start == layers[0] else 1)]
+    if (type(stub) not in (int,float) or not math.isfinite(stub) or stub < 0
+            or (stop in z and neighbor in z and stub >= abs(z[neighbor]-z[stop]))):
+        raise ValueError(f"Invalid backdrill stub_mm on {via.name}")
+    via.backdrill = dict(from_layer=start,stop_layer=stop,diameter_mm=diameter,stub_mm=float(stub))
+    via.backdrill_bore = sh.Point(via.center).buffer(diameter/2)
 
 
 class Board:
@@ -190,6 +284,9 @@ class Board:
                 name = f"{_reference(fp)}.{pad[1]}"
                 self.pads.setdefault(name, []).append((fp, pad))
         self.barrels = []
+        self.via_padstacks = spec.get('via_padstacks', {})
+        if not isinstance(self.via_padstacks,dict):
+            raise ValueError("via_padstacks must map via names to padstack objects")
         self.contacts = {}
         self.copper = {}
         self.holes = defaultdict(list)
@@ -262,7 +359,8 @@ class Board:
         if net not in selected:
             return
         name = f"{_reference(fp)}.{pad[1]}"
-        if _get(pad,'padstack') or _get(pad,'remove_unused_layers') and str(_value(pad,'remove_unused_layers')) not in ('no','false'):
+        if (_get(pad,'padstack') or _flag(pad,'remove_unused_layers') or _flag(pad,'start_end_only')
+                or _get(pad,'backdrill') or _get(pad,'tertiary_drill')):
             raise ValueError(f"Unsupported nonuniform pad stack {name}")
         shape = _place(_pad_shape(pad),center,angle)
         if kind == 'thru_hole':
@@ -287,6 +385,48 @@ class Board:
             parts[key].append(shape)
         else:
             raise ValueError(f"Unsupported pad type {kind}")
+
+    def _via(self, item, name, parts):
+        if any(_get(item,k) for k in ('tertiary_drill','front_post_machining','back_post_machining')):
+            raise ValueError(f"Unsupported additional drilling on {name}")
+        override = self.via_padstacks.get(name,{})
+        if not isinstance(override,dict) or set(override)-{'pad_diameters_mm','backdrill'}:
+            raise ValueError(f"Invalid via_padstacks entry for {name}")
+        xy = _xy(item,'at')
+        d = _positive(_value(item,'drill'),'via drill')
+        point = sh.Point(xy)
+        via = Barrel(name,self.net(item),self._span(item),point.buffer(d/2),d,xy)
+        sizes = _via_sizes(item,self.layers,via)
+        explicit = override.get('pad_diameters_mm',{})
+        if not isinstance(explicit,dict) or set(explicit)-set(via.layers):
+            raise ValueError(f"Expected pad_diameters_mm keyed by layers within {name} span")
+        remove = _flag(item,'remove_unused_layers')
+        keep = _flag(item,'keep_end_layers')
+        ends_only = _flag(item,'start_end_only')
+        if ends_only and remove:
+            raise ValueError(f"Conflicting land removal options on {name}")
+        forced = set(map(str,_get(item,'zone_layer_connections')[1:]))
+        if forced-set(via.layers):
+            raise ValueError(f"Invalid zone_layer_connections on {name}")
+        _backdrill(item,override,via,self.layers,self.z)
+        for layer,size in sizes.items():
+            end = layer in (via.layers[0],via.layers[-1])
+            if layer in explicit:
+                size = _diameter(explicit[layer], d, name)
+            elif ends_only and not end:
+                size = 0.
+            elif remove and size and layer not in forced and not (keep and end):
+                land = point.buffer(size/2)
+                if not any(land.intersects(p) for p in parts.get((via.net,layer),())):
+                    size = 0.
+            if layer not in via.plated_layers:
+                if layer in explicit and size:
+                    raise ValueError(f"Explicit land inside backdrill on {name} at {layer}")
+                size = 0.
+            via.pad_diameters_mm[layer] = size
+        if via.backdrill and not via.pad_diameters_mm[via.backdrill['stop_layer']]:
+            raise ValueError(f"Backdrill stop layer needs a retained land on {name}")
+        return via
 
     def build(self, selected):
         """Resolve copper geometry once for the selected net names."""
@@ -317,23 +457,28 @@ class Board:
                 raise ValueError("Unsupported footprint copper zone")
             for pad in _items(fp,'pad'):
                 self._pad(fp,pad,selected,parts)
+        # Resolve unused lands against the same non-via artwork for every via.
+        vias = []
+        unused = set(self.via_padstacks)
         for i,item in enumerate(_items(self.root,'via'),1):
-            net = self.net(item)
-            if net not in selected:
+            name = f'via{i}'
+            unused.discard(name)
+            if self.net(item) not in selected:
                 continue
-            if _get(item,'padstack') or str(_value(item,'remove_unused_layers','no')) not in ('no','false'):
-                raise ValueError("Unsupported nonuniform via pad stack")
-            xy = _xy(item,'at')
-            d = _positive(_value(item,'drill'),'via drill')
-            size = _positive(_value(item,'size'),'via size')
-            if size <= d:
-                raise ValueError("Via size must exceed drill")
-            hole = sh.Point(xy).buffer(d/2)
-            span = self._span(item)
-            self.barrels.append(Barrel(f'via{i}',net,span,hole,d,xy))
-            for layer in span:
-                self.holes[layer].append(hole)
-                parts[net,layer].append(sh.Point(xy).buffer(size/2))
+            vias.append(self._via(item,name,parts))
+        if unused:
+            raise ValueError(f"Unknown via_padstacks entries {unused}")
+        self.barrels.extend(vias)
+        for via in vias:
+            for layer,size in via.pad_diameters_mm.items():
+                self.holes[layer].append(via.bore if layer in via.plated_layers else via.backdrill_bore)
+                if size:
+                    parts[via.net,layer].append(sh.Point(via.center).buffer(size/2))
+        for via in vias:
+            for layer in set(via.plated_layers)-set(via.land_layers):
+                if any(via.bore.intersects(p) for (_,l),shapes in parts.items()
+                       if l == layer for p in shapes):
+                    raise ValueError(f"Copper touches bare barrel on {via.name} at {layer}")
         holes = {layer: sh.union_all(items, grid_size=GRID) for layer,items in self.holes.items()}
         for key,items in parts.items():
             net,layer = key
@@ -428,6 +573,7 @@ def solve(spec: dict) -> dict:
     pitch = _positive(spec.get('mesh_mm',0.5),'mesh_mm')
     vias, barrels = [], []
     for barrel in board.barrels:
+        barrel.require_all_lands("Sheet DC")
         p = _positive(spec.get('plating_mm'),'plating_mm')
         ring_mm2 = math.pi*p*(barrel.drill+p)
         a = barrel.name

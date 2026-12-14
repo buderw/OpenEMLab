@@ -102,9 +102,9 @@ def study(payload, options, root):
                 if key=="ref":
                     spec["reference"]=mapped
                     continue
-                targets=[s for s in spec["sections"] if s["type"]==kind_to_replace or (key=="pcb" and s["type"]=="cutout")]
+                targets=[s for s in spec["sections"] if s["type"]==kind_to_replace or (key=="pcb" and s["type"] in ("cutout","hybrid"))]
                 if len(targets)!=1:
-                    if key=="conn" and not targets and all(s["type"] in ("kicad","bundle","cutout") for s in spec["sections"]):
+                    if key=="conn" and not targets and all(s["type"] in ("kicad","bundle","cutout","hybrid") for s in spec["sections"]):
                         spec["sections"].append(dict(type="touchstone",**mapped))
                         continue
                     raise ValueError("Upload requires exactly one "+kind_to_replace+" section.")

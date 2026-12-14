@@ -383,8 +383,15 @@ def _convert(spec):
     for center,lands in pads.items():
         x,y=center
         hole=holes.get(center)
+        via_stack=""
         if hole and len(set(lands.values()))!=1:
-            raise ValueError("Nonuniform plated Pad stack")
+            attrs={(v[0],v[1],v[2],v[6],v[7]) for v in lands.values()}
+            if len(attrs)!=1 or any(v[1] is not None or v[2]!="circle" for v in lands.values()):
+                raise ValueError("Nonuniform plated Pad stack requires circular via lands on one net")
+            if any(v[3]<=hole[2] for v in lands.values()):
+                raise ValueError("Drill violates annulus")
+            sizes=" ".join(f'(layer "{layer}" (size {v[3]}))' for layer,v in lands.items())
+            via_stack=f" (padstack (mode custom) {sizes})"
         for layer,(net,key,kind,w,h,angle,stack,usage) in lands.items():
             if stack:
                 defs=stacks[stack]
@@ -401,7 +408,7 @@ def _convert(spec):
                     if kind!="circle" or usage=="TERMINATION":
                         raise ValueError("Expected circular via lands or named through pin")
                     counts["via_count"]+=1
-                    output.append(f'(via (at {x} {y}) (size {w}) (drill {d}) (layers "{span[0]}" "{span[-1]}") (net {nets[net]}))')
+                    output.append(f'(via (at {x} {y}) (size {w}) (drill {d}) (layers "{span[0]}" "{span[-1]}"){via_stack} (net {nets[net]}))')
                     break
                 if status!="PLATED" or span!=copper or usage=="VIA":
                     raise ValueError("Through pin requires plated through drill")

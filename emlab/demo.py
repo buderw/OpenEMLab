@@ -11,6 +11,7 @@ STUDIES = [
     ("ipc_vias","ipc","ipc_vias","IPC-2581 connectors and vias","Check pins, drill spans and copper areas"),
     ("ipc_dc","board","ipc_vias_dc","DC on imported IPC-2581","Five ampere load between connector pins"),
     ("osfp","osfp","osfp","Eight pairs to a connector","Coupled KiCad traces and a synthetic connector"),
+    ("hybrid","osfp","hybrid","Hybrid eight-pair route","Automatically bound a via bank and join two uniform line sections"),
     ("bank3d","osfp","bank3d","32-port full-wave window","Three frequency samples on a short eight-pair coupon"),
     ("strobe","pair","pair_wideband","Uniform differential pair","100 mm microstrip with wideband dielectric"),
     ("cascade","cascade","cascade","Skew and impedance change","Two sections and 8 ps of intra-pair skew"),
@@ -65,6 +66,7 @@ STUDIES = [
     ("rfheat","rfheat","rfheat","RF electrothermal feedback","Per-face conductor loss and dielectric heating under three tones"),
     ("macromodel","macromodel","macromodel","Four-port vector fit","Passivity, state-space pulse replay and SPICE export"),
     ("layered3d","pair3d","layered3d","Layered 3D stripline","Finite-thickness metal with surface impedance and multiple dielectrics"),
+    ("port_control","cutout","port_control","Stripline port control","Two reference planes with an electrostatic feed profile"),
     ("cutout","cutout","cutout","Imported 3D reference","Straight KiCad pair with four local feeds"),
     ("rough_transition","cutout","rough_transition","Routed copper loss","First-order trace, plane and barrel losses versus smooth copper"),
     ("refine","compare","refine","Automatic XY refinement","Track successive changes and require two stable refinements"),
@@ -187,7 +189,7 @@ h1{font-size:clamp(30px,4vw,46px);margin:12px 0}main{display:grid;grid-template-
 h2{grid-column:1/-1;margin:20px 0 0}h3{margin:10px 0;font-size:19px}article{background:white;padding:22px;border-radius:14px;border:1px solid #d5e1eb;display:flex;flex-direction:column}
 article:hover{border-color:#0d817c}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}p{margin:0 0 18px;color:#49627b}
 strong{margin-top:auto}small,footer{color:#046c66;font-weight:600}footer{margin-top:18px;font-size:14px}footer a{margin-right:12px}
-</style><header><b>OPENEMLAB &nbsp; / &nbsp; 0.7.0</b><h1>Study library</h1>Local engineering preview · Synthetic designs · Select a study title to inspect the results.<br><a style="color:#86e4d1" href="../docs/catalog/coverage.html">Explore vendor feature coverage ↗</a></header>
+</style><header><b>OPENEMLAB &nbsp; / &nbsp; 0.8.0.dev0</b><h1>Study library</h1>Local engineering preview · Synthetic designs · Select a study title to inspect the results.<br><a style="color:#86e4d1" href="../docs/catalog/coverage.html">Explore vendor feature coverage ↗</a></header>
 <main>"""+cards+"""</main><p>Losses are positive dB. Timing budgets are illustrative. No DDR5 compliance claim.</p></html>""",encoding="utf-8")
 
 

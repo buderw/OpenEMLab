@@ -93,7 +93,7 @@ function draw(){
  for(const o of paths){
   if(layer&&!(o.layers||[o.layer]).includes(layer))continue;
   const e=document.createElementNS(svg.namespaceURI,o.circle?'circle':'path');
-  if(o.circle){e.setAttribute('cx',o.xy[0]);e.setAttribute('cy',o.xy[1]);e.setAttribute('r',o.drill_mm/2)}
+  if(o.circle){e.setAttribute('cx',o.xy[0]);e.setAttribute('cy',o.xy[1]);e.setAttribute('r',layer&&o.backdrill&&!o.plated_layers.includes(layer)?o.backdrill.diameter_mm/2:o.drill_mm/2)}
   else e.setAttribute('d',o.path);
   const index=pairs.flat().indexOf(o.net);
   const assigned=['sp','sn','lp','ln'].some(id=>o.name&&$(id).value===o.name);
@@ -157,13 +157,13 @@ function project(){
   if(!a||new Set([a,b,c,e].filter(Boolean)).size!==4)throw Error('Pick four distinct pins.');
   const net=name=>pins.find(p=>p.name===name).net;
   if(net(a)!==net(c)||net(b)!==net(e)||net(a)===net(b))throw Error('Match supply and return nets at both ends.');
-  return {kind,spec:{board,source:{positive:a,negative:b,voltage_V:+$('volts').value},loads:[{name:'Load',positive:c,negative:e,current_A:+$('amps').value}],mesh_mm:.25,plating_mm:.025,fields:true}}
+  return {kind,spec:{...d.overrides,board,source:{positive:a,negative:b,voltage_V:+$('volts').value},loads:[{name:'Load',positive:c,negative:e,current_A:+$('amps').value}],mesh_mm:.25,plating_mm:.025,fields:true}}
  }
  const bank=['bank','osfp'].includes(kind),full=['cutout','bank'].includes(kind);
  const nets=bank?selected:[$('pos').value,$('neg').value],reference_net=$('ground').value;
  if(bank&&nets.length!==8)throw Error('Choose eight pairs. Selected '+nets.length+'.');
  if(new Set([...nets.flat(),reference_net]).size!==(bank?17:3))throw Error('Use distinct signal and reference nets.');
- const spec={board,nets,reference_net};
+ const spec={...d.overrides,board,nets,reference_net};
  if(full){
   if(!bounds||bounds[0]>=bounds[2]||bounds[1]>=bounds[3])throw Error('Draw a window across all signals with ports on left and right.');
   Object.assign(spec,{bounds_mm:bounds,mesh_mm:bank ? .8 : .5,air_mm:.5,curve_tolerance_mm:bank ? .018 : .01})
