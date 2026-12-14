@@ -5,7 +5,13 @@ import json
 from .__main__ import arguments, run
 
 STUDIES = [
+    ("layout","layout","layout","PCB layout explorer","Select nets, pins, port roles and 3D windows"),
+    ("allegro","allegro","allegro","Allegro route bridge","Synthetic CSV with explicit stack and reference assumptions"),
+    ("odb","odb","odb","ODB++ copper import","Single-step planar archive and explicit stack"),
+    ("ipc_vias","ipc","ipc_vias","IPC-2581 connectors and vias","Check pins, drill spans and copper areas"),
+    ("ipc_dc","board","ipc_vias_dc","DC on imported IPC-2581","Five ampere load between connector pins"),
     ("osfp","osfp","osfp","Eight pairs to a connector","Coupled KiCad traces and a synthetic connector"),
+    ("bank3d","osfp","bank3d","32-port full-wave window","Three frequency samples on a short eight-pair coupon"),
     ("strobe","pair","pair_wideband","Uniform differential pair","100 mm microstrip with wideband dielectric"),
     ("cascade","cascade","cascade","Skew and impedance change","Two sections and 8 ps of intra-pair skew"),
     ("deembed","deembed","deembed","Remove a characterized fixture","Recover the short fanout and leg skew after removing the main board"),
@@ -84,6 +90,10 @@ def command(folder,kind,src):
 
 
 def metric(result):
+    if "pair_candidates" in result:
+        return f'{result["net_count"]} nets and {len(result["pair_candidates"])} possible pairs'
+    if "signal_count" in result and "source_units" in result:
+        return f'{result["signal_count"]} signals from CSV'
     if "synthetic_connector" in result:
         if "worst_nyquist_IL_dB" in result:
             return f"{result['worst_nyquist_IL_dB']:.3f} dB worst IL at Nyquist"
@@ -156,7 +166,7 @@ def metric(result):
 
 def dashboard():
     cards=""
-    sections={"osfp":"Differential channels","materials":"Copper and dielectrics","timing":"Timing and layout",
+    sections={"layout":"Layout and interchange","osfp":"Differential channels","materials":"Copper and dielectrics","timing":"Timing and layout",
               "board":"Power delivery and copper solids","wave":"Full-wave experiments"}
     for i,(folder,kind,src,title,desc) in enumerate(STUDIES):
         root=Path("runs")/folder
@@ -177,7 +187,7 @@ h1{font-size:clamp(30px,4vw,46px);margin:12px 0}main{display:grid;grid-template-
 h2{grid-column:1/-1;margin:20px 0 0}h3{margin:10px 0;font-size:19px}article{background:white;padding:22px;border-radius:14px;border:1px solid #d5e1eb;display:flex;flex-direction:column}
 article:hover{border-color:#0d817c}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}p{margin:0 0 18px;color:#49627b}
 strong{margin-top:auto}small,footer{color:#046c66;font-weight:600}footer{margin-top:18px;font-size:14px}footer a{margin-right:12px}
-</style><header><b>OPENEMLAB &nbsp; / &nbsp; 0.6.0</b><h1>Study library</h1>Local engineering preview · Synthetic designs · Select a study title to inspect the results.<br><a style="color:#86e4d1" href="../docs/catalog/coverage.html">Explore vendor feature coverage ↗</a></header>
+</style><header><b>OPENEMLAB &nbsp; / &nbsp; 0.7.0</b><h1>Study library</h1>Local engineering preview · Synthetic designs · Select a study title to inspect the results.<br><a style="color:#86e4d1" href="../docs/catalog/coverage.html">Explore vendor feature coverage ↗</a></header>
 <main>"""+cards+"""</main><p>Losses are positive dB. Timing budgets are illustrative. No DDR5 compliance claim.</p></html>""",encoding="utf-8")
 
 

@@ -7,7 +7,7 @@ folders for synthetic inputs. Do not upload customer data.
 
 ## Eight differential pairs to an OSFP connector
 
-Read [the channel guide](docs/OSFP.md). Smoke test with
+Read [the channel guide](docs/OSFP.md). For Cadence data review [Allegro interchange](docs/ALLEGRO.md) and [layout selection](docs/LAYOUT.md). Smoke test with
 
 ```powershell
 .\.venv\Scripts\python.exe -m emlab osfp examples/osfp.json -o runs/check-eight
@@ -18,7 +18,7 @@ Read [the channel guide](docs/OSFP.md). Smoke test with
    and who models each pad, via and launch. Report missing inputs explicitly.
    Never substitute the example connector for hardware.
 2. Build a new job JSON under `runs/`. Use a uniform KiCad cutout or a
-   `bundle` for straight coupled geometry. For bends and breakout use separate
+   `bundle` for straight coupled geometry. For bends and breakout use qualified 3D windows or separate
    characterized sections. Keep the complete 32-port network wherever possible.
    Declare all approximations. An input extracted by Ansys limits what can be
    independently verified.

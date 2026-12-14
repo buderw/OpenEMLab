@@ -67,3 +67,69 @@ def test_rejections(tmp_path,old,new,error):
     with pytest.raises(ValueError,match=error):
         ipc.solve(edit(tmp_path,old,new),tmp_path)
     assert not (tmp_path/"imported.kicad_pcb").exists()
+
+
+def via_sample(tmp_path,*edits):
+    spec=json.loads(Path("examples/ipc_vias.json").read_text())
+    text=Path(spec["file"]).read_text()
+    for old,new in edits:
+        assert old in text
+        text=text.replace(old,new)
+    path=tmp_path/"vias.xml"
+    path.write_text(text)
+    return dict(spec,file=str(path))
+
+
+def test_ipc_component_dc(tmp_path):
+    from emlab import board
+    result=ipc.solve(via_sample(tmp_path),tmp_path)
+    assert result["component_count"]==2
+    assert result["smd_count"]==4
+    assert result["via_count"]==2
+    assert result["nonplated_count"]==1
+    assert result["max_area_error_mm2"]<1e-5
+    path=str(tmp_path/"imported.kicad_pcb")
+    pcb=Board(dict(board=path)).build({"GND","VDD"})
+    assert pcb.pad_net("J2.1")=="VDD"
+    assert pcb.contacts["J1.1"][1].bounds==pytest.approx((1.4,2.2,2.6,3.8))
+    assert len(pcb.barrels)==2 and len(pcb.holes["B.Cu"])==3
+    spec=json.loads(Path("examples/ipc_vias_dc.json").read_text())
+    dc=board.solve(dict(spec,board=path))
+    assert dc["drop_V"]==pytest.approx(.24085,rel=.001)
+    assert dc["checks"]["relative_kcl"]<1e-6
+    model=solid.solve(dict(board=path,mesh_only=True,mesh_mm=.4,plating_mm=.025))
+    assert sum(r["kind"]=="barrel" for r in model["mesh"]["regions"])==2
+    assert model["mesh"]["max_relative_volume_error"]<1e-5
+
+
+def test_ipc_plated_pin(tmp_path):
+    spec=via_sample(tmp_path,('platingStatus="VIA"','platingStatus="PLATED"'),
+        ('padUsage="VIA"','padUsage="TERMINATION"'),
+        ('y="-3"/><StandardPrimitiveRef id="via"/></Pad>', 'y="-3"/><StandardPrimitiveRef id="via"/><PinRef componentRef="J1" pin="3"/></Pad>'),
+        ('y="-7"/><StandardPrimitiveRef id="via"/></Pad>', 'y="-7"/><StandardPrimitiveRef id="via"/><PinRef componentRef="J1" pin="4"/></Pad>'))
+    result=ipc.solve(spec,tmp_path)
+    assert result["through_pad_count"]==2
+    assert result["pins"]["J1.3"]["layers"]==["F.Cu","B.Cu"]
+
+
+def test_ipc_arc(tmp_path):
+    spec=edit(tmp_path,'<Set net="DP+">','<Set net="CURVE"><Features>\n        <Arc startX="1" startY="-2" endX="2" endY="-1" centerX="2" centerY="-2" clockwise="true">\n        <LineDescRef id="trace"/></Arc></Features></Set><Set net="DP+">')
+    ipc.solve(spec,tmp_path)
+    poly=Board(dict(board=tmp_path/"imported.kicad_pcb")).build({"CURVE"}).copper["CURVE","F.Cu"]
+    assert poly.area==pytest.approx(.22*1.5708+.038,rel=.003)
+    assert poly.covers(sh.Point(1.293,1.293))
+
+
+@pytest.mark.parametrize("old,new,error",[
+    ('<LogicalNet name="VDD">','<LogicalNet name="SIG">',"Logical"),
+    ('id="via"><Circle diameter="900"','id="via"><Circle diameter="320"',"annulus"),
+    ('name="V1" diameter="0.4"','name="V1" diameter="0.3"',"padstack"),
+    ('name="V1" diameter="0.4"','name="V1" type="SLOT" diameter="0.4"',"unsupported"),
+    ('<Set net="VDD"><Hole','<Set net="GND"><Hole',"net"),
+    ('x="15" y="-3"/></Set>', 'x="17" y="-3"/></Set>',"span"),
+    ('rotation="90"','rotation="90" mirror="true"',"rotation"),
+])
+def test_ipc_via_rejected(tmp_path,old,new,error):
+    with pytest.raises(ValueError,match=error):
+        ipc.solve(via_sample(tmp_path,(old,new)),tmp_path)
+    assert not (tmp_path/"imported.kicad_pcb").exists()

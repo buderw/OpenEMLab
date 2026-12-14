@@ -1,0 +1,46 @@
+{
+  "file": "examples/allegro.csv",
+  "mode": "coupon",
+  "signal_layer": "ETCH/TOP",
+  "nets": [
+    [
+      "TX1_P",
+      "TX1_N"
+    ],
+    [
+      "TX2_P",
+      "TX2_N"
+    ],
+    [
+      "TX3_P",
+      "TX3_N"
+    ],
+    [
+      "TX4_P",
+      "TX4_N"
+    ],
+    [
+      "TX5_P",
+      "TX5_N"
+    ],
+    [
+      "TX6_P",
+      "TX6_N"
+    ],
+    [
+      "TX7_P",
+      "TX7_N"
+    ],
+    [
+      "TX8_P",
+      "TX8_N"
+    ]
+  ],
+  "assume_solid_plane": true,
+  "reference_net": "GND",
+  "height_mm": 0.1,
+  "thickness_mm": 0.018,
+  "reference_thickness_mm": 0.018,
+  "er": 3.65,
+  "tan_delta": 0.008
+}

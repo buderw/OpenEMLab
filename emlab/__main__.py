@@ -40,14 +40,14 @@ def run(args):
     inputs=set([source,*dependencies(spec)])
     if getattr(args,"mask",None):
         inputs.add(Path(args.mask))
-    names=("ports.csv","channel.s32p","crosstalk.csv",*(f"lane{i}.s4p" for i in range(1,9)),"model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
+    names=("report.pdf","ports.csv","channel.s32p","crosstalk.csv",*(f"lane{i}.s4p" for i in range(1,9)),"model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
            "tdr.json","manifest.json","report.html","channel.s4p","channel.ts","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv","comparison.csv","populations.csv","cases.csv","violations.csv","rails.cir","tree.svg","stackup.csv","plane.vtu","findings.csv","transient.csv","circuit.cir","fields.csv","variants.csv","imported.kicad_pcb","memory.csv","paths.csv","model.cir","state.json","heatnet.json","interconnects.csv","active.cir","passive.cir","matching.cir","switched.cir","digital.json")
     targets={(out/name).resolve() for name in names}
     if any(p.resolve() in targets for p in inputs):
         raise ValueError("Choose a separate output folder to preserve inputs.")
     hashes={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
     if kind in ("dc","board"):
-        if args.fields:
+        if args.fields or getattr(args,"pdf",False):
             spec["fields"]=True
         result = import_module("emlab."+kind).solve(spec)
         if "fields" in result:
@@ -67,7 +67,7 @@ def run(args):
             raise ValueError("Heat transfer requires an electrical solve.")
         result=solid.solve(spec,out)
         solid_view.render(result,out)
-    elif kind in ("wave","pdn","audit","compare","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp"):
+    elif kind in ("wave","pdn","audit","compare","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb"):
         result = import_module("emlab."+kind).solve(spec,out)
     else:
         from . import network
@@ -173,16 +173,20 @@ def run(args):
         source=str(source),sha256=hashes[str(source)],input_hashes=hashes,
         packages={p:metadata.version(p) for p in
                   ("numpy","scipy","scikit-rf","scikit-fem","shapely","sexpdata","meshio")}))
+    if getattr(args,"pdf",False):
+        from .pdf_export import export
+        export(out)
     print(out/"summary.json")
     print(json.dumps({k:v for k,v in result.items() if isinstance(v,(int,float)) or
                       k in ("warnings","nyquist","checks","data")},indent=2))
 
 
 def arguments(argv=None):
-    parser=argparse.ArgumentParser(description="OpenEMLab · headless engineering preview")
+    parser=argparse.ArgumentParser(description="OpenEMLab Â· headless engineering preview")
     sub=parser.add_subparsers(dest="study",required=True)
-    for kind in ("dc","board","solid","pair","route","network","cascade","timing","wave","pdn","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","condition"):
+    for kind in ("dc","board","solid","pair","route","network","cascade","timing","wave","pdn","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","condition"):
         p=sub.add_parser(kind)
+        p.add_argument("--pdf",action="store_true",help="Print generated report to PDF via optional Playwright and Chromium")
         p.add_argument("input",help="JSON study or single-ended Touchstone for network")
         p.add_argument("-o","--out",default="runs/"+kind)
         if kind in ("dc","board"):

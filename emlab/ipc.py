@@ -1,4 +1,4 @@
-'''Strict IPC-2581C planar coupon adapter for OpenEMLab's KiCad geometry reader.'''
+'''Strict IPC-2581C board adapter for OpenEMLab's KiCad geometry reader.'''
 from collections import defaultdict
 import csv
 from html import escape
@@ -9,8 +9,9 @@ from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
 
 import shapely as sh
+from shapely import affinity
 
-from .board import Board, GRID, _positive
+from .board import Board, GRID, _positive, _arc_track
 
 
 def _one(parent,tag):
@@ -40,11 +41,17 @@ def _scale(element):
     return value
 
 
+_AUX={"SILKSCREEN","SOLDERMASK","SOLDERPASTE","PASTEMASK","LEGEND","DOCUMENT","COURTYARD"}
+
+
 def _stack(data,spec,scale):
     layers={}
     for layer in data.findall("Layer"):
         name=layer.attrib["name"]
-        _only(layer,"SpecRef")
+        if layer.get("layerFunction")=="DRILL":
+            _only(layer,"SpecRef","Span")
+        else:
+            _only(layer,"SpecRef")
         if layer.get("polarity")!="POSITIVE" or name in layers:
             raise ValueError("Expected unique positive layers")
         layers[name]=layer
@@ -55,7 +62,7 @@ def _stack(data,spec,scale):
     if len(seq)<3 or len(seq)%2==0 or len(seq)>63:
         raise ValueError("Use a flat stack with alternating copper and dielectric")
     names=[node.attrib["layerOrGroupRef"] for node in seq]
-    if set(names)!=set(layers) or len(set(names))!=len(names):
+    if set(names)!={n for n,v in layers.items() if v.get("layerFunction") not in _AUX|{"DRILL"}} or len(set(names))!=len(names):
         raise ValueError("Stack must include every declared layer exactly once")
     if any(x.get("sequence") is not None for x in seq):
         indices=[int(x.attrib["sequence"]) for x in seq]
@@ -128,7 +135,7 @@ def _convert(spec):
     data=_one(ecad,"CadData")
     _only(data,"Layer","Stackup","Step")
     step=_one(data,"Step")
-    _only(step,"Datum","Profile","LayerFeature","LogicalNet","NonstandardAttribute")
+    _only(step,"Component","Package","PadStackDef","PhyNetGroup","Datum","Profile","LayerFeature","LogicalNet","NonstandardAttribute")
     if step.get("type","BOARD")!="BOARD" or step.get("stackupRef") not in (None,_one(data,"Stackup").get("name")):
         raise ValueError("Expected a single board and matching stack")
     rows,layers,output=_stack(data,spec,scale)
@@ -168,38 +175,178 @@ def _convert(spec):
             widths[key]=linewidth(_one(entry,"LineDesc"),_scale(dictionary))
     nets={}
     regions=defaultdict(list)
+    copper=list(layers.values())
+    ignored=[v.attrib["name"] for v in data.findall("Layer") if v.get("layerFunction") in _AUX]
+    drills={}
+    for node in data.findall("Layer"):
+        if node.get("layerFunction")=="DRILL":
+            span=_one(node,"Span")
+            a,b=sorted(copper.index(layers[span.attrib[key]]) for key in ("fromLayer","toLayer"))
+            if a==b:
+                raise ValueError("Empty drill span")
+            drills[node.attrib["name"]]=copper[a:b+1]
+
+    def unique(parent,tag,key):
+        result={}
+        for element in parent.findall(tag):
+            name=element.get(key)
+            if not name or name in result:
+                raise ValueError(f"Missing or duplicate {tag} {key}")
+            result[name]=element
+        return result
+
+    def rotation(parent):
+        if parent.find("Xform") is None:
+            return 0.
+        transform=_one(parent,"Xform")
+        if (_number(transform.get("scale",1))!=1 or any(_number(transform.get(k,0)) for k in ("xOffset","yOffset"))
+                or transform.get("mirror","false") not in ("false","0") or transform.get("faceUp","false") not in ("false","0")):
+            raise ValueError("Only rotation Xform supported")
+        return _number(transform.get("rotation",0))%360
+
+    components={}
+    packages=unique(step,"Package","name")
+    for ref,node in unique(step,"Component","refDes").items():
+        _only(node,"Location","Xform","SpecRef","NonstandardAttribute")
+        if node.get("packageRef") and node.get("packageRef") not in packages:
+            raise ValueError("Unknown package reference")
+        components[ref]=dict(layer=layers[node.attrib["layerRef"]],part=node.get("part"),
+                             xy_mm=xy(_one(node,"Location")),rotation_deg=rotation(node))
+    logical={}
+    for node in step.findall("LogicalNet"):
+        for link in node.findall("PinRef"):
+            key=link.get("componentRef"),link.attrib["pin"]
+            if logical.setdefault(key,node.attrib["name"])!=node.attrib["name"]:
+                raise ValueError("Conflicting logical pin nets")
+    stacks=unique(step,"PadStackDef","name")
+    dictionary={}
+    for table in root.findall("Content/DictionaryStandard"):
+        for key,entry in unique(table,"EntryStandard","id").items():
+            if key in dictionary or len(entry)!=1:
+                raise ValueError("Ambiguous standard primitive")
+            dictionary[key]=entry[0],_scale(table)
+
+    def shape(node):
+        items=[v for v in node if v.tag not in ("Location","Xform","PinRef")]
+        if len(items)!=1:
+            raise ValueError("Expected one Pad primitive")
+        primitive,factor=items[0],scale
+        if primitive.tag=="StandardPrimitiveRef":
+            primitive,factor=dictionary[primitive.attrib["id"]]
+        _only(primitive,"FillDesc")
+        if any(f.get("fillProperty")!="FILL" for f in primitive):
+            raise ValueError("Expected solid Pad")
+        def dimension(key):
+            return _positive(_number(primitive.attrib[key])*factor,"Pad dimension")
+        if primitive.tag=="Circle":
+            d=dimension("diameter")
+            return "circle",d,d
+        if primitive.tag=="RectCenter":
+            return "rect",dimension("width"),dimension("height")
+        raise ValueError(f"Unsupported Pad shape {primitive.tag}")
+
+    pads=defaultdict(dict)
+    holes={}
     for block in step.findall("LayerFeature"):
-        layer=layers.get(block.get("layerRef"))
-        if not layer:
+        source_layer=block.get("layerRef")
+        if source_layer in ignored:
+            continue
+        layer=layers.get(source_layer)
+        if not layer and source_layer not in drills:
             raise ValueError("Feature on non-copper or unknown layer")
         _only(block,"Set")
         for group in block:
-            _only(group,"Features","NonstandardAttribute")
             net=group.get("net","")
-            if not net.strip() or group.get("polarity","POSITIVE")!="POSITIVE" or group.get("componentRef"):
+            if group.get("polarity","POSITIVE")!="POSITIVE":
+                raise ValueError("Each set needs positive polarity")
+            if source_layer in drills:
+                _only(group,"Hole","NonstandardAttribute","SpecRef")
+                for hole in group.findall("Hole"):
+                    _only(hole,"SpecRef")
+                    center=xy(hole)
+                    span=drills[source_layer]
+                    status=hole.get("platingStatus")
+                    d=_positive(_number(hole.attrib["diameter"])*scale,"hole diameter")
+                    if center in holes or hole.get("type","CIRCLE")!="CIRCLE" or status not in ("VIA","PLATED","NONPLATED"):
+                        raise ValueError("Duplicate or unsupported circular drill")
+                    if status=="NONPLATED" and (net or span!=copper):
+                        raise ValueError("Nonplated drill must be unnetted and through")
+                    bore=sh.Point(center).buffer(d/2)
+                    if not profile.contains(bore):
+                        raise ValueError("Drill outside profile")
+                    holes[center]=(status,net,d,span,bore)
+                continue
+            _only(group,"Features","Pad","NonstandardAttribute","SpecRef")
+            if not net.strip():
                 raise ValueError("Each set needs a named positive board net")
-            if not group.findall("Features"):
+            if not group.findall("Features") and not group.findall("Pad"):
                 raise ValueError("Empty feature set")
             quoted=json.dumps(net,ensure_ascii=False)
             if net not in nets:
                 nets[net]=len(nets)+1
                 output.append(f'(net {nets[net]} {quoted})')
+            for pad in group.findall("Pad"):
+                kind,w,h=shape(pad)
+                center=xy(_one(pad,"Location"))
+                angle=rotation(pad)
+                if layer in pads[center]:
+                    raise ValueError("Duplicate Pad center on layer")
+                stack=pad.get("padstackDefRef")
+                if stack:
+                    defs=stacks[stack]
+                    land=unique(defs,"PadstackPadDef","layerRef")[source_layer]
+                    if (land.get("padUse")!="REGULAR" or shape(land)!=(kind,w,h)
+                            or xy(_one(land,"Location"))!=(0.,0.) or rotation(land)):
+                        raise ValueError("Pad disagrees with regular padstack")
+                pin=pad.find("PinRef")
+                ref=group.get("componentRef")
+                key=None
+                if pin is not None:
+                    pin=_one(pad,"PinRef")
+                    ref=pin.get("componentRef",ref)
+                    if ref not in components or group.get("componentRef",ref)!=ref or not pin.get("pin"):
+                        raise ValueError("Missing or conflicting Pad component")
+                    key=ref,pin.attrib["pin"]
+                    if logical.get(key,net)!=net:
+                        raise ValueError("Logical and physical pin nets disagree")
+                elif ref:
+                    raise ValueError("Component Pad requires PinRef")
+                geom=sh.Point(center).buffer(w/2) if kind=="circle" else affinity.translate(
+                    affinity.rotate(sh.box(-w/2,-h/2,w/2,h/2),-angle),*center)
+                if not profile.covers(geom):
+                    raise ValueError("Pad outside profile")
+                regions[net,layer].append(geom)
+                pads[center][layer]=(net,key,kind,w,h,angle,stack,group.get("padUsage"))
             for feature in group.findall("Features"):
-                _only(feature,"Location","Contour","Line")
+                _only(feature,"Location","Contour","Line","Arc")
                 location=xy(_one(feature,"Location")) if feature.find("Location") is not None else (0.,0.)
                 items=[v for v in feature if v.tag!="Location"]
                 if len(items)!=1:
                     raise ValueError("Expected one geometry per Features")
                 obj=items[0]
-                if obj.tag=="Line":
+                if obj.tag in ("Line","Arc"):
                     if len(obj)!=1 or obj[0].tag not in ("LineDesc","LineDescRef"):
                         raise ValueError("Expected one line description")
                     w=(linewidth(obj[0],scale) if obj[0].tag=="LineDesc" else widths[obj[0].attrib["id"]])
                     a,b=[xy(obj,(key+"X",key+"Y"),location) for key in ("start","end")]
                     if a==b:
                         raise ValueError("Degenerate line")
-                    geom=sh.LineString([a,b]).buffer(w/2)
-                    output.append(f'(segment (start {a[0]} {a[1]}) (end {b[0]} {b[1]}) (width {w}) (layer "{layer}") (net {nets[net]}))')
+                    if obj.tag=="Arc":
+                        center=complex(*xy(obj,("centerX","centerY"),location))
+                        u,v=complex(*a)-center,complex(*b)-center
+                        if not abs(u) or not math.isclose(abs(u),abs(v),abs_tol=GRID):
+                            raise ValueError("Invalid arc radii")
+                        # Reversing Y reverses angular travel.
+                        sign={"true":1,"1":1,"false":-1,"0":-1}[obj.attrib["clockwise"]]
+                        theta=sign*((sign*math.atan2((v/u).imag,(v/u).real))%math.tau)
+                        mid=center+u*complex(math.cos(theta/2),math.sin(theta/2))
+                        row=["arc",["start",*a],["mid",mid.real,mid.imag],["end",*b]]
+                        geom=_arc_track(row,min(.001,w/20)).buffer(w/2)
+                        path=f"arc (start {a[0]} {a[1]}) (mid {mid.real} {mid.imag}) (end {b[0]} {b[1]})"
+                    else:
+                        geom=sh.LineString([a,b]).buffer(w/2)
+                        path=f"segment (start {a[0]} {a[1]}) (end {b[0]} {b[1]})"
+                    output.append(f'({path} (width {w}) (layer "{layer}") (net {nets[net]}))')
                 else:
                     geom=contour(obj,location)
                     # Triangles preserve holes in the filled-polygon representation.
@@ -213,18 +360,99 @@ def _convert(spec):
                 regions[net,layer].append(geom)
     if not regions:
         raise ValueError("No copper features")
-    return "\n".join(output+[')','']),rows,regions
+    footprints=defaultdict(list)
+    placed=set()
+    contacts={}
+    bores=defaultdict(list)
+    counts=dict(via_count=0,nonplated_count=0,through_pad_count=0,smd_count=0)
+    for center,(status,net,d,span,bore) in holes.items():
+        for layer in span:
+            bores[layer].append(bore)
+        if status=="NONPLATED":
+            if center in pads:
+                raise ValueError("Nonplated hole through Pad")
+            counts["nonplated_count"]+=1
+            x,y=center
+            output.append(f'(footprint "NPTH" (layer "F.Cu") (at {x} {y}) '
+                          f'(pad "" np_thru_hole circle (at 0 0) (size {d} {d}) (drill {d}) (layers "*.Cu")))')
+        elif set(pads.get(center,{}))!=set(span):
+            raise ValueError("Plated hole requires explicit Pad on every layer of drill span")
+    for layer,items in bores.items():
+        if len(sh.get_parts(sh.union_all(items)))!=len(items):
+            raise ValueError("Overlapping drills")
+    for center,lands in pads.items():
+        x,y=center
+        hole=holes.get(center)
+        if hole and len(set(lands.values()))!=1:
+            raise ValueError("Nonuniform plated Pad stack")
+        for layer,(net,key,kind,w,h,angle,stack,usage) in lands.items():
+            if stack:
+                defs=stacks[stack]
+                if defs.find("PadstackHoleDef") is not None:
+                    definition=_one(defs,"PadstackHoleDef")
+                    if (not hole or xy(definition)!=(0.,0.) or definition.get("platingStatus")!=hole[0]
+                            or not math.isclose(scale*_number(definition.attrib["diameter"]),hole[2],abs_tol=GRID)):
+                        raise ValueError("Drill disagrees with padstack")
+            if hole:
+                status,drill_net,d,span,_=hole
+                if d>=min(w,h) or (drill_net and drill_net!=net):
+                    raise ValueError("Drill violates annulus or net")
+                if key is None:
+                    if kind!="circle" or usage=="TERMINATION":
+                        raise ValueError("Expected circular via lands or named through pin")
+                    counts["via_count"]+=1
+                    output.append(f'(via (at {x} {y}) (size {w}) (drill {d}) (layers "{span[0]}" "{span[-1]}") (net {nets[net]}))')
+                    break
+                if status!="PLATED" or span!=copper or usage=="VIA":
+                    raise ValueError("Through pin requires plated through drill")
+                counts["through_pad_count"]+=1
+                typ,drill,target="thru_hole",f"(drill {d})","*.Cu"
+            else:
+                if usage=="VIA" or key is None:
+                    raise ValueError("Expected Pad with PinRef or matching via drill")
+                if components[key[0]]["layer"]!=layer:
+                    raise ValueError("Component and Pad layers disagree")
+                counts["smd_count"]+=1
+                typ,drill,target="smd","",layer
+            ref,pin=key
+            name=f"{ref}.{pin}"
+            if name in contacts:
+                raise ValueError("Duplicate component pin")
+            placed.add(key)
+            contacts[name]=dict(net=net,layers=span if hole else [layer],xy_mm=center)
+            cx,cy=components[ref]["xy_mm"]
+            footprints[ref].append(f'(pad {json.dumps(pin,ensure_ascii=False)} {typ} {kind} (at {x-cx} {y-cy} {angle}) '
+                                   f'(size {w} {h}) {drill} (layers "{target}") (net {nets[net]} {json.dumps(net,ensure_ascii=False)}))')
+            if hole:
+                break
+    if any(key not in placed for key in logical if key[0]):
+        raise ValueError("Logical component pin has no physical Pad")
+    for ref,items in footprints.items():
+        component=components[ref]
+        x,y=component["xy_mm"]
+        output.append(f'(footprint "IPC" (layer "{component["layer"]}") (at {x} {y}) '
+                      f'(property "Reference" {json.dumps(ref,ensure_ascii=False)}) '+" ".join(items)+")")
+    cut={layer:sh.union_all(items) for layer,items in bores.items()}
+    for key,items in regions.items():
+        if key[1] in cut:
+            regions[key]=[sh.union_all(items).difference(cut[key[1]])]
+    inventory=dict(ignored_layers=ignored,components=components,pins=contacts,component_count=len(components),**counts)
+    return "\n".join(output+[')','']),rows,regions,inventory
 
 
 def solve(spec,out=None):
     try:
-        text,rows,regions=_convert(spec)
+        text,rows,regions,inventory=_convert(spec)
     except KeyError as exc:
         raise ValueError(f"Missing value or unknown reference {exc}") from exc
     with TemporaryDirectory() as tmp:
         path=Path(tmp)/"converted.kicad_pcb"
         path.write_text(text,encoding="utf8")
         board=Board(dict(board=path)).build({net for net,_ in regions})
+        if (len(board.barrels)!=inventory["via_count"]+inventory["through_pad_count"]
+                or set(board.pads)!=set(inventory["pins"])
+                or any(board.pad_net(k)!=v["net"] for k,v in inventory["pins"].items())):
+            raise ValueError("Pin or barrel mismatch")
         if set(board.copper)!=set(regions):
             raise ValueError("Net or layer mismatch")
     records=[]
@@ -238,7 +466,9 @@ def solve(spec,out=None):
     result=dict(net_count=len({net for net,_ in regions}),layer_count=(len(rows)+1)//2,
                 copper_area_mm2=sum(v["area_mm2"] for v in records),
                 max_area_error_mm2=max(v["area_error_mm2"] for v in records),stackup=rows,copper=records,
-                warnings=["Planar simulation geometry only. Y is reversed. Dielectric constants come from study settings. No pads, vias, components or manufacturing output."])
+                **inventory,warnings=["Simulation geometry only. Y is reversed. Dielectric constants come from study settings. Package bodies and manufacturing details excluded."])
+    if inventory["ignored_layers"]:
+        result["warnings"].append("Excluded non-stack artwork layers: "+", ".join(inventory["ignored_layers"]))
     if out is not None:
         out=Path(out)
         out.mkdir(exist_ok=True,parents=True)
@@ -252,6 +482,6 @@ def solve(spec,out=None):
         (out/"report.html").write_text('''<!doctype html><html lang=en><meta charset=utf-8>
 <title>OpenEMLab IPC geometry</title><style>body{max-width:960px;margin:4vw auto;background:#eff5fa;color:#123047;
 font:16px system-ui}pre{white-space:pre-wrap;background:white;padding:2em}</style><b>OPENEMLAB / IPC-2581 C</b>
-<h1>Planar copper import</h1><p>Inspect every net and layer before solving. Area errors measure the symmetric difference after reimport.</p>
+<h1>Board copper import</h1><p>Inspect every net and layer before solving. Area errors measure the symmetric difference after reimport.</p>
 <pre>'''+escape(json.dumps(result,indent=2))+'</pre></html>',encoding="utf8")
     return result

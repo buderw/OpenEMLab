@@ -109,7 +109,7 @@ def _connector_summary(f,m,labels,path,ref=None):
                 w.writerows(zip(*columns))
 
 
-def _section(item,f,z):
+def _section(item,f,z,out=None):
     from . import bankio
     data=dict(item)
     kind=data.pop("type")
@@ -118,6 +118,19 @@ def _section(item,f,z):
         if set(data)-{"file","order"}:
             raise ValueError("Touchstone sections take file and order only.")
         hz,s,info=bankio.read(_mapped(data),f,z)
+    elif kind=="cutout":
+        from . import cutout
+        pairs=data.pop("nets")
+        if len(pairs)!=8 or any(not isinstance(a,list) or len(a)!=2 for a in pairs):
+            raise ValueError("Use eight [P,N] pairs in a full-wave section.")
+        if f is None or set(data)&{"start_hz","stop_hz","points","frequency_hz","z0_ohm"}:
+            raise ValueError("Provide 2..101 positive frequencies at channel level for a 3D cutout.")
+        data.update(nets=[v for pair in pairs for v in pair],frequency_hz=f.tolist(),z0_ohm=z)
+        info=cutout.solve(data,out,bank=True)
+        info["route_metadata"]=dict(nets=pairs)
+        info["warnings"].append("First field sample and conductor loss fractions use near lane 1 differential drive.")
+        hz=np.asarray(info.pop("frequency_hz"))
+        s=np.array(info.pop("s_real"))+1j*np.array(info.pop("s_imag"))
     elif kind=="independent":
         if set(data)!={"paths"} or len(data["paths"])!=8:
             raise ValueError("Supply eight independent four-port paths.")
@@ -162,7 +175,7 @@ def _section(item,f,z):
         if route is not None:
             info["route_metadata"]=route
     else:
-        raise ValueError("Choose kicad, bundle, touchstone, independent or demo_connector.")
+        raise ValueError("Choose kicad, bundle, cutout, touchstone, independent or demo_connector.")
     if len(hz)<2 or s.shape!=(len(hz),32,32) or not np.isfinite(s).all():
         raise ValueError("Invalid 32-port network.")
     if f is not None and not np.array_equal(f,hz):
@@ -210,14 +223,18 @@ def solve(spec,out):
         raise ValueError("Use 2..4096 frequencies.")
     if reference is None and (out/"comparison.csv").exists():
         raise ValueError("This folder contains a previous comparison. Choose a fresh output directory.")
-    if all(item["type"] in ("bundle","kicad") for item in sections):
+    if all(item["type"] in ("bundle","kicad","cutout") for item in sections):
         notices.append("PCB traces only. No connector or launch model included.")
     check=spec.get("mesh_check",False)
     if type(check)!=bool or (check and not any(i["type"] in ("bundle","kicad") for i in sections)):
         raise ValueError("mesh_check requires a boolean and a geometric section when enabled.")
+    if check and any(item["type"]=="cutout" for item in sections):
+        raise ValueError("Use separate 3D window mesh sweeps. mesh_check only refines quasi-TEM sections.")
+    if sum(item["type"]=="cutout" for item in sections)>1:
+        raise ValueError("Use a separate run per 3D cutout and cascade their channel.s32p files.")
     chain=coarse=None
     for item in sections:
-        f,s,details=_section(item,f,z)
+        f,s,details=_section(item,f,z,out)
         info=details["details"]
         notices.extend(info.get("warnings",[]))
         notices.extend(info.get("notices",[]))

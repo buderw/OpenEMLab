@@ -41,6 +41,14 @@ sections in physical order from transmitter to receiver.
   These are illustrative values. Set actual laminate plies and [copper
   surface properties](PAIR.md) inside each section. Inspect extracted
   materials and geometry in the summary.
+* **cutout** runs the [3D Maxwell solver](CUTOUT.md) for eight pairs in a
+  bounded window. See the [short example](../examples/bank3d.json) and
+  [16-via example](../examples/bank_vias.json). Supply 2 to 101 positive
+  frequency samples. Use one cutout per study and cascade separate exported
+  networks for multiple windows. Use independent mesh and window sweeps
+  instead of the quasi-TEM `mesh_check`. Inspect feed placement in
+  `summary.json`. The first frequency and first differential excitation
+  provide `field.vtu` and lane 1 is used for loss fractions.
 * **touchstone** inserts a single-ended PCB, via bank, connector or other
   characterized section. Use this for complex nonuniform geometry. Include
   the launch exactly once. No field continuity or radiation coupling is

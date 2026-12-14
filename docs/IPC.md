@@ -1,12 +1,31 @@
-# IPC-2581C planar coupon import
+# IPC-2581C board import
 
-Run `python -m emlab ipc examples/ipc.json -o runs/ipc` from the project root. This study converts one flat, unpopulated board to the geometry subset consumed by OpenEMLab's [KiCad reader](BOARD.md). Use the generated `imported.kicad_pcb` for simulations. The conversion produces simulation geometry only. Do not send these files for fabrication or assume that refilling zones in a layout editor preserves the intended copper.
+Run `python -m emlab ipc examples/ipc.json -o runs/ipc` from the project root. This study converts one flat board with explicitly drawn copper to the geometry subset consumed by OpenEMLab's [KiCad reader](BOARD.md). Use the generated `imported.kicad_pcb` for simulations. The conversion produces simulation geometry only. Do not send these files for fabrication or assume that refilling zones in a layout editor preserves the intended copper.
 
-The synthetic [XML fixture](../examples/plane.xml) was checked against [KiCad's IPC-2581C schema](https://github.com/KiCad/kicad-source-mirror/blob/master/qa/data/pcbnew/ipc2581/IPC-2581C.xsd). The importer does its own subset checks and does not run the full schema validator. See also the [KiCad IPC-2581 exporter](https://docs.kicad.org/doxygen/pcb__io__ipc2581_8cpp_source.html) for context. Complete CAD exports commonly use features outside this subset.
+The synthetic [planar](../examples/plane.xml) and [via board](../examples/ipc_vias.xml) fixtures were checked against [KiCad's IPC-2581C schema](https://github.com/KiCad/kicad-source-mirror/blob/master/qa/data/pcbnew/ipc2581/IPC-2581C.xsd). The importer does its own subset checks and does not run the full schema validator. See also the [KiCad IPC-2581 exporter](https://docs.kicad.org/doxygen/pcb__io__ipc2581_8cpp_source.html) for context. Complete CAD exports commonly use features outside this subset.
 
-## Example and checks
+## Import a board with connector pads and plated vias
 
-The two traces each run 26 mm. Their nominal width is 0.22 mm and edge gap is 0.18 mm. The 29 × 9 mm plane contains a 2 × 1 mm opening, leaving 259 mm² of reference copper. Each net and layer is rebuilt through the internal board reader and compared against the XML geometry. The import checks net and layer identities, connected polygon counts and symmetric difference in area. It rejects cross-net shorts, copper outside the profile, and differences exceeding the larger of 0.001% of source area and one grid pitch times perimeter. The CSV records stack order, dimensions and supplied dielectric properties.
+From [Allegro PCB Editor](https://community.cadence.com/cadence_blogs_8/b/pcb/posts/ipc-2581-pcb), use File → Export → IPC2581 and choose revision C. Include physical nets, conductor artwork, drill spans, component pins and the ordered stack. Start with a small test coupon. This path has been tested with synthetic XML. Native Allegro .brd and arbitrary vendor exports have not been validated here.
+
+Try the supplied two-layer power path from the project root.
+
+```powershell
+python -m emlab ipc examples/ipc_vias.json -o runs/ipc_vias
+python -m emlab board examples/ipc_vias_dc.json -o runs/ipc_vias_dc --fields
+```
+
+Check `runs/ipc_vias/summary.json` for two components, four surface pads, two plated vias and one nonplated hole. Confirm pin names and the Y-reversed coordinates against your layout. J1.1 and J1.2 drive the supply and return. J2.1 and J2.2 load the opposite side. The [DC job](../examples/ipc_vias_dc.json) uses a 5 A load and assumes 25 µm plating. Its nominal 0.25 mm mesh gives about 241 mV loop drop. This is a regression fixture. Refine the mesh and verify contacts before interpreting actual hardware.
+
+For a tetrahedral mesh use the following in a `solid` study. Supply actual wall plating separately from nominal finished bore diameter.
+
+```json
+{"board":"runs/ipc_vias/imported.kicad_pcb","mesh_only":true,"mesh_mm":0.4,"plating_mm":0.025}
+```
+
+## Planar example and checks
+
+The two traces each run 26 mm. Their nominal width is 0.22 mm and edge gap is 0.18 mm. The 29 Ã— 9 mm plane contains a 2 Ã— 1 mm opening, leaving 259 mmÂ² of reference copper. Each net and layer is rebuilt through the internal board reader and compared against the XML geometry. The import checks net and layer identities, connected polygon counts and symmetric difference in area. It rejects cross-net shorts, copper outside the profile, and differences exceeding the larger of 0.001% of source area and one grid pitch times perimeter. The CSV records stack order, dimensions and supplied dielectric properties.
 
 After conversion, save one of these studies and run it with the command indicated.
 
@@ -22,11 +41,14 @@ For a `solid` study meshing all three nets, use
 {"board":"runs/ipc/imported.kicad_pcb","mesh_only":true,"mesh_mm":1.0}
 ```
 
-No electrical terminals are generated. A loaded DC study would also need defined pads and contacts.
+This planar fixture has no pads. For a loaded example, use the via board above.
 
 ## Accepted data
 
 * UTF-8 XML with IPC-2581 revision C, the standard namespace, one board step, a zero datum, and a straight-edged closed profile. Coordinates convert to millimetres, with the Y axis reversed for the internal board frame. CadHeader and line dictionary units support millimetres, inches and microns.
 * A single ordered stackup group with positive alternating copper and dielectric layers. The stack and group thicknesses must match the layer sum. Sequence numbers, if present, must follow document order. One dielectric ply per gap. Assign Dk and loss tangent in the [study JSON](../examples/ipc.json) using original layer names. Material specifications from XML are ignored. Missing values must be supplied before dielectric analysis.
-* Named positive copper sets with one straight solid round-ended Line or filled Contour per Features record. Widths can be inline or referenced through DictionaryLineDesc. Optional Location translates that geometry. Polygon and Cutout rings use PolyBegin followed by PolyStepSegment records ending at the starting coordinate. Contours with openings become adjacent filled triangles to preserve holes.
-* Unrecognized geometry in the supported board path fails the study. Pads, components, holes, vias, arbitrary transforms, arcs, negative layers, step repeats, panelization and nested stackups are unsupported. The study ignores non-geometry information including BOM, logistics, logical net descriptions, stack tolerances and material references. Only the physical Set net labels determine connectivity.
+* Named positive copper sets with one solid round-ended Line or Arc or a filled Contour per Features record. Widths can be inline or referenced through DictionaryLineDesc. Optional Location translates that geometry. Polygon and Cutout rings use PolyBegin followed by PolyStepSegment records ending at the starting coordinate. Contours with openings become adjacent filled triangles to preserve holes.
+* Components retain refDes, part, location, layer and rotation in summary metadata. Pads use absolute layer artwork coordinates. Provide an explicit PinRef on each component Pad. Circular and centered rectangular lands support rotation, inline shapes and DictionaryStandard references. Component names and pin nets must match any supplied LogicalNet PinRef records. Package drawings do not create missing pads.
+* Define a DRILL layer outside the stack with a Span between conductor layers. Supply explicit circular Hole records and identical Pad artwork at the same center on each layer of the plated span. Unpinned circular lands become vias. Named through pins need PLATED through holes. Nonplated holes must be unnetted through drills. Referenced PadStackDef records require regular centered lands matching the artwork. A stack definition alone cannot instantiate a hole. Drills are subtracted before area checks.
+* Positive SILKSCREEN, SOLDERMASK, SOLDERPASTE, PASTEMASK, LEGEND, DOCUMENT and COURTYARD layers outside the stack are listed as ignored. Their geometry and dielectric effects are excluded.
+* Unsupported features include slotted or offset drills, capped vias, varying annuli, thermal and antipad definitions, polygon arcs, mirroring, negative layers, step repeats, panelization and nested stackups. Unsupported physical geometry on required layers fails the study. Check the resulting lands, return paths, dielectric inputs, drill plating and pin continuity against the source before simulation. This adapter does not reconstruct package bodies, BOM properties or logical routing from package templates.

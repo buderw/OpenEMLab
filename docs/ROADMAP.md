@@ -2,7 +2,7 @@
 
 [Feature comparison](catalog/README.md) · [Search the matrix](catalog/coverage.html) · [Download the data](catalog/coverage.csv)
 
-The 0.6.0 preview covers 170 reviewed tasks in a tested scope and 110 partially. Another 185 tasks have no implementation. At least 419 of the 465 tasks must have implementations to reach 90% breadth. That leaves 139 additions even when counting partial work. Reaching 90% in tested scope requires 249 further tested tasks. A task count treats a chart and a field solver equally. The sequence below instead prioritizes confidence in differential insertion loss, return loss, DDR timing and power delivery. IDs point to the reviewed rows in the matrix.
+The 0.7.0 preview covers 170 reviewed tasks in a tested scope and 112 partially. Another 183 tasks have no implementation. At least 419 of the 465 tasks must have implementations to reach 90% breadth. That leaves 137 additions even when counting partial work. Reaching 90% in tested scope requires 249 further tested tasks. A task count treats a chart and a field solver equally. The sequence below instead prioritizes confidence in differential insertion loss, return loss, DDR timing and power delivery. IDs point to the reviewed rows in the matrix.
 
 ## Current priorities
 
@@ -53,7 +53,7 @@ H116, H118, H127–H133, A148, A151, A154, C54, C55, C58, C59, C73.
 
 C28–C38, H14–H20, H24, H32–H36, H105, H106, H113, P9, P22, P30.
 
-Build IPC-2581 and ODB++ adapters with connectivity and copper-area checks. Add a shared stackup and material library, named studies and revisions, cross-probing, rule checks and replayable parameter sweeps. Then add worker queues, memory estimates, cancellation, checkpoints and remote execution with result provenance. Keep optional vendor bridges separate from the open solver core.
+Extend the [layout explorer](LAYOUT.md), [IPC-2581C](IPC.md), [Allegro](ALLEGRO.md) and [ODB++](ODB.md) adapters using production exports and independent connectivity and copper-area checks. Add a shared stackup and material library, named studies and revisions, cross-probing, rule checks and replayable parameter sweeps. Then add worker queues, memory estimates, cancellation, checkpoints and remote execution with result provenance. Keep optional vendor bridges separate from the open solver core.
 
 ## Deferred specializations
 

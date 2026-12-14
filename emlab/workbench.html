@@ -22,7 +22,7 @@ nav{padding:14px 20px;display:flex;flex-wrap:wrap;gap:16px}a{color:#026c67;font-
 <div id=bank hidden>
 <small>Optional local overrides for the eight-pair study. Edit net names, planes and sweep in JSON below. Each map needs 32 one-based port numbers in near P/N lane order followed by far P/N.</small>
 <label>Board<input id=pcb type=file accept=".kicad_pcb"></label>
-<label>Replace synthetic connector<input id=conn type=file></label>
+<label>Add or replace demo connector<input id=conn type=file></label>
 <label>Connector map<input id=connOrder placeholder="1 2 ... 32"></label>
 <label>Independent full channel<input id=ref type=file></label>
 <label>Reference map<input id=refOrder placeholder="1 2 ... 32"></label>
@@ -38,6 +38,7 @@ nav{padding:14px 20px;display:flex;flex-wrap:wrap;gap:16px}a{color:#026c67;font-
 <label>Min RL · dB<input id=min_rl type=number placeholder=Optional></label>
 </div>
 <details id=raw><summary>Study JSON</summary><textarea spellcheck=false id=spec></textarea></details>
+<label><input style="width:auto" type=checkbox id=pdf> Include PDF · requires Playwright</label>
 <button id=run disabled>Run study</button><p id=state role=status></p>
 <small>Local files stay in runs/jobs. Use trusted engineering inputs. Each run creates a new folder.</small></aside>
 <section><nav id=links>Choose a study and run it to view the report here.</nav>
@@ -98,16 +99,16 @@ function materialControls(obj){
  }
 }
 function configure(){
- const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['board','audit','route','solid','cutout','rules','planes'].includes(kind);
+ const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['layout','board','audit','route','solid','cutout','rules','planes'].includes(kind);
  el('bank').hidden=kind!=='osfp';
  for(let id of ['pcb','conn','connOrder','ref','refOrder'])el(id).value='';
- const files={ipc:'.xml',ibis:'.ibs',circuit:'.cir',macromodel:'',condition:''};
+ const files={allegro:'.csv',odb:'.zip,.tgz,.tar,.gz',ipc:'.xml',ibis:'.ibs',circuit:'.cir',macromodel:'',condition:''};
  el('desc').textContent=p.description;el('ports').hidden=!net;el('uploadBox').hidden=!net&&!board&&!(kind in files);
  el('filelabel').textContent=net?'Single-ended Touchstone file':board?'KiCad board · optional override':(files[kind]||'Touchstone')+' · optional override';
  el('upload').accept=net?'':board?'.kicad_pcb':files[kind]||'';el('upload').value='';
  el('rf').hidden=!['pair','route','pair3d','cascade','network','cutout','deembed'].includes(kind);
  el('rise').value=['pair3d','cutout','network'].includes(kind)?'':80;
- el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing','cutout','deembed','compare','rules','heatnet','rails','experiment','schematic','planes','condition','circuit','campaign','fdtd','reliability','ipc','memory','macromodel','cooling','ibis','receiver','rfheat','poweraware','package','filters','mission','osfp'].includes(kind);
+ el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing','cutout','deembed','compare','rules','heatnet','rails','experiment','schematic','planes','condition','circuit','campaign','fdtd','reliability','ipc','memory','macromodel','cooling','ibis','receiver','rfheat','poweraware','package','filters','mission','osfp','layout','allegro','odb'].includes(kind);
  raw.value=JSON.stringify(p.spec,null,2);el('params').replaceChildren();
  el('materials').hidden=(!['pair','route','pair3d'].includes(kind)&&p.spec.conductor!=='perturbation')||(kind==='pair3d'&&!p.spec.thickness_mm);
  el('materials').open=Boolean(p.spec.trace_roughness);
@@ -129,14 +130,30 @@ raw.onchange=()=>{try{let data=JSON.parse(raw.value);
  for(let a of el('params').querySelectorAll('input'))a.value=data[a.dataset.key]??''}
  catch(e){el('state').textContent=e.message}};
 study.onchange=configure;
+window.addEventListener('message',event=>{
+ if(event.source!==el('report').contentWindow||!event.data?.layoutStudy||study.value!=='layout'||run.disabled)return;
+ const {kind,spec}=event.data.layoutStudy;
+ if(!['osfp','cutout','route','board'].includes(kind))return;
+ study.value=kind;configure();raw.value=JSON.stringify(spec,null,2);raw.onchange();
+ el('desc').textContent=kind==='osfp'?'Eight selected pairs. Supply an optional connector and verify the port order.':'Prepared from your layout selection. Check all material and stimulus values.';
+ el('state').textContent='Review input values and run the selected study.';
+});
 run.onclick=async()=>{
  run.disabled=study.disabled=true;el('state').textContent='Solving locally…';
  el('links').replaceChildren();el('report').src='about:blank';
  try{
-  let payload={preset:study.value,spec:JSON.parse(raw.value),order:el('order').value.trim()?el('order').value.trim().split(/[, ]+/).map(Number):null,filename:el('upload').files[0]?.name,z0:el('z0').value};
+  let payload={pdf:el('pdf').checked,preset:study.value,spec:JSON.parse(raw.value),order:el('order').value.trim()?el('order').value.trim().split(/[, ]+/).map(Number):null,filename:el('upload').files[0]?.name,z0:el('z0').value};
   for(let k of ['rate','rise','min_rl','max_il'])payload[k]=el(k).value;
-  if(el('upload').files.length)payload.upload=await el('upload').files[0].text();
-  if(study.value==='osfp'){
+  if(el('upload').files.length){
+   const f=el('upload').files[0];
+   if(study.value==='odb'){
+    payload.upload=await new Promise((resolve,reject)=>{
+     const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);
+     reader.onerror=()=>reject(reader.error);reader.readAsDataURL(f)
+    })
+   }else payload.upload=await f.text()
+  }
+  if(conf.options[study.value].kind==='osfp'){
    for(let id of ['pcb','conn','ref']){
     let file=el(id).files[0];if(!file)continue;
     let order=id==='pcb'?null:el(id+'Order').value.trim().split(/[,\s]+/).map(Number);
@@ -148,6 +165,11 @@ run.onclick=async()=>{
   let data=await res.json();if(!res.ok)throw Error(data.error||'Study failed');
   let prefix='/jobs/'+data.id+'/';el('report').src=prefix+'report.html';
   for(let file of data.files){let a=document.createElement('a');a.textContent=file;a.download=file;a.href=prefix+file;el('links').append(a)}
+  if(data.files.includes('imported.kicad_pcb')){
+   const open=document.createElement('button');open.textContent='Inspect imported layout';
+   open.onclick=()=>{study.value='layout';configure();raw.value=JSON.stringify({board:'runs/jobs/'+data.id+'/imported.kicad_pcb'});run.click()};
+   el('links').prepend(open)
+  }
   el('state').textContent='Saved in runs/jobs/'+data.id;
  }catch(e){el('state').textContent=e.message}finally{run.disabled=study.disabled=false}
 };

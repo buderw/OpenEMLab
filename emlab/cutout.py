@@ -1,4 +1,4 @@
-"""Four-port driven Maxwell solution on a layered KiCad cutout, exp(+jwt)."""
+"""Multiport driven Maxwell solution on a layered KiCad cutout, exp(+jwt)."""
 from pathlib import Path
 import numpy as np
 import shapely as sh
@@ -22,8 +22,8 @@ def vertical(v,w):
 def shift_reference(s,f,delays_ps):
     """Remove matched lossless line delays, one per single-ended port."""
     d=np.asarray(delays_ps,float)
-    if d.shape!=(4,) or not np.all(np.isfinite(d)):
-        raise ValueError("Specify four finite matched-line offsets in ps")
+    if d.shape!=(s.shape[-1],) or not np.all(np.isfinite(d)):
+        raise ValueError("Specify one finite matched-line offset per port in ps")
     phase=np.exp(2j*np.pi*f[:,None]*d[None,:]*1e-12)
     return phase[:,:,None]*s*phase[:,None,:]
 
@@ -105,8 +105,9 @@ def _volume(board,spec,xy,tri):
         depths[lower]=z[-1]
     z.append(z[-1]+air)
     tags.append(0)
-    if len(tags)*len(tri)*3>24000:
-        raise ValueError("Preview limit of 24000 tetrahedra. Reduce the window or coarsen the mesh.")
+    limit=34000 if len(spec.get("nets",[]))==16 else 24000
+    if len(tags)*len(tri)*3>limit:
+        raise ValueError(f"Preview limit of {limit} tetrahedra. Reduce the window or coarsen the mesh.")
     xyz=np.vstack([np.column_stack((xy,np.full(len(xy),h))) for h in z])
     rows=[]
     for ii in range(len(tags)):
@@ -153,11 +154,31 @@ def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes):
     return pec,coverage,barrels,center,faces,groups
 
 
+def _infer_layers(spec,metal,layers,x):
+    """Allow only one common strip layer and one continuous adjacent return."""
+    _,lo,_,hi=spec["bounds_mm"]
+    edge=sh.LineString([(x,lo),(x,hi)])
+    choices=[]
+    for i,layer in enumerate(layers):
+        strips=[metal.get((n,layer),sh.Polygon()).intersection(edge) for n in spec["nets"]]
+        if any(s.geom_type!="LineString" or not s.length for s in strips):
+            continue
+        for j in (i-1,i+1):
+            if 0<=j<len(layers):
+                plane=metal.get((spec["reference_net"],layers[j]),sh.Polygon())
+                if all(plane.covers(s) for s in strips):
+                    choices.append([layer,layers[j]])
+    if len(choices)!=1:
+        raise ValueError(f"Found {len(choices)} port layer choices at x={x}. Check bounds or set near_layers and far_layers.")
+    return choices[0]
+
+
 def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free):
     netlist=spec["nets"]
     ref=spec["reference_net"]
-    if len(netlist)!=2 or len(set([*netlist,ref]))!=3:
-        raise ValueError("Select two distinct signal nets and a separate reference net.")
+    n=len(netlist)
+    if n not in (2,16) or len(set([*netlist,ref]))!=n+1:
+        raise ValueError("Select two or sixteen distinct signal nets and a separate reference net.")
     x0,y0,x1,y1=spec["bounds_mm"]
     # Check actual connectivity of the marked PEC surfaces across the cutout.
     i,j,k=mesh.facets[:,pec]
@@ -202,7 +223,7 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free):
             info.append(dict(end=end,net=net,signal=signal,reference=ground,width_mm=section.length,
                              position_mm=[x,(lo+hi)/2,a],facets=len(ids)))
     sig,ret=np.array(connections).T
-    if len(set(ret))!=1 or len(set(sig))!=2 or not np.array_equal(sig[:2],sig[2:]) or ret[0] in sig:
+    if len(set(ret))!=1 or len(set(sig))!=n or not np.array_equal(sig[:n],sig[n:]) or ret[0] in sig:
         raise ValueError("Disconnected or shorted signal and return paths within the cutout.")
     return np.column_stack(columns),info
 
@@ -254,7 +275,7 @@ def _perturb(basis,free,fields,surfaces,smooth,index,freq,z0):
         vector[free]=column
         curl.append(basis.interpolate(vector).curl[:,:,0].T)
     magnetic=np.stack(curl,axis=1)/(-2j*np.pi*freq*4e-7*np.pi)
-    correction=np.zeros((4,4),complex)
+    correction=np.zeros((fields.shape[1],)*2,complex)
     control=np.zeros_like(correction)
     fractions={}
     for label,(adjacent,normal,area,zs) in surfaces.items():
@@ -270,7 +291,9 @@ def _perturb(basis,free,fields,surfaces,smooth,index,freq,z0):
     return correction,control,fractions
 
 
-def solve(spec,out=None):
+def solve(spec,out=None,*,bank=False):
+    if len(spec["nets"])!=(16 if bank else 2):
+        raise ValueError("Use one pair in cutout or eight pairs in an osfp cutout section.")
     lossy=spec.get("conductor","pec")=="perturbation"
     if not lossy and (spec.get("conductor","pec")!="pec" or any(k in spec for k in
             ("trace_roughness","plane_roughness","barrel_roughness","rho_ohm_m","plating_mm","face_roughness"))):
@@ -286,8 +309,13 @@ def solve(spec,out=None):
     pec,coverage,barrels,center,faces,groups=_boundaries(spec['reference_net'],mesh,xyz,cells,depths,tags,metal,holes)
     basis=Basis(mesh,ElementTetN1())
     free=basis.complement_dofs(basis.get_dofs(facets=np.flatnonzero(pec)))
-    if len(free)>17000:
-        raise ValueError("Reduce mesh size below 17000 unconstrained edges for local direct solve.")
+    edge_limit=36000 if bank else 17000
+    if len(free)>edge_limit:
+        raise ValueError(f"Mesh has {len(free)} edges. Reduce mesh size below {edge_limit} unconstrained edges for local direct solve.")
+    spec=dict(spec)
+    for end,x in zip(("near","far"),spec["bounds_mm"][::2]):
+        if end+"_layers" not in spec:
+            spec[end+"_layers"]=_infer_layers(spec,metal,board.layers,x)
     G,ports=_feeds(spec,mesh,basis,metal,depths,pec,center,faces,free)
     K=asm(stiffness,basis)[free][:,free]
     terms=[]
@@ -312,7 +340,7 @@ def solve(spec,out=None):
         peak_nnz=max(peak_nnz,factor.nnz)
         fields=factor.solve(rhs)
         del factor
-        sample=G.T@fields-np.eye(4)
+        sample=G.T@fields-np.eye(G.shape[1])
         if lossy:
             change,baseline,fraction=_perturb(basis,free,fields,surfaces,smooth,i,freq,z0)
             controls.append(sample+baseline)
@@ -327,7 +355,7 @@ def solve(spec,out=None):
             electric=basis.interpolate(vector).mean(axis=-1).T
             meshio.write_points_cells(Path(out)/"field.vtu",xyz,[("tetra",cells)],
                 cell_data={"material_id":[tags],"E_real_V_m":[electric.real],"E_imag_V_m":[electric.imag]})
-    delays=spec.get("remove_delay_ps",[0,0,0,0])
+    delays=spec.get("remove_delay_ps",[0]*G.shape[1])
     s=shift_reference(np.array(samples),f,delays)
     result=dict(frequency_hz=f.tolist(),s_real=s.real.tolist(),s_imag=s.imag.tolist(),z0_ohm=z0,
                 field_frequency_hz=float(f[0]),window_mm=spec["bounds_mm"],dielectrics=media,

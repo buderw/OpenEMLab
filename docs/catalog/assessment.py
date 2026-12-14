@@ -113,7 +113,9 @@ H51|Limited|memory|Edit source, termination and timing budgets in study settings
 H54|Tested|memory|Select termination by read and write state. No intra-burst switching.
 H53|Tested|memory|Search bounded read sampling and write-leveling corrections per rank.
 H52|Tested|memory|Check separately terminated clock and command paths in 1T or 2T modes.
-C29|Limited|ipc|Read IPC-2581C planar stackup and copper geometry. Add vias, placement and padstacks.
+C28|Limited|odb|Positive planar ODB++ copper with EDA net mapping. Add drill, component and panel support.
+H3|Limited|layout|Read KiCad, restricted IPC and ODB layouts, and selected Allegro route exports. Verify on production jobs.
+C29|Limited|ipc|Import IPC-2581C explicit lands, pins, curved tracks and circular drill spans. Add package-derived lands and negative layers.
 A195|Limited|reliability|Feed a transient package thermal profile into damage and strain models. Add general solver exchange.
 C91|Limited|reliability|Transfer lumped temperatures to a strip stress calculation. Add coupled electrical and structural fields.
 C92|Limited|reliability|Apply time histories to a quasistatic laminate strip. Add dynamic structural response.
@@ -242,7 +244,7 @@ H55|Tested|training|Optimize bounded, quantized strobe and per-bit tap adjustmen
 H56|Tested|channels|Measure eye envelopes and threshold crossing times for the linear channel model.
 H66|Limited|channels|User frequency masks only. Add protocol-specific test points and conformance suites.
 H71|Tested|cascade|Cascade four-port models, including reflected waves and ordered legs.
-H75|Limited|cutout|Routed windows with bends, vias and optional first-order conductor loss. Add calibrated ports and converged geometry.
+H75|Limited|layout|Extract four or 32 ports on bounded 3D windows with via walls. Add calibrated ports and mesh qualification.
 H76|Tested|compare|Remove one or both characterized four-port fixtures, including their reflections. No extraction of fixture models from standards.
 H77|Tested|cascade|Renormalize to a common real single-ended port impedance.
 H81|Tested|cutout|Export complex S, Y and Z matrices with named ports. Singular points are explicitly marked.
@@ -250,10 +252,10 @@ H82|Tested|channels|Transform a four-port channel and calculate differential, co
 H83|Tested|touchstone|Select a four-port from single-ended Touchstone 1 or 2 and export the reduced channel. Python writes full version 2 matrices with fixed real references.
 H86|Limited|cutout|Export one electric near-field solution. Add calibrated radiation and far-field transforms.
 H89|Tested|materials|Frequency-dependent surface impedance and wideband dielectric response.
-H93|Limited|cutout|Infer feed widths from specified nets and layers. Add automatic return choice and pin groups.
+H93|Limited|layout|Infer unique adjacent returns at both boundaries and select DC pins. Add pin grouping.
 H97|Limited|cutout|Meshed via walls and optional first-order barrel loss. Add mesh-qualified arrays and plating geometry.
 H101|Limited|pair|Per-mode frequency data in JSON. Add general coupled matrix and interchange formats.
-H104|Limited|cutout|Rectangular analysis window only. Add editable cutout geometry.
+H104|Limited|layout|Draw rectangular full-wave windows in a copper viewer. Add geometry editing.
 H106|Limited|workbench|Shared study runner and reports. Add a linked project model across all solvers.
 H107|Limited|pair3d|Uniform pair templates and cutout inputs. Add parameterized breakout and package libraries.
 H110|Tested|workbench|Invoke solvers and generate studies through Python.
@@ -280,7 +282,7 @@ C30|Limited|board|Read selected KiCad geometry. Add other native layout interfac
 C39|Limited|coverage|Isolate a mesh region. Add interactive model-object selection and placement previews.
 C99|Limited|coverage|Detect shorts, missing data and volume mismatches. Add component collision and thermal setup diagnostics.
 C107|Limited|materials|Compare roughness and mesh variants. Add parameter ranking and formal sensitivities.
-C116|Limited|workbench|Generate HTML and CSV. Add user templates and comparisons across arbitrary runs.
+C116|Limited|workbench|Generate HTML, CSV and optional headless PDF. Add user templates and comparisons across arbitrary runs.
 C117|Tested|solid|Inspect separate power and return regions in a DC result.
 C118|Limited|solid|Rotate and inspect conductor surfaces. Add assembled-board and thermal field rendering.
 C120|Limited|solid|Color scale and probes. Add editable intervals and attached extrema markers.

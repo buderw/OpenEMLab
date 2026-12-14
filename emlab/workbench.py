@@ -7,6 +7,7 @@ from threading import Lock
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 import argparse
+import base64
 import json
 import mimetypes
 import re
@@ -36,7 +37,7 @@ def validate_files(obj):
                 path=Path(value).resolve()
                 if not any(path.is_relative_to(Path(folder).resolve()) for folder in ("runs","examples")):
                     raise ValueError("Files must be in runs or examples.")
-                if not re.fullmatch(r"[.](s[0-9]+p|ts|csv|cir|xml|ibs|json|kicad_pcb)",path.suffix.lower()) or not path.is_file():
+                if not re.fullmatch(r"[.](s[0-9]+p|ts|csv|cir|xml|ibs|json|zip|tar|tgz|gz|kicad_pcb)",path.suffix.lower()) or not path.is_file():
                     raise ValueError("Missing or unsupported input. Generate examples with python -m emlab.demo first.")
             validate_files(value)
 
@@ -59,14 +60,23 @@ def study(payload, options, root):
         path.write_text(payload["upload"],encoding="utf-8")
     else:
         uploaded_key=None
-        if kind in ("board","audit","route","solid","cutout","rules","planes") and payload.get("upload"):
+        if kind in ("layout","board","audit","route","solid","cutout","rules","planes") and payload.get("upload"):
             board=folder/"input.kicad_pcb"
             board.write_text(payload["upload"],encoding="utf-8")
             uploaded_key="board"
             spec[uploaded_key]=str(board)
-        if kind in ("ibis","ipc","circuit","macromodel","condition") and payload.get("upload"):
+        if kind=="odb" and payload.get("upload"):
+            name=payload["filename"].lower()
+            suffix=next((s for s in (".zip",".tar.gz",".tgz",".tar") if name.endswith(s)),None)
+            if not suffix:
+                raise ValueError("Use an ODB++ ZIP or TAR archive.")
+            source=folder/("source"+suffix)
+            source.write_bytes(base64.b64decode(payload["upload"],validate=True))
+            uploaded_key="file"
+            spec["file"]=str(source)
+        if kind in ("ibis","ipc","allegro","circuit","macromodel","condition") and payload.get("upload"):
             suffix=Path(payload.get("filename","")).suffix.lower()
-            required={"ibis":".ibs","ipc":".xml","circuit":".cir"}.get(kind)
+            required={"allegro":".csv","ibis":".ibs","ipc":".xml","circuit":".cir"}.get(kind)
             if required and suffix!=required:
                 raise ValueError("Expected "+required)
             if not required and not re.fullmatch(r"[.](s[0-9]+p|ts)",suffix):
@@ -92,8 +102,11 @@ def study(payload, options, root):
                 if key=="ref":
                     spec["reference"]=mapped
                     continue
-                targets=[s for s in spec["sections"] if s["type"]==kind_to_replace]
+                targets=[s for s in spec["sections"] if s["type"]==kind_to_replace or (key=="pcb" and s["type"]=="cutout")]
                 if len(targets)!=1:
+                    if key=="conn" and not targets and all(s["type"] in ("kicad","bundle","cutout") for s in spec["sections"]):
+                        spec["sections"].append(dict(type="touchstone",**mapped))
+                        continue
                     raise ValueError("Upload requires exactly one "+kind_to_replace+" section.")
                 if key=="pcb":
                     targets[0]["board"]=str(source)
@@ -105,7 +118,7 @@ def study(payload, options, root):
     order=payload.get("order") if kind=="network" else None
     def number(k):
         return float(payload[k]) if payload.get(k) not in ("",None) else None
-    run(SimpleNamespace(study=kind,input=path,out=folder,fields=True,order=order,
+    run(SimpleNamespace(study=kind,input=path,out=folder,pdf=bool(payload.get("pdf")),fields=True,order=order,
                         rate=number("rate"),tdr_ps=number("rise"),max_il=number("max_il"),
                         min_rl=number("min_rl"),z0=number("z0") if kind=="network" else None))
     return {"id":folder.name,"files":[p.name for p in folder.iterdir() if p.is_file()]}
@@ -121,7 +134,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control","no-store")
         self.send_header("Content-Length",str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except ConnectionError:
+            # The browser can cancel a report download when a new run starts.
+            return
 
     def authorized(self):
         return self.headers.get("Host")==self.server.address_text
@@ -134,7 +151,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200,Path(__file__).with_name("workbench.html").read_bytes(),"text/html; charset=utf-8")
         if path=="/presets":
             return self.send(200,{"token":self.server.token,"options":self.server.options})
-        if re.fullmatch(r"/jobs/[a-f0-9]{16}/[a-z0-9_]+[.](html|csv|cir|svg|ibs|xml|json|s[0-9]+p|ts|kicad_pcb|vtu)",path):
+        if re.fullmatch(r"/jobs/[a-f0-9]{16}/[a-z0-9_]+[.](html|pdf|csv|cir|svg|ibs|xml|json|s[0-9]+p|ts|kicad_pcb|vtu)",path):
             target=self.server.root/path[6:]
             if target.is_file():
                 return self.send(200,target.read_bytes(),mimetypes.guess_type(target.name)[0] or "application/octet-stream")

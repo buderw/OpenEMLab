@@ -1,0 +1,4 @@
+{
+  "file": "examples/ipc_vias.xml",
+  "dielectrics": {"CORE": {"er": 4.05, "tan_delta": 0.013}}
+}

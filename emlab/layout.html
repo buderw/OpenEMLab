@@ -1,0 +1,193 @@
+<!doctype html><html lang=en><meta charset=utf-8><title>OpenEMLab · Layout</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#18374b;background:#f3f7fa;font:14px/1.5 system-ui}
+header,footer,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px}
+header{background:#102b42;color:white}b{color:#75ecd1;letter-spacing:1.5px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 275px}aside{padding:14px;background:white;overflow:auto;max-height:88vh}
+section{min-width:0}svg{display:block;width:100%;height:55vh;background:#102537;touch-action:none;cursor:crosshair}
+input,button,select{font:inherit;color:inherit;border:1px solid #c7d6df;border-radius:6px;padding:7px;background:white;max-width:100%}
+button{cursor:pointer}button:hover,.active{background:#00796d;color:white}
+label{display:block;margin:6px 0}aside select,aside input:not([type=checkbox]),aside button{width:100%}
+#info{background:#173950;color:white;min-height:44px;padding:10px 18px}#pairs,#nets{overflow:auto;max-height:245px;padding:4px}
+#nets button{margin:2px;font:13px monospace}summary{cursor:pointer}p,pre{margin:10px 18px;white-space:pre-wrap;overflow-wrap:anywhere}
+#status{color:#984317}h3{margin:5px 0}#pins{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+@media(max-width:740px){main{display:block}aside{max-height:none}svg{height:45vh}}
+</style>
+<header><b>OPENEMLAB</b> Layout explorer <span id=meta></span></header>
+<main><section>
+<nav><select id=layer aria-label="Copper layer"><option value="">All copper</option></select>
+<button id=fit>Fit</button><button id=box>Draw 3D window</button><button id=viaFit>Fit via bank</button><button id=clear>Clear window</button></nav>
+<svg id=map aria-label="Copper geometry in millimetres"><g id=art></g>
+<rect id=window fill="#49e8d2" fill-opacity=".1" stroke="#fff" vector-effect="non-scaling-stroke" pointer-events="none"/></svg>
+<div id=info>Scroll to zoom · Drag to pan · Select copper or a pin</div>
+<nav><input id=filter placeholder="Find a net or pin"><select id=role aria-label="Click assignment">
+<option value=inspect>Highlight</option><option value=pos>Signal +</option><option value=neg>Signal −</option>
+<option value=ground>Reference</option><option value=sp>Source +</option><option value=sn>Source −</option>
+<option value=lp>Load +</option><option value=ln>Load −</option></select></nav>
+<div id=nets></div><p id=help></p></section>
+<aside><h3>Study setup</h3>
+<select id=kind aria-label="Study"><option value=route>Uniform pair</option><option value=osfp>Eight pairs · quasi-TEM</option>
+<option value=cutout>3D window · one pair</option><option value=bank>3D window · eight pairs</option><option value=board>DC · pin to pin</option></select>
+<div id=si><label>Reference<select id=ground></select></label>
+<label>Signal +<select id=pos></select></label><label>Signal −<select id=neg></select></label>
+<button id=add>Add to lane list</button><h3>Lane order</h3><small>Check candidates in physical order. Uncheck and recheck to move a pair last.</small>
+<div id=pairs></div><button id=reset>Clear lane list</button></div>
+<div id=dc hidden><div id=pins></div><label>Supply · V<input id=volts type=number value=1 step=any></label>
+<label>Load · A<input id=amps type=number value=1 step=any></label></div>
+<p id=status></p><button class=active id=send>Prepare study</button>
+<details><summary>Study JSON</summary><pre id=json></pre></details>
+</aside></main>
+<script>
+const d=__DATA__, $=id=>document.getElementById(id),svg=$('map'),art=$('art');
+$('meta').textContent=d.layers.length+' layers · '+d.nets.length+' nets · '+d.pins.length+' pins · '+d.drills.length+' drills';
+$('help').textContent=d.warnings.join(' ');
+for(const layer of d.layers)$('layer').add(new Option(layer,layer));
+for(const id of ['ground','pos','neg'])for(const n of d.nets)$(id).add(new Option(n,n));
+$('ground').value=d.nets.find(n=>/^(GND|VSS|GROUND)$/i.test(n))||d.nets[0];
+const pins=d.pins.filter(p=>p.unique);
+for(const [id,label] of Object.entries({sp:'Source +',sn:'Source −',lp:'Load +',ln:'Load −'})){
+ const l=document.createElement('label'),s=document.createElement('select');s.id=id;l.textContent=label;
+ s.add(new Option('Pick pin',''));for(const p of pins)s.add(new Option(p.name,p.name));
+ l.append(s);$('pins').append(l);
+}
+let selected=[],highlight='',bounds=null,view,drag,boxing=false;
+const assign=(net,pin)=>{
+ highlight=net;const role=$('role').value;
+ if(['pos','neg','ground'].includes(role))$(role).value=net;
+ else if(role!=='inspect'){
+  if(!pin||!pin.unique){$('status').textContent='Choose a unique connected pin.';return}
+  $(role).value=pin.name;$('kind').value='board';
+  $('role').value=({sp:'sn',sn:'lp',lp:'ln',ln:'inspect'})[role];
+ }
+ update();
+};
+function nets(){
+ const q=$('filter').value.toLowerCase();$('nets').replaceChildren();
+ for(const o of [...pins,...d.nets.map(net=>({net}))]){
+  const label=o.name?o.name+' · '+o.net:o.net;if(!label.toLowerCase().includes(q))continue;
+  const btn=document.createElement('button');btn.textContent=label;btn.onclick=()=>assign(o.net,o.name?o:null);
+  $('nets').append(btn);if($('nets').childElementCount>=200)break;
+ }
+}
+function lines(){
+ $('pairs').replaceChildren();
+ for(const pair of d.pair_candidates){
+  const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';
+  const i=selected.indexOf(pair);c.checked=i>=0;
+  c.onchange=()=>{if(c.checked)selected.push(pair);else selected.splice(i,1);
+   [$('pos').value,$('neg').value]=pair;highlight='';lines();update()};
+  l.append(c,(i>=0?(i+1)+' · ':'')+pair.join(' / '));$('pairs').append(l);
+ }
+}
+$('add').onclick=()=>{
+ const pair=[$('pos').value,$('neg').value];if(pair[0]===pair[1])return;
+ let found=d.pair_candidates.find(p=>p[0]===pair[0]&&p[1]===pair[1]);
+ if(!found){found=pair;d.pair_candidates.push(pair)}
+ if(!selected.includes(found))selected.push(found);lines();update()
+};
+$('reset').onclick=()=>{selected=[];lines();update()};
+function draw(){
+ const layer=$('layer').value; art.replaceChildren();
+ const pairs=['osfp','bank'].includes($('kind').value)?selected:[[$('pos').value,$('neg').value]];
+ const paths=[...d.shapes,...d.pins,...d.drills.map(p=>({...p,circle:true}))];
+ for(const o of paths){
+  if(layer&&!(o.layers||[o.layer]).includes(layer))continue;
+  const e=document.createElementNS(svg.namespaceURI,o.circle?'circle':'path');
+  if(o.circle){e.setAttribute('cx',o.xy[0]);e.setAttribute('cy',o.xy[1]);e.setAttribute('r',o.drill_mm/2)}
+  else e.setAttribute('d',o.path);
+  const index=pairs.flat().indexOf(o.net);
+  const assigned=['sp','sn','lp','ln'].some(id=>o.name&&$(id).value===o.name);
+  const fill=assigned?'#fff':o.circle?'#071420':o.name?'#ffbc66':o.net===highlight?'#fff':o.net===$('ground').value?'#37647c':
+   index>=0?(index%2?'#fd9569':'#46e3c6'):'#829db2';
+  e.setAttribute('fill',fill);e.setAttribute('fill-rule','evenodd');
+  e.setAttribute('opacity',o.net===$('ground').value&&!o.name&&!layer?'.5':'1');
+  e.item=o;art.append(e);
+ }
+}
+function setview(v){view=v;svg.setAttribute('viewBox',v.join(' '))}
+function fit(){const [a,b,c,e]=d.bounds_mm,m=Math.max(c-a,e-b)*.04;setview([a-m,b-m,c-a+2*m,e-b+2*m])}
+function xy(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return [p.x,p.y]}
+function windowBox(r){
+ bounds=r;const [a,b,c,e]=r||[0,0,0,0];
+ for(const [k,v] of Object.entries({x:a,y:b,width:c-a,height:e-b}))$('window').setAttribute(k,v)
+}
+svg.onwheel=e=>{
+ e.preventDefault();let [x,y]=xy(e),[a,b,w,h]=view,k=e.deltaY>0?1.2:1/1.2;
+ if(w*k<.001||w*k>1e6)return;setview([x+(a-x)*k,y+(b-y)*k,w*k,h*k])
+};
+svg.onpointerdown=e=>{drag={start:xy(e),x:e.clientX,y:e.clientY,view,item:e.target.item,scale:svg.getScreenCTM().a};svg.setPointerCapture(e.pointerId)};
+svg.onpointermove=e=>{
+ const [x,y]=xy(e),o=e.target.item;
+ $('info').textContent=[x,y].map(v=>v.toFixed(3)).join(', ')+' mm   '+(o?[o.name,o.net,o.layer||o.layers.join(' / ')].filter(Boolean).join(' · '):'');
+ if(!drag)return;
+ if(boxing){const [u,v]=drag.start;windowBox([Math.min(x,u),Math.min(y,v),Math.max(x,u),Math.max(y,v)].map(t=>+t.toFixed(5)))}
+ else{const [a,b,w,h]=drag.view;setview([a+(drag.x-e.clientX)/drag.scale,b+(drag.y-e.clientY)/drag.scale,w,h])}
+};
+svg.onpointerup=e=>{
+ if(!drag)return;
+ if(boxing){boxing=false;$('box').className='';update()}
+ else if(drag.item&&Math.hypot(drag.x-e.clientX,drag.y-e.clientY)<4){
+  const o=drag.item;assign(o.net,o.unique?o:pins.find(p=>p.name===o.name))
+ }
+ drag=null
+};
+svg.onpointercancel=()=>drag=null;
+$('box').onclick=()=>{boxing=!boxing;$('box').className=boxing?'active':''};
+$('clear').onclick=()=>{windowBox(null);update()};
+$('fit').onclick=fit;$('filter').oninput=nets;
+$('viaFit').onclick=()=>{
+ const bank=['bank','osfp'].includes($('kind').value);
+ const ns=bank?selected.flat():[$('pos').value,$('neg').value];
+ const vias=d.drills.filter(v=>ns.includes(v.net));
+ if(!ns.length||ns.some(n=>!vias.some(v=>v.net===n))){
+  $('status').textContent='Each selected signal needs a drill to fit the window.';return
+ }
+ const x=vias.map(v=>v.xy[0]),y=vias.map(v=>v.xy[1]);
+ const margin=Math.max(1,...vias.map(v=>3*v.drill_mm));
+ const [l,t,r,b]=d.bounds_mm;
+ windowBox([Math.max(l,Math.min(...x)-margin),Math.max(t,Math.min(...y)-margin),
+            Math.min(r,Math.max(...x)+margin),Math.min(b,Math.max(...y)+margin)].map(v=>+v.toFixed(5)));
+ $('kind').value=bank?'bank':'cutout';update()
+};
+function project(){
+ const kind=$('kind').value,board=d.board;
+ if(kind==='board'){
+  const [a,b,c,e]=['sp','sn','lp','ln'].map(k=>$(k).value);
+  if(!(+$('volts').value>0&&+$('amps').value>0))throw Error('Set positive voltage and current.');
+  if(!a||new Set([a,b,c,e].filter(Boolean)).size!==4)throw Error('Pick four distinct pins.');
+  const net=name=>pins.find(p=>p.name===name).net;
+  if(net(a)!==net(c)||net(b)!==net(e)||net(a)===net(b))throw Error('Match supply and return nets at both ends.');
+  return {kind,spec:{board,source:{positive:a,negative:b,voltage_V:+$('volts').value},loads:[{name:'Load',positive:c,negative:e,current_A:+$('amps').value}],mesh_mm:.25,plating_mm:.025,fields:true}}
+ }
+ const bank=['bank','osfp'].includes(kind),full=['cutout','bank'].includes(kind);
+ const nets=bank?selected:[$('pos').value,$('neg').value],reference_net=$('ground').value;
+ if(bank&&nets.length!==8)throw Error('Choose eight pairs. Selected '+nets.length+'.');
+ if(new Set([...nets.flat(),reference_net]).size!==(bank?17:3))throw Error('Use distinct signal and reference nets.');
+ const spec={board,nets,reference_net};
+ if(full){
+  if(!bounds||bounds[0]>=bounds[2]||bounds[1]>=bounds[3])throw Error('Draw a window across all signals with ports on left and right.');
+  Object.assign(spec,{bounds_mm:bounds,mesh_mm:bank ? .8 : .5,air_mm:.5,curve_tolerance_mm:bank ? .018 : .01})
+ }
+ const grid=full?{frequency_hz:[1e9,2e9,3e9]}:{start_hz:62500000,stop_hz:39937500000,points:320};
+ if(bank)return {kind:'osfp',spec:{baud_GBd:full?4:53.125,...grid,sections:[{type:full?'cutout':'kicad',...spec}]}};
+ return {kind,spec:{...spec,...grid}}
+}
+function update(){
+ $('dc').hidden=$('kind').value!=='board';$('si').hidden=!$('dc').hidden;
+ draw();$('json').textContent='';
+ try{const job=project();$('json').textContent=JSON.stringify(job.spec,null,2);
+ $('status').textContent='Review defaults and port order. PCB only.';$('send').disabled=false}
+ catch(err){$('status').textContent=err.message;$('send').disabled=true}
+}
+$('send').onclick=()=>{
+ const job=project();
+ if(parent!==window && location.protocol!=='file:')parent.postMessage({layoutStudy:job},location.origin);
+ else{$('json').parentElement.open=true;$('status').textContent='Save the JSON and run python -m emlab '+job.kind+' job.json'}
+};
+if(d.pair_candidates.length){
+ [$('pos').value,$('neg').value]=d.pair_candidates[0];
+ if(d.pair_candidates.length===8){selected=d.pair_candidates.slice();$('kind').value='osfp'}
+}else if(pins.length)$('kind').value='board';
+for(const id of ['kind','layer','ground','pos','neg','sp','sn','lp','ln','volts','amps'])$(id).onchange=()=>{highlight='';update()};
+nets();lines();fit();update();
+</script></html>

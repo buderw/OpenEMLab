@@ -5,12 +5,26 @@ power delivery and thermal analysis. Run a study from the command line or
 edit its inputs in a local browser. Each study writes its results to disk
 so you can inspect the assumptions and repeat the calculation.
 
-**0.6.0 · Engineering preview** · [Apache 2.0](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Feature coverage](docs/catalog/README.md) · [Build plan](BUILD_PLAN.md)
+**0.7.0 · Engineering preview** · [Apache 2.0](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Feature coverage](docs/catalog/README.md) · [Build plan](BUILD_PLAN.md)
 
 The examples use synthetic boards and device models. Validation includes
 analytical checks, mesh studies and software comparisons. Independent
 hardware and commercial solver correlation are still pending. Use these
 results for exploration and cross-checks before design sign-off.
+
+## From Cadence to a simulation
+
+Open the [layout explorer](docs/LAYOUT.md) to inspect copper, select pins and
+differential pairs, and draw a 3D extraction window. The [Cadence guide](docs/ALLEGRO.md)
+covers the KiCad 10 conversion route for Allegro `.brd` and an experimental
+SKILL route exporter. OpenEMLab has no native Allegro binary reader.
+
+The [IPC-2581C importer](docs/IPC.md) handles explicit pads, pins, vias and
+drill spans within its documented subset. [ODB++](docs/ODB.md) import covers
+simple planar jobs with supplied stack data. Start with a coupon and verify
+the converted geometry against your source layout. Production Allegro data
+has yet to be validated. [Optional PDF export](docs/LAYOUT.md#pdf-reports)
+prints a study headlessly.
 
 ## Quick start on Windows
 

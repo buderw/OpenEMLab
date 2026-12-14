@@ -50,3 +50,20 @@ The following runs use 3.1, 3.2 and 3.3 GHz to evaluate the central derivative. 
 | Transition | 0.44 | 9,888 | 0.251 | 13.22 | 34.82 |
 
 The transition's two finer grids differ by 0.035 dB IL and 0.58 dB RL. Mode conversion changes by over 20 dB. The straight and transition fixtures have different launch geometries, lengths and stacks, so subtracting these results cannot isolate via loss. Treat reflection and conversion as unconverged. Independent correlation with calibrated ports and measured structures is outstanding.
+
+## Eight-pair windows
+
+Use the [layout explorer](LAYOUT.md) or [OSFP study](OSFP.md) with a
+`cutout` section. All 32 single-ended excitations use the same factored
+system at each sample. Connectivity requires 16 distinct signal paths and
+one common reference. The eight-pair preview limits are 34,000 tetrahedra
+and 36,000 unconstrained edges. A direct solve may require considerable
+memory. The original four-port limits still apply to single-pair jobs.
+
+The [via sample](../examples/bank_vias.json) at 1, 2 and 3 GHz produced
+31,704 tetrahedra and 35,306 free edges in the tested Windows environment.
+The observed maximum relative residual was about 1.03e-9. These coarse
+samples exercise the solver and port mapping only. Check mesh, frequency
+and domain convergence independently. Copper sheets and drill walls use
+the same approximations as the single-pair case. The model omits connector
+bodies, contact geometry and arbitrary 3D solids.

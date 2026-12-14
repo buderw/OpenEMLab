@@ -82,7 +82,7 @@ def generate():
     (ROOT/"coverage.html").write_text(template.replace("__RECORDS__",data),encoding="utf8",newline="\n")
     n=len(rows)
     target=(9*n+9)//10
-    summary=f"""# OpenEMLab 0.6.0 feature coverage
+    summary=f"""# OpenEMLab 0.7.0 feature coverage
 
 [Interactive explorer](coverage.html) · [Filterable CSV](coverage.csv) · [Broader product and library index](portfolio.md) · [Build priorities](../ROADMAP.md)
 
