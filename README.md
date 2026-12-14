@@ -1,8 +1,19 @@
-# OpenEMLab 0.5.1 · Engineering preview
+# OpenEMLab 0.6.0 · Engineering preview
 
 [Open the offline study library](runs/index.html) · [Build plan](BUILD_PLAN.md) · [Differential SI](docs/PAIR.md) · [KiCad](docs/BOARD.md) · [DC](docs/DC.md) · [PDN](docs/PDN.md) · [Timing](docs/TIMING.md) · [3D validation](docs/WAVE.md)
 
 This prototype runs on local files. The study library contains synthetic examples with plots, downloadable data and recorded assumptions. Start with [the cascaded channel](runs/cascade/report.html), [sampling before adjustment](runs/timing/report.html) and [sampling after adjustment](runs/trained/report.html). Move across the plots to probe the data.
+
+## Eight pairs to an OSFP connector in 0.6.0
+
+[Run the comparison](docs/OSFP.md) · [Synthetic report](runs/osfp/report.html) · [Agent instructions](AGENTS.md)
+
+Run `python -m emlab osfp examples/osfp.json -o runs/check-eight` from the project root.
+The example combines [coupled KiCad traces](docs/ROUTEBANK.md) with a synthetic connector.
+For a hardware study supply the actual connector network and port map. The [quasi-TEM
+solver](docs/BUNDLE.md) meshes uniform transverse sections. Use characterized multiport
+sections for breakouts, vias and launches. Supply an independent full-channel Touchstone
+reference to compare all eight lanes and 56 ordered crosstalk paths.
 
 ## New in 0.5.1
 

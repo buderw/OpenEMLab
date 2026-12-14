@@ -9,6 +9,7 @@ from .demo import STUDIES
 
 
 OUTPUTS=set("""
+ports.csv crosstalk.csv channel.s32p lane1.s4p lane2.s4p lane3.s4p lane4.s4p lane5.s4p lane6.s4p lane7.s4p lane8.s4p
 summary.json model.json manifest.json report.html fields.json section.json sweep.csv channel.s4p
 channel.ts guide.s2p solid.vtu tdr.json eyes.json timing.json matrices.csv field.vtu thermal.csv
 populations.csv comparison.csv cases.csv violations.csv stackup.csv rails.cir tree.svg findings.csv

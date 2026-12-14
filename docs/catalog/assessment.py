@@ -205,7 +205,7 @@ A21|Tested|materials|Evaluate positive multi-pole Debye dielectric relaxation pe
 H80|Limited|condition|Plot a windowed impulse and quantify wrapped negative-time energy. Add broadband causality verification.
 H79|Tested|macromodel|Check and enforce passivity of supported rational four-port fits.
 A91|Tested|condition|Smooth complex network entries over a chosen uniform frequency window.
-H78|Limited|touchstone|Partition selected ports from larger S matrices with matched loads. Add automatic arbitrary-size partitions.
+H78|Limited|bankio|Partition mapped groups of four ports from larger matrices with matched loads. Add arbitrary-size partitions.
 A96|Tested|condition|Browse a frequency-indexed S-magnitude heatmap with per-port reflection statistics.
 A93|Tested|condition|Inspect all four single-ended return losses and differential reflection at both ends.
 P19|Tested|experiment|Convert compatible engineering units in study parameters and reject dimension mismatches.
@@ -303,17 +303,17 @@ A65|Tested|materials|Use analytical skin resistance in the conductor model.
 A66|Limited|pair|Static surface weighting only. Add frequency-dependent proximity currents.
 A67|Tested|materials|Evaluate loss tangent by dielectric ply.
 A68|Tested|pair3d|Model conductor dissipation through lossy surface conditions.
-A74|Limited|pair|Symmetric modal impedances. Add general multiconductor matrices.
+A74|Tested|bundle|Nominal lossless characteristic impedance matrix for uniform coupled pairs. Check Z C Z = L.
 A75|Tested|pair|Extract differential and common impedances from coupled potentials.
 A76|Tested|channels|Measure propagation delay and frequency-dependent group delay.
 A77|Tested|pair|Compute propagation constant and attenuation per unit length.
 A78|Tested|pair|Compare loaded and vacuum capacitance to compute effective permittivity.
-A79|Limited|channels|Specified matched near-end path. Add multi-aggressor network extraction.
-A80|Tested|channels|Superpose a specified far-end aggressor from four-port data.
+A79|Tested|osfp|Differential NEXT for seven aggressors per victim with matched ports and power sums.
+A80|Tested|osfp|Differential FEXT and power sums from coupled eight-lane networks.
 A82|Limited|stackup|One selected straight section. Add board-wide impedance and discontinuity scans.
 A85|Limited|channels|Filtered linear channels only. Add W-elements and buffer models.
 A86|Limited|tdr|Compute TDR from specified ports. Add automatic layout test setup.
-A88|Limited|cascade|Insert four-port blocks. Add arbitrary N-port circuits.
+A88|Tested|bankio|Insert mapped multiport sections between two equal port banks with feedback and matched unused ports.
 A89|Tested|channels|Map polarity and reference of a differential port pair.
 A94|Tested|cutout|Export port-level complex S, Y and Z versus frequency.
 A95|Tested|compare|Compare complex mixed-mode matrix errors and plot selected channel traces at matching frequencies.

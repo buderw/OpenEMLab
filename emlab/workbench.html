@@ -19,6 +19,15 @@ nav{padding:14px 20px;display:flex;flex-wrap:wrap;gap:16px}a{color:#026c67;font-
 <label for=study>Study</label><select id=study></select><p id=desc></p>
 <div id=uploadBox><label id=filelabel for=upload></label><input type=file id=upload></div>
 <div id=ports><label>Near +, near −, far +, far −<input id=order placeholder="1 2 3 4"></label><label>Renormalize to ohms<input id=z0 type=number placeholder=Optional></label><small>For more than four ports, enter all four indices. Other ports stay matched at their original references.</small></div>
+<div id=bank hidden>
+<small>Optional local overrides for the eight-pair study. Edit net names, planes and sweep in JSON below. Each map needs 32 one-based port numbers in near P/N lane order followed by far P/N.</small>
+<label>Board<input id=pcb type=file accept=".kicad_pcb"></label>
+<label>Replace synthetic connector<input id=conn type=file></label>
+<label>Connector map<input id=connOrder placeholder="1 2 ... 32"></label>
+<label>Independent full channel<input id=ref type=file></label>
+<label>Reference map<input id=refOrder placeholder="1 2 ... 32"></label>
+<small>Use project paths under runs/ in JSON for uploads over 32 MiB total.</small>
+</div>
 <div id=params></div>
 <details id=materials><summary>Foil and dielectric properties</summary><div id=plies></div>
 <small>Enter fabricator values. Roughness dimensions are in µm. Use RMS height for Hammerstad and sphere radius and surface ratio for Huray.</small></details>
@@ -90,13 +99,15 @@ function materialControls(obj){
 }
 function configure(){
  const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['board','audit','route','solid','cutout','rules','planes'].includes(kind);
+ el('bank').hidden=kind!=='osfp';
+ for(let id of ['pcb','conn','connOrder','ref','refOrder'])el(id).value='';
  const files={ipc:'.xml',ibis:'.ibs',circuit:'.cir',macromodel:'',condition:''};
  el('desc').textContent=p.description;el('ports').hidden=!net;el('uploadBox').hidden=!net&&!board&&!(kind in files);
  el('filelabel').textContent=net?'Single-ended Touchstone file':board?'KiCad board · optional override':(files[kind]||'Touchstone')+' · optional override';
  el('upload').accept=net?'':board?'.kicad_pcb':files[kind]||'';el('upload').value='';
  el('rf').hidden=!['pair','route','pair3d','cascade','network','cutout','deembed'].includes(kind);
  el('rise').value=['pair3d','cutout','network'].includes(kind)?'':80;
- el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing','cutout','deembed','compare','rules','heatnet','rails','experiment','schematic','planes','condition','circuit','campaign','fdtd','reliability','ipc','memory','macromodel','cooling','ibis','receiver','rfheat','poweraware','package','filters','mission'].includes(kind);
+ el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing','cutout','deembed','compare','rules','heatnet','rails','experiment','schematic','planes','condition','circuit','campaign','fdtd','reliability','ipc','memory','macromodel','cooling','ibis','receiver','rfheat','poweraware','package','filters','mission','osfp'].includes(kind);
  raw.value=JSON.stringify(p.spec,null,2);el('params').replaceChildren();
  el('materials').hidden=(!['pair','route','pair3d'].includes(kind)&&p.spec.conductor!=='perturbation')||(kind==='pair3d'&&!p.spec.thickness_mm);
  el('materials').open=Boolean(p.spec.trace_roughness);
@@ -104,7 +115,7 @@ function configure(){
  if(!el('materials').hidden)materialControls(p.spec);
  for(let [key,v] of Object.entries(p.spec)){
   if(typeof v!=='number'||!['width_mm','gap_mm','height_mm','length_mm','er','tan_delta','thickness_mm',
-      'rate_mtps','training_ps','rise_ps','setup_ps','hold_ps','mesh_mm','plating_mm','uncertainty_ps'].includes(key))continue;
+      'baud_GBd','rate_mtps','training_ps','rise_ps','setup_ps','hold_ps','mesh_mm','plating_mm','uncertainty_ps'].includes(key))continue;
   let l=document.createElement('label'),a=document.createElement('input');
   l.textContent=key.replaceAll('_',' ');a.type='number';a.step='any';a.value=v;
   a.onchange=()=>{try{let obj=JSON.parse(raw.value);obj[key]=a.valueAsNumber;raw.value=JSON.stringify(obj,null,2)}
@@ -125,6 +136,14 @@ run.onclick=async()=>{
   let payload={preset:study.value,spec:JSON.parse(raw.value),order:el('order').value.trim()?el('order').value.trim().split(/[, ]+/).map(Number):null,filename:el('upload').files[0]?.name,z0:el('z0').value};
   for(let k of ['rate','rise','min_rl','max_il'])payload[k]=el(k).value;
   if(el('upload').files.length)payload.upload=await el('upload').files[0].text();
+  if(study.value==='osfp'){
+   for(let id of ['pcb','conn','ref']){
+    let file=el(id).files[0];if(!file)continue;
+    let order=id==='pcb'?null:el(id+'Order').value.trim().split(/[,\s]+/).map(Number);
+    if(order && order.length!==32)throw Error('Enter all 32 port numbers for '+file.name);
+    payload[id]={name:file.name,text:await file.text(),order};
+   }
+  }
   let res=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json','X-Study-Token':conf.token},body:JSON.stringify(payload)});
   let data=await res.json();if(!res.ok)throw Error(data.error||'Study failed');
   let prefix='/jobs/'+data.id+'/';el('report').src=prefix+'report.html';

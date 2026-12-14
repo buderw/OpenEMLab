@@ -2,7 +2,7 @@
 
 [Feature comparison](catalog/README.md) · [Search the matrix](catalog/coverage.html) · [Download the data](catalog/coverage.csv)
 
-The 0.5.1 preview covers 167 reviewed tasks in a tested scope and 113 partially. Another 185 tasks have no implementation. At least 419 of the 465 tasks must have implementations to reach 90% breadth. That leaves 139 additions even when counting partial work. Reaching 90% in tested scope requires 252 further tested tasks. A task count treats a chart and a field solver equally. The sequence below instead prioritizes confidence in differential insertion loss, return loss, DDR timing and power delivery. IDs point to the reviewed rows in the matrix.
+The 0.6.0 preview covers 170 reviewed tasks in a tested scope and 110 partially. Another 185 tasks have no implementation. At least 419 of the 465 tasks must have implementations to reach 90% breadth. That leaves 139 additions even when counting partial work. Reaching 90% in tested scope requires 249 further tested tasks. A task count treats a chart and a field solver equally. The sequence below instead prioritizes confidence in differential insertion loss, return loss, DDR timing and power delivery. IDs point to the reviewed rows in the matrix.
 
 ## Current priorities
 

@@ -1,10 +1,10 @@
-# OpenEMLab 0.5.1 feature coverage
+# OpenEMLab 0.6.0 feature coverage
 
 [Interactive explorer](coverage.html) · [Filterable CSV](coverage.csv) · [Broader product and library index](portfolio.md) · [Build priorities](../ROADMAP.md)
 
-**167 tested (35.9%), 113 limited (24.3%), 185 gaps (39.8%)** across 465 distinct engineering tasks. 280 have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
+**170 tested (36.6%), 110 limited (23.7%), 185 gaps (39.8%)** across 465 distinct engineering tasks. 280 have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
 
-The 90% threshold is 419 tasks. The remaining distance is 139 implementations for breadth or 252 for tested scope. See the individual evidence before relying on a specific operation.
+The 90% threshold is 419 tasks. The remaining distance is 139 implementations for breadth or 249 for tested scope. See the individual evidence before relying on a specific operation.
 
 ## By engineering area
 
@@ -15,7 +15,7 @@ The 90% threshold is 419 tasks. The remaining distance is 139 implementations fo
 | Geometry | 5 | 12 | 29 | 46 |
 | Other | 1 | 0 | 4 | 5 |
 | PI | 30 | 13 | 14 | 57 |
-| SI | 45 | 22 | 16 | 83 |
+| SI | 48 | 19 | 16 | 83 |
 | Thermal | 26 | 12 | 14 | 52 |
 | Verification | 17 | 14 | 18 | 49 |
 
@@ -23,7 +23,7 @@ The 90% threshold is 419 tasks. The remaining distance is 139 implementations fo
 
 | Group | Tested | Limited | Gap | Total |
 |---|---:|---:|---:|---:|
-| Ansys | 99 | 41 | 91 | 231 |
+| Ansys | 102 | 38 | 91 | 231 |
 | Celsius | 43 | 31 | 47 | 121 |
 | HyperLynx | 49 | 46 | 38 | 133 |
 | PyAnsys | 12 | 11 | 23 | 46 |

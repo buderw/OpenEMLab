@@ -77,6 +77,29 @@ def study(payload, options, root):
             spec[uploaded_key]=str(source)
             if kind=="circuit":
                 spec.pop("devices",None)
+        if kind=="osfp":
+            for key,kind_to_replace in (("pcb","kicad"),("conn","demo_connector"),("ref",None)):
+                if key not in payload:
+                    continue
+                upload=payload[key]
+                suffix=Path(upload["name"]).suffix.lower()
+                pattern=r"[.]kicad_pcb" if key=="pcb" else r"[.](s[0-9]+p|ts)"
+                if not re.fullmatch(pattern,suffix):
+                    raise ValueError("Unexpected input extension for "+key)
+                source=(folder/(key+suffix)).resolve().relative_to(Path.cwd().resolve())
+                source.write_text(upload["text"],encoding="utf8")
+                mapped=dict(file=str(source),order=upload.get("order"))
+                if key=="ref":
+                    spec["reference"]=mapped
+                    continue
+                targets=[s for s in spec["sections"] if s["type"]==kind_to_replace]
+                if len(targets)!=1:
+                    raise ValueError("Upload requires exactly one "+kind_to_replace+" section.")
+                if key=="pcb":
+                    targets[0]["board"]=str(source)
+                else:
+                    targets[0].clear()
+                    targets[0].update(type="touchstone",**mapped)
         validate_files({k:v for k,v in spec.items() if k!=uploaded_key})
         path.write_text(json.dumps(spec,indent=2,allow_nan=False),encoding="utf-8")
     order=payload.get("order") if kind=="network" else None
