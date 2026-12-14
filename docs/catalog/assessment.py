@@ -68,6 +68,29 @@ A195 P34|Multiphysics orchestration
 # A tested operation is narrower than a product. A limited row records the actual boundary.
 # status, evidence module, present behavior and missing scope.
 EVIDENCE="""
+C57|Limited|mission|Connect explicit chip loads and package and board thermal cells to a rail model. Add distributed chip-grid coupling.
+C55|Limited|mission|Iterate branch power and temperature-dependent resistance at each thermal step. Add transient current-density fields.
+A166|Tested|package|Compute thermal links with homogenized bump arrays and explicit wire conductance.
+H94|Limited|package|Assemble stacked dies, interconnections and board cells for conduction. Add electrical layout merging.
+C25|Limited|package|Include thermal wires and die attach. Add electrical parasitics for these interconnects.
+C44|Tested|package|Define regular bump arrays with pitch, origin, diameter and material.
+C42|Tested|package|Construct a compact layered die assembly from rectangular cells.
+X39|Tested|package|Estimate tile and assembly masses from material density and occupied volume.
+A165|Tested|package|Estimate in-plane and through-thickness conductivity from local copper coverage.
+A182|Tested|package|Calculate package thermal transfer under prescribed boundaries by unit-power excitation.
+C77|Tested|package|Reduce tiled stack geometry to a reusable thermal resistance and capacitance network.
+X24|Tested|filters|Match real source and load resistances at a specified frequency with an L network.
+X23|Tested|filters|Generate digital low-pass second-order sections and evaluate their response.
+X22|Tested|filters|Design a switched-capacitor low-pass section and compute discrete charge-sharing response.
+X21|Tested|filters|Generate active low-pass stages with finite amplifier bandwidth.
+X19|Tested|filters|Synthesize passive lumped Butterworth low-pass networks and export SPICE.
+C22|Limited|poweraware|Accept periodic piecewise-linear sink currents in a lumped network. Add transient spatial extraction.
+H87|Limited|poweraware|Resolve switching current and supply voltage spectra. Add spatial emissions.
+H99|Limited|poweraware|Solve switching loads and couple rail disturbances into sampled signal voltages. Add bidirectional signal and PDN extraction.
+H60|Tested|poweraware|Apply shared supply and return voltage disturbances to switching data paths with prescribed charge and linear signal channels.
+C88|Limited|rfheat|Update coupon conductivity and S parameters from predicted temperature. Add active device gain and compression models.
+C86|Limited|rfheat|Transfer RF field losses into thermal nodes. Add external harmonic-balance loss exchange.
+H37|Tested|rfheat|Set distinct trace top, underside and wall roughness and separate reference surfaces in uniform pairs. Routed sheets support top and bottom.
 A174|Limited|cooling|Use laminar and turbulent duct friction laws. Add spatial flow and turbulence models.
 A177|Tested|cooling|Resolve separate fluid circuits coupled through a heat exchanger.
 C71|Tested|cooling|Compare rated and reduced fan and pump speed operating points.
@@ -208,7 +231,7 @@ H31|Limited|channels|Python measurement functions. No Tcl or waveform database s
 H32|Limited|materials|Edit layer values through JSON and the form. Add graphical reordering, materials library and manufacturing constraints.
 H38|Tested|synthesis|Find the width for a nominal differential impedance at fixed gap and bounded width.
 H39|Tested|channels|Compute differential insertion loss versus frequency and at Nyquist.
-H40|Limited|materials|Compare smooth and rough loss. Add full independent dielectric, copper and radiation accounting.
+H40|Limited|rfheat|Integrate dielectric and conductor power and compare with smooth metal. Add independent DC and incremental skin loss terms.
 H42|Tested|pair|Solve odd and even fields in an edge-coupled line cross-section.
 H43|Limited|cascade|Compare explicit channel chains. Add branching topologies and nonlinear drivers.
 H44|Limited|channels|Periodic NRZ eye envelopes only. Add absolute receiver limits and ringing metrics.
@@ -295,7 +318,7 @@ A89|Tested|channels|Map polarity and reference of a differential port pair.
 A94|Tested|cutout|Export port-level complex S, Y and Z versus frequency.
 A95|Tested|compare|Compare complex mixed-mode matrix errors and plot selected channel traces at matching frequencies.
 A99|Tested|channels|Generate periodic maximal-length NRZ sequences.
-A100|Limited|receiver|Choose explicit PRBS seeds for training and validation. Add independent arbitrary patterns for each data bit.
+A100|Tested|poweraware|Specify individual PRBS seeds or deterministic patterns by data bit.
 A102|Limited|memory|Set transfer speed and clock and command ratios. Add memory-generation profiles.
 A103|Tested|audit|Associate named DQ conductors with one DQS pair and report skew.
 A104|Tested|memory|Swap controller and memory roles with direction-specific source, termination and channel traversal.

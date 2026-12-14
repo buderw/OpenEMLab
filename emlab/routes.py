@@ -212,7 +212,7 @@ def extract(spec: dict) -> dict:
         'rho_ohm_m','z0_ohm','frequency_hz','start_hz','stop_hz','points',
         'cells_per_height','padding_heights','include_fields',
         'dielectric_model','reference_hz','relaxation_low_hz','relaxation_high_hz',
-        'trace_roughness','plane_roughness','gap_material')}
+        'trace_roughness','plane_roughness','face_roughness','gap_material')}
     params.update(kind='stripline' if len(refs)==2 else 'microstrip',width_mm=w,gap_mm=gap,
                   height_mm=heights[0],thickness_mm=_positive(board.thickness.get(layer),'trace thickness'),
                   length_mm=length,below_layers=dielectrics[0])

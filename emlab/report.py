@@ -136,6 +136,11 @@ def network(path, result, traces, extra=(), model=None):
                 lines={"specified copper":traces[key],"smooth copper":traces["smooth_"+key]}))
         charts.insert(1,dict(name="Insertion loss change from copper roughness",x=x,xunit="GHz",yunit="dB",
                        lines={"change":traces["delta_insertion_loss_dB"]}))
+    if model and "power_fractions" in model:
+        parts=list(model["power_fractions"][0])
+        for i in range(0,len(parts),8):
+            charts.append(dict(name="Absorbed power · near differential excitation",x=x,xunit="GHz",yunit="%",
+                lines={part:100*traces["absorbed_"+part] for part in parts[i:i+8]}))
     if "loss_fractions" in result:
         charts.append(dict(name="Estimated conductor dissipation · differential drive",x=x,xunit="GHz",yunit="%",
             lines={key:100*traces[key+"_loss_fraction"] for key in result["loss_fractions"][0]}))

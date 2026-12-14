@@ -190,12 +190,25 @@ def _mode(mesh, vacuum, filled, odd, stack, include_fields):
         "signal_surface_factor_per_m": _surface_factor(normalized, mesh.signal_ds),
         "ground_surface_factor_per_m": _surface_factor(normalized, mesh.ground_ds),
     }
+    # Allocate corner reactions by the incident dual contour lengths.
+    rows,cols=np.nonzero(mesh.signal)
+    left,right=cols.min(),cols.max()
+    dx=_dual_length(mesh.x[left:right+1])
+    density=np.divide(normalized,mesh.signal_ds,out=np.zeros_like(normalized),where=mesh.signal_ds>0)
+    bottom,upper=rows.min(),rows.max()
+    factors={name:float(np.sum(dx*density[j,left:right+1]**2))
+             for j,name in ((bottom,"trace_bottom"),(upper,"trace_top"))}
+    factors["trace_sides"]=max(0.,mode["signal_surface_factor_per_m"]-sum(factors.values()))
+    factors["plane_lower"]=_surface_factor(normalized[0],mesh.ground_ds[0])
+    if stack.top:
+        factors["plane_upper"]=_surface_factor(normalized[-1],mesh.ground_ds[-1])
+    mode["face_factor_per_m"]=factors
     if include_fields:
         mode["potential_v"] = phi.reshape(mesh.signal.shape).tolist()
     return mode
 
 
-def _line(mode, f, length, z0, rho, area, stack, trace_excess, plane_z):
+def _line(mode, f, length, z0, rho, area, stack, face_z):
     omega = 2*np.pi*f
     z = 1j*omega*mode["l_external_h_per_m"]
     if rho:
@@ -204,8 +217,8 @@ def _line(mode, f, length, z0, rho, area, stack, trace_excess, plane_z):
         skin = rs * mode["signal_surface_factor_per_m"]
         # Smooth approximation between uniform DC current and skin effect.
         z += np.sqrt(rdc**2 + 2j*skin**2)
-        z += trace_excess * mode["signal_surface_factor_per_m"]
-        z += plane_z * mode["ground_surface_factor_per_m"]
+        for name,weight in mode["face_factor_per_m"].items():
+            z += face_z[name]*weight
     dispersive_c = mode["c_f_per_m"] * stack.effective_response(mode["layer_participation"])
     y = 1j * omega * dispersive_c
     # Scaled ABCD to avoid overflow for long, lossy lines and singularities
@@ -286,16 +299,24 @@ def solve(spec: dict) -> dict:
     h, top = stack.h, stack.top
     trace = spec.get("trace_roughness", {"model":"smooth"})
     plane = spec.get("plane_roughness", {"model":"smooth"})
-    trace_excess = np.sqrt(np.pi*f*_MU*rho) * materials.roughness(trace, f, rho)
-    plane_z = materials.surface_impedance(plane, f, rho)
+    overrides=spec.get("face_roughness",{})
+    faces=["trace_bottom","trace_top","trace_sides","plane_lower"]+(["plane_upper"] if top else [])
+    if not isinstance(overrides,dict) or set(overrides)-set(faces) or (overrides and (not t or not rho)):
+        raise ValueError("Check face names, finite trace thickness and positive resistivity.")
+    face_z={}
+    for name in faces:
+        if name.startswith("trace"):
+            face_z[name]=np.sqrt(np.pi*f*_MU*rho)*materials.roughness(overrides.get(name,trace),f,rho)
+        else:
+            face_z[name]=materials.surface_impedance(overrides.get(name,plane),f,rho)
     mesh = _mesh(w, g, stack, padding*h, n)
     vacuum = mesh.assemble(np.ones_like(stack.er))
     filled = mesh.assemble(stack.er) if np.ptp(stack.er) else None
     modes = {name: _mode(mesh, vacuum, filled, name == "odd", stack, include_fields)
              for name in ("even", "odd")}
     even, odd = modes["even"], modes["odd"]
-    re, te = _line(even, f, length, z0, rho, w*t, stack, trace_excess, plane_z)
-    ro, to = _line(odd, f, length, z0, rho, w*t, stack, trace_excess, plane_z)
+    re, te = _line(even, f, length, z0, rho, w*t, stack, face_z)
+    ro, to = _line(odd, f, length, z0, rho, w*t, stack, face_z)
     # Power-normalized sum and difference rotation at each end.
     s = np.empty((len(f), 4, 4), complex)
     for i in range(4):
@@ -310,7 +331,7 @@ def solve(spec: dict) -> dict:
         warnings.extend(spec["route_metadata"].get("warnings", []))
     if rho:
         warnings.append("Conductor loss uses vacuum field weighting. Ground planes have zero DC resistance.")
-    if "hammerstad" in (trace["model"],plane["model"]):
+    if "hammerstad" in (trace["model"],plane["model"]) or any(v["model"]=="hammerstad" for v in overrides.values()):
         warnings.append("Hammerstad adjusts resistance only. Roughness-induced delay is omitted.")
     if kind == "microstrip" and "above_layers" in spec:
         warnings.append("Planar coating model. Gap fill and full-width plies approximate the mask profile.")
@@ -334,7 +355,7 @@ def solve(spec: dict) -> dict:
         "delay_common_s": length*even["delay_s_per_m"],
         "modes": modes,
         "materials": {"layers_bottom_to_top":stack.layers,
-                      "trace_roughness":trace, "plane_roughness":plane},
+                      "trace_roughness":trace, "plane_roughness":plane, "face_roughness":overrides},
         "mesh": {"x_mm": (mesh.x*1e3).tolist(), "y_mm": (mesh.y*1e3).tolist(),
                  "nodes_half_section": mesh.signal.size},
         "warnings": warnings,

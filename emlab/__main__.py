@@ -41,7 +41,7 @@ def run(args):
     if getattr(args,"mask",None):
         inputs.add(Path(args.mask))
     names=("model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
-           "tdr.json","manifest.json","report.html","channel.s4p","channel.ts","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv","comparison.csv","populations.csv","cases.csv","violations.csv","rails.cir","tree.svg","stackup.csv","plane.vtu","findings.csv","transient.csv","circuit.cir","fields.csv","variants.csv","imported.kicad_pcb","memory.csv","paths.csv","model.cir","state.json")
+           "tdr.json","manifest.json","report.html","channel.s4p","channel.ts","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv","comparison.csv","populations.csv","cases.csv","violations.csv","rails.cir","tree.svg","stackup.csv","plane.vtu","findings.csv","transient.csv","circuit.cir","fields.csv","variants.csv","imported.kicad_pcb","memory.csv","paths.csv","model.cir","state.json","heatnet.json","interconnects.csv","active.cir","passive.cir","matching.cir","switched.cir","digital.json")
     targets={(out/name).resolve() for name in names}
     if any(p.resolve() in targets for p in inputs):
         raise ValueError("Choose a separate output folder to preserve inputs.")
@@ -67,7 +67,7 @@ def run(args):
             raise ValueError("Heat transfer requires an electrical solve.")
         result=solid.solve(spec,out)
         solid_view.render(result,out)
-    elif kind in ("wave","pdn","audit","compare","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver"):
+    elif kind in ("wave","pdn","audit","compare","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission"):
         result = import_module("emlab."+kind).solve(spec,out)
     else:
         from . import network
@@ -111,10 +111,14 @@ def run(args):
             if "conductor_model" in details:
                 result["conductor_model"]=details["conductor_model"]
                 result["mesh"]=details["mesh"]
-            if any(details["materials"][k]["model"]!="smooth" for k in ("trace_roughness","plane_roughness")):
+            if details["materials"].get("face_roughness") or any(details["materials"][k]["model"]!="smooth" for k in ("trace_roughness","plane_roughness")):
                 ref=model.solve(dict(spec,trace_roughness={"model":"smooth"},
-                                     plane_roughness={"model":"smooth"},include_fields=False))
+                                     plane_roughness={"model":"smooth"},face_roughness={},include_fields=False))
                 baseline=np.asarray(ref["s_real"])+1j*np.asarray(ref["s_imag"])
+        if "power_fractions" in details:
+            result["max_energy_error"]=details["max_energy_error"]
+            for part in details["power_fractions"][0]:
+                traces["absorbed_"+part]=np.array([row[part] for row in details["power_fractions"]])
         if "smooth_real" in details:
             baseline=np.asarray(details["smooth_real"])+1j*np.asarray(details["smooth_imag"])
             for key in ("loss_fractions","conductor_model","rho_ohm_m","roughness"):
@@ -177,7 +181,7 @@ def run(args):
 def arguments(argv=None):
     parser=argparse.ArgumentParser(description="OpenEMLab · headless engineering preview")
     sub=parser.add_subparsers(dest="study",required=True)
-    for kind in ("dc","board","solid","pair","route","network","cascade","timing","wave","pdn","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","condition"):
+    for kind in ("dc","board","solid","pair","route","network","cascade","timing","wave","pdn","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","condition"):
         p=sub.add_parser(kind)
         p.add_argument("input",help="JSON study or single-ended Touchstone for network")
         p.add_argument("-o","--out",default="runs/"+kind)

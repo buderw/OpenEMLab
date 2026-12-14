@@ -96,7 +96,7 @@ function configure(){
  el('upload').accept=net?'':board?'.kicad_pcb':files[kind]||'';el('upload').value='';
  el('rf').hidden=!['pair','route','pair3d','cascade','network','cutout','deembed'].includes(kind);
  el('rise').value=['pair3d','cutout','network'].includes(kind)?'':80;
- el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing','cutout','deembed','compare','rules','heatnet','rails','experiment','schematic','planes','condition','circuit','campaign','fdtd','reliability','ipc','memory','macromodel','cooling','ibis','receiver'].includes(kind);
+ el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing','cutout','deembed','compare','rules','heatnet','rails','experiment','schematic','planes','condition','circuit','campaign','fdtd','reliability','ipc','memory','macromodel','cooling','ibis','receiver','rfheat','poweraware','package','filters','mission'].includes(kind);
  raw.value=JSON.stringify(p.spec,null,2);el('params').replaceChildren();
  el('materials').hidden=(!['pair','route','pair3d'].includes(kind)&&p.spec.conductor!=='perturbation')||(kind==='pair3d'&&!p.spec.thickness_mm);
  el('materials').open=Boolean(p.spec.trace_roughness);

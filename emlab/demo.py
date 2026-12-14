@@ -12,6 +12,7 @@ STUDIES = [
     ("network","network","runs/cascade/channel.s4p","Imported four-port network","Round-trip of the cascaded Touchstone channel"),
     ("multiport","network","examples/multiport.s8p","Select a pair from eight ports","Touchstone 2.0 with matched unused ports"),
     ("campaign","campaign","campaign","Compare selected channels","Two differential pairs and a coupling path from one eight-port file"),
+    ("filters","filters","filters","Filter and matching synthesis","Compare passive, active, sampled and digital low-pass networks"),
     ("condition","condition","condition","Network conditioning","Moving average, sampled passivity and negative-time screening"),
     ("materials","pair","materials","Rough versus smooth copper","Asymmetric stripline with four dielectric plies and resin fill"),
     ("library","pair","library","Dielectric library","Multi-pole Debye and tabulated dispersion with fabrication checks"),
@@ -23,6 +24,7 @@ STUDIES = [
     ("timing","timing","lane","Eight-bit sampling window","6400 MT/s with illustrative receiver budgets"),
     ("trained","timing","lane_trained","Adjusted sampling window","Same channels with a 31.91 ps sampling shift"),
     ("training","timing","training","Quantized lane training","Bounded strobe and per-bit delay taps"),
+    ("poweraware","poweraware","poweraware","Power-aware timing","Compare quiet data with shared rail and return disturbances"),
     ("memory","memory","memory","Rank and byte-lane timing","Read training, write leveling and command timing at two ranks"),
     ("receiver","receiver","receiver","Receiver equalization","Decision feedback selected on PRBS7 and checked on PRBS10"),
     ("buffer","ibis","buffer","IBIS output screening","Model pin matching, static I/V and three lumped-load corners"),
@@ -39,6 +41,8 @@ STUDIES = [
     ("circuit","circuit","circuit","Circuit response","Operating point, AC, noise and time domain"),
     ("planes","planes","planes","Power plane resonances","Impedance and modes extracted from KiCad pours"),
     ("reliability","reliability","reliability","Mission profile","Illustrative stress, thermal cycling and current-density damage"),
+    ("mission","mission","mission","Transient rail and package","Coupled temperature, voltage and power under changing loads"),
+    ("package","package","package","Package heat extraction","Two dies, solder bumps, thermal wires and a tiled board"),
     ("cooling","cooling","cooling","Cooling circuit","Pump and fan speed sweep through a heat exchanger"),
     ("heatnet","heatnet","heatnet","Package thermal network","Mode changes, power control and cooling"),
     ("copper","solid","all_copper","All named copper nets","Inspect the differential traces and reference planes in 3D"),
@@ -51,6 +55,7 @@ STUDIES = [
     ("wave","wave","wave","3D TEM verification","Tetrahedral FEM compared with analytic phase"),
     ("fdtd","fdtd","fdtd","Time-domain shielding","Normal incidence through layered media with field playback"),
     ("pair3d","pair3d","pair3d","3D four-port coupon","Experimental 5 mm microstrip with lumped feeds"),
+    ("rfheat","rfheat","rfheat","RF electrothermal feedback","Per-face conductor loss and dielectric heating under three tones"),
     ("macromodel","macromodel","macromodel","Four-port vector fit","Passivity, state-space pulse replay and SPICE export"),
     ("layered3d","pair3d","layered3d","Layered 3D stripline","Finite-thickness metal with surface impedance and multiple dielectrics"),
     ("cutout","cutout","cutout","Imported 3D reference","Straight KiCad pair with four local feeds"),
@@ -80,6 +85,12 @@ def command(folder,kind,src):
 def metric(result):
     if "validation_errors" in result:
         return f'{result["validation_errors"]} errors in {result["validation_bits"]} validation bits'
+    if "violation_steps" in result:
+        return f'{result["peak_C"]:.2f} °C peak · {result["min_load_V"]:.4f} V minimum'
+    if "switching_failures" in result:
+        return f'{result["quiet_failures"]} quiet failures · {result["switching_failures"]} with switching'
+    if "passive_cutoff_dB" in result:
+        return f'{result["passive_cutoff_dB"]:.3f} dB at cutoff'
     if "peak_wall_C" in result:
         return f'{result["peak_wall_C"]:.2f} °C peak wall temperature'
     if "failed_groups" in result:
@@ -149,7 +160,7 @@ def dashboard():
         if folder in sections:
             cards+="<h2>"+sections[folder]+"</h2>"
         cards+=f'<article><small>{i+1:02} &nbsp; / &nbsp; {kind.upper()}</small><h3><a href="{folder}/report.html">{title} ↗</a></h3><p>{desc}</p><strong>{html.escape(metric(result))}</strong><footer>'
-        for name,label in [("summary.json","Summary"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations"),("cases.csv","Cases"),("violations.csv","Violations"),("stackup.csv","Plies"),("rails.cir","SPICE"),("tree.svg","Power paths"),("findings.csv","Findings"),("plane.vtu","Plane VTU"),("transient.csv","Transient"),("circuit.cir","SPICE"),("fields.csv","Fields"),("variants.csv","Variants"),("imported.kicad_pcb","KiCad"),("memory.csv","Timing"),("paths.csv","Paths"),("model.cir","SPICE"),("state.json","State space")]:
+        for name,label in [("summary.json","Summary"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations"),("cases.csv","Cases"),("violations.csv","Violations"),("stackup.csv","Plies"),("rails.cir","SPICE"),("tree.svg","Power paths"),("findings.csv","Findings"),("plane.vtu","Plane VTU"),("transient.csv","Transient"),("circuit.cir","SPICE"),("fields.csv","Fields"),("variants.csv","Variants"),("imported.kicad_pcb","KiCad"),("memory.csv","Timing"),("paths.csv","Paths"),("model.cir","SPICE"),("state.json","State space"),("heatnet.json","Thermal model"),("interconnects.csv","Interconnects"),("digital.json","Digital"),("active.cir","Active"),("passive.cir","Passive"),("switched.cir","Switched"),("matching.cir","Match")]:
             if (root/name).exists():
                 cards+=f'<a href="{folder}/{name}" download>{label}</a> '
         cards+="</footer></article>"
@@ -161,7 +172,7 @@ h1{font-size:clamp(30px,4vw,46px);margin:12px 0}main{display:grid;grid-template-
 h2{grid-column:1/-1;margin:20px 0 0}h3{margin:10px 0;font-size:19px}article{background:white;padding:22px;border-radius:14px;border:1px solid #d5e1eb;display:flex;flex-direction:column}
 article:hover{border-color:#0d817c}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}p{margin:0 0 18px;color:#49627b}
 strong{margin-top:auto}small,footer{color:#046c66;font-weight:600}footer{margin-top:18px;font-size:14px}footer a{margin-right:12px}
-</style><header><b>OPENEMLAB &nbsp; / &nbsp; 0.5</b><h1>Study library</h1>Local engineering preview · Synthetic designs · Select a study title to inspect the results.<br><a style="color:#86e4d1" href="../docs/catalog/coverage.html">Explore vendor feature coverage ↗</a></header>
+</style><header><b>OPENEMLAB &nbsp; / &nbsp; 0.5.1</b><h1>Study library</h1>Local engineering preview · Synthetic designs · Select a study title to inspect the results.<br><a style="color:#86e4d1" href="../docs/catalog/coverage.html">Explore vendor feature coverage ↗</a></header>
 <main>"""+cards+"""</main><p>Losses are positive dB. Timing budgets are illustrative. No DDR5 compliance claim.</p></html>""",encoding="utf-8")
 
 

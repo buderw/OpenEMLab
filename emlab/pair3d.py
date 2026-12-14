@@ -80,9 +80,25 @@ def solve(spec):
         raise ValueError("Missing conductor boundary.")
     free=np.arange(basis.N) if rho else basis.complement_dofs(basis.get_dofs(facets=np.r_[planes,traces]))
     metal_terms=[]
+    overrides=spec.get("face_roughness",{})
+    if not isinstance(overrides,dict) or (overrides and not rho):
+        raise ValueError("Face roughness requires a map and finite conductivity.")
     if rho:
-        for faces,impedance in zip((traces,planes),zs):
-            metal_terms.append((asm(port,FacetBasis(mesh,element,facets=faces)),impedance))
+        levels=mesh.p[1,mesh.facets[:,traces]].mean(axis=0)
+        groups={"trace_bottom":traces[abs(levels-h)<1e-12],
+                "trace_top":traces[abs(levels-h-t)<1e-12],
+                "trace_sides":traces[(levels>h+1e-12)&(levels<h+t-1e-12)]}
+        levels=mesh.p[1,mesh.facets[:,planes]].mean(axis=0)
+        groups["plane_lower"]=planes[levels==0]
+        if media.top:
+            groups["plane_upper"]=planes[levels>0]
+        if set(overrides)-set(groups):
+            raise ValueError("Unknown or absent conductor face.")
+        if sum(map(len,groups.values()))!=len(traces)+len(planes):
+            raise ValueError("Unassigned surface impedance facet.")
+        for name,faces in groups.items():
+            impedance=surface_impedance(overrides[name],f,rho) if name in overrides else zs[int(name.startswith("plane"))]
+            metal_terms.append((name,asm(port,FacetBasis(mesh,element,facets=faces)),impedance))
     # Voltage is the average of the vertical line integrals across strip width.
     # The transpose of this same functional applies a uniform current sheet.
     columns=[]
@@ -105,6 +121,8 @@ def solve(spec):
         terms.append((asm(mass,basis.with_elements(ids))[free][:,free],layer["er"]*spectrum))
     if sum(counts.values())!=mesh.nelements or min(counts.values())==0:
         raise ValueError("Check dielectric region allocation.")
+    losses=[]
+    balance=[]
     scattering=[]
     residual=[]
     for idx,freq in enumerate(f):
@@ -112,26 +130,37 @@ def solve(spec):
         factor=1j*omega*4e-7*np.pi/z0
         M=sum(mat*er[idx] for mat,er in terms)
         A=K-(omega/c)**2*M+factor*boundary
-        for surface,z in metal_terms:
+        for _,surface,z in metal_terms:
             A=A+surface*(factor*z0/z[idx])
         A=A.tocsc()
         rhs=2*factor*G
         fields=splu(A,permc_spec="MMD_AT_PLUS_A").solve(rhs)
         residual.append(float(np.linalg.norm(A@fields-rhs)/np.linalg.norm(rhs)))
         scattering.append(G.T@fields-np.eye(4))
+        # Unit incident single-ended voltage vector in differential combination.
+        u=(fields[:,0]-fields[:,1])/np.sqrt(2)
+        parts={}
+        for layer,(mat,eps) in zip(media.layers,terms):
+            parts[layer["id"]]=float(-omega*eps[idx].imag*z0/(4e-7*np.pi*c*c)*np.vdot(u,mat@u).real)
+        for name,surface,z in metal_terms:
+            parts[name]=float(z0*(1/z[idx]).real*np.vdot(u,surface@u).real)
+        outgoing=(scattering[-1][:,0]-scattering[-1][:,1])/np.sqrt(2)
+        balance.append(float(abs(1-np.vdot(outgoing,outgoing).real-sum(parts.values()))))
+        losses.append(parts)
     s=np.array(scattering)
     warnings=["Experimental 3D coupon with magnetic side walls and width-averaged lumped feeds to the lower plane.",
               "Includes end launch effects. Repeat with finer transverse and longitudinal mesh and larger air region."]
     if rho:
         warnings.append("Thick-conductor impedance boundaries model skin loss. No microscopic texture or interior current mesh.")
-        if any(spec.get(k,{}).get("model")=="hammerstad" for k in ("trace_roughness","plane_roughness")):
+        if any(v["model"]=="hammerstad" for v in overrides.values()) or any(spec.get(k,{}).get("model")=="hammerstad" for k in ("trace_roughness","plane_roughness")):
             warnings.append("Hammerstad adjusts resistance only. Roughness-induced delay is omitted.")
     if f.max()*np.sqrt(media.er.max())*L/nz/c>1/15:
         warnings.append("Longitudinal mesh is coarser than 15 cells per dielectric wavelength.")
     return dict(frequency_hz=f.tolist(),s_real=s.real.tolist(),s_imag=s.imag.tolist(),z0_ohm=z0,
                 mesh=dict(tetrahedra=mesh.nelements,free_edges=len(free),dielectric_tetrahedra=counts,
                           trace_facets=len(traces),plane_facets=len(planes)),
-                materials=dict(layers_bottom_to_top=media.layers,
+                power_fractions=losses,max_energy_error=max(balance),
+                materials=dict(layers_bottom_to_top=media.layers,face_roughness=overrides,
                     trace_roughness=spec.get("trace_roughness",{"model":"smooth"}),
                     plane_roughness=spec.get("plane_roughness",{"model":"smooth"})),
                 conductor_model="surface impedance" if rho else "PEC",

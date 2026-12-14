@@ -1,29 +1,31 @@
-# OpenEMLab 0.5 feature coverage
+# OpenEMLab 0.5.1 feature coverage
 
 [Interactive explorer](coverage.html) · [Filterable CSV](coverage.csv) · [Broader product and library index](portfolio.md) · [Build priorities](../ROADMAP.md)
 
-**152 tested (32.7%), 105 limited (22.6%), 208 gaps (44.7%)** across 465 distinct engineering tasks. 257 have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
+**167 tested (35.9%), 113 limited (24.3%), 185 gaps (39.8%)** across 465 distinct engineering tasks. 280 have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
+
+The 90% threshold is 419 tasks. The remaining distance is 139 implementations for breadth or 252 for tested scope. See the individual evidence before relying on a specific operation.
 
 ## By engineering area
 
 | Group | Tested | Limited | Gap | Total |
 |---|---:|---:|---:|---:|
 | Automation | 21 | 23 | 34 | 78 |
-| EM | 22 | 16 | 57 | 95 |
-| Geometry | 2 | 10 | 34 | 46 |
+| EM | 22 | 17 | 56 | 95 |
+| Geometry | 5 | 12 | 29 | 46 |
 | Other | 1 | 0 | 4 | 5 |
-| PI | 30 | 12 | 15 | 57 |
-| SI | 38 | 22 | 23 | 83 |
-| Thermal | 22 | 8 | 22 | 52 |
-| Verification | 16 | 14 | 19 | 49 |
+| PI | 30 | 13 | 14 | 57 |
+| SI | 45 | 22 | 16 | 83 |
+| Thermal | 26 | 12 | 14 | 52 |
+| Verification | 17 | 14 | 18 | 49 |
 
 ## By product family
 
 | Group | Tested | Limited | Gap | Total |
 |---|---:|---:|---:|---:|
-| Ansys | 87 | 41 | 103 | 231 |
-| Celsius | 40 | 25 | 56 | 121 |
-| HyperLynx | 47 | 43 | 43 | 133 |
+| Ansys | 99 | 41 | 91 | 231 |
+| Celsius | 43 | 31 | 47 | 121 |
+| HyperLynx | 49 | 46 | 38 | 133 |
 | PyAnsys | 12 | 11 | 23 | 46 |
 
 Vendor rows overlap. Each counts distinct jobs mapped to that vendor, including jobs shared with others. Status is for OpenEMLab's normalized job. A source's specific extra requirements can exceed the normalized job. Vendor coverage does not imply interchangeable solvers.

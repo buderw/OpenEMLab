@@ -1,0 +1,195 @@
+{
+  "package": {
+    "ambient_C": 25,
+    "bottom_h_W_m2K": 35,
+    "top_h_W_m2K": 15,
+    "x_mm": [
+      5,
+      45,
+      56,
+      64,
+      75,
+      115
+    ],
+    "y_mm": [
+      5,
+      6,
+      14,
+      15
+    ],
+    "materials": {
+      "resin": {
+        "k_W_mK": 0.35,
+        "density_kg_m3": 1800,
+        "cp_J_kgK": 950
+      },
+      "copper": {
+        "k_W_mK": 390,
+        "density_kg_m3": 8960,
+        "cp_J_kgK": 385
+      },
+      "solder": {
+        "k_W_mK": 48,
+        "density_kg_m3": 7400,
+        "cp_J_kgK": 220
+      },
+      "silicon": {
+        "k_W_mK": 125,
+        "density_kg_m3": 2330,
+        "cp_J_kgK": 700
+      },
+      "adhesive": {
+        "k_W_mK": 2,
+        "density_kg_m3": 2400,
+        "cp_J_kgK": 850
+      }
+    },
+    "layers": [
+      {
+        "name": "PCB",
+        "material": "resin",
+        "thickness_mm": 0.22,
+        "foils": {
+          "board": "examples/board_pair.kicad_pcb",
+          "metal": "copper"
+        }
+      },
+      {
+        "name": "Array",
+        "material": "resin",
+        "thickness_mm": 0.3,
+        "extent": [
+          2,
+          1,
+          3,
+          2
+        ],
+        "bumps": {
+          "metal": "solder",
+          "origin_mm": [
+            56.5,
+            6.5
+          ],
+          "pitch_mm": [
+            1,
+            1
+          ],
+          "diameter_mm": 0.42,
+          "count": [
+            8,
+            8
+          ]
+        }
+      },
+      {
+        "name": "Base",
+        "material": "silicon",
+        "thickness_mm": 0.35,
+        "extent": [
+          2,
+          1,
+          3,
+          2
+        ]
+      },
+      {
+        "name": "Attach",
+        "material": "adhesive",
+        "thickness_mm": 0.04,
+        "extent": [
+          2,
+          1,
+          3,
+          2
+        ]
+      },
+      {
+        "name": "Die",
+        "material": "silicon",
+        "thickness_mm": 0.4,
+        "extent": [
+          2,
+          1,
+          3,
+          2
+        ],
+        "limit_C": 110
+      }
+    ],
+    "wires": [
+      {
+        "a": "Die_2_1",
+        "b": "PCB_3_1",
+        "count": 16,
+        "diameter_mm": 0.03,
+        "length_mm": 11,
+        "material": "copper"
+      }
+    ]
+  },
+  "rail": {
+    "name": "VDD",
+    "regulators": [
+      {
+        "name": "VR",
+        "set_V": 1.1,
+        "phases": [
+          {
+            "name": "A",
+            "nodes": [
+              "feed",
+              "0"
+            ]
+          }
+        ]
+      }
+    ],
+    "branches": [
+      {
+        "name": "Supply",
+        "nodes": [
+          "feed",
+          "die"
+        ],
+        "table_C_ohm": [
+          [
+            0,
+            0.045
+          ],
+          [
+            150,
+            0.075
+          ]
+        ]
+      },
+      {
+        "name": "Return",
+        "nodes": [
+          "ground",
+          "0"
+        ],
+        "r_ohm": 0.01
+      }
+    ],
+    "loads": [
+      {
+        "name": "Core",
+        "nodes": [
+          "die",
+          "ground"
+        ],
+        "target_V": 1.1,
+        "min_V": 1.04
+      }
+    ]
+  },
+  "layers": {
+    "Core": "Die",
+    "Supply": "Array",
+    "Return": "PCB"
+  },
+  "dt_s": 0.25,
+  "profile": {
+    "file": "examples/mission.csv"
+  }
+}

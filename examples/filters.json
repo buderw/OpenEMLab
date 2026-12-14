@@ -1,0 +1,15 @@
+{
+  "order": 4,
+  "cutoff_hz": 1000000,
+  "sample_hz": 20000000,
+  "reference_ohm": 50,
+  "active_r_ohm": 1000,
+  "gbw_hz": 200000000,
+  "hold_f": 1e-10,
+  "match": {
+    "frequency_hz": 100000000,
+    "source_ohm": 50,
+    "load_ohm": 100,
+    "topology": "lowpass"
+  }
+}

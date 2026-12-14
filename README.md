@@ -1,8 +1,16 @@
-# OpenEMLab 0.5 · Engineering preview
+# OpenEMLab 0.5.1 · Engineering preview
 
 [Open the offline study library](runs/index.html) · [Build plan](BUILD_PLAN.md) · [Differential SI](docs/PAIR.md) · [KiCad](docs/BOARD.md) · [DC](docs/DC.md) · [PDN](docs/PDN.md) · [Timing](docs/TIMING.md) · [3D validation](docs/WAVE.md)
 
 This prototype runs on local files. The study library contains synthetic examples with plots, downloadable data and recorded assumptions. Start with [the cascaded channel](runs/cascade/report.html), [sampling before adjustment](runs/timing/report.html) and [sampling after adjustment](runs/trained/report.html). Move across the plots to probe the data.
+
+## New in 0.5.1
+
+The [coupled studies](docs/COUPLING.md) transfer full-wave surface and dielectric losses to thermal nodes and link DC rail voltage to package temperatures over time. See the [RF feedback report](runs/rfheat/report.html) and [transient mission](runs/mission/report.html).
+
+* [Power-aware timing](docs/POWERAWARE.md) compares eight data paths under quiet and simultaneous switching loads.
+* [Thermal package extraction](docs/PACKAGE.md) derives a compact network from stack geometry and local metal coverage.
+* [Filters and matching](docs/FILTERS.md) synthesizes and checks analog, sampled and digital networks.
 
 ## New in 0.5
 

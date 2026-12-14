@@ -217,6 +217,9 @@ def _surfaces(spec,board,metal,groups,mesh,f):
     if min(thickness)*1e-3 < 3*depth:
         raise ValueError("Foil and plating must be at least three skin depths at the lowest frequency.")
     surfaces={}
+    overrides=spec.get("face_roughness",{})
+    if not isinstance(overrides,dict) or set(overrides)-{"trace_top","trace_bottom","plane_top","plane_bottom"}:
+        raise ValueError("Use trace_top, trace_bottom, plane_top or plane_bottom on routed sheets.")
     for label,ids in groups.items():
         if not ids:
             continue
@@ -229,7 +232,16 @@ def _surfaces(spec,board,metal,groups,mesh,f):
         normal=np.tile(normals/lengths[:,None],(2,1))
         area=np.tile(lengths/2,2)
         zs=surface_impedance(spec.get(label+"_roughness",{"model":"smooth"}),f,rho)
-        surfaces[label]=(adjacent,normal,area,zs)
+        if label!="barrel" and overrides:
+            # Z increases into the KiCad stack, toward B.Cu.
+            cell_z=mesh.p[2,mesh.t[:,adjacent]].mean(axis=0)
+            upper=cell_z<np.tile(a[:,2],2)
+            for side,mask in (("_top",upper),("_bottom",~upper)):
+                key=label+side
+                z=surface_impedance(overrides[key],f,rho) if key in overrides else zs
+                surfaces[key]=(adjacent[mask],normal[mask],area[mask],z)
+        else:
+            surfaces[label]=(adjacent,normal,area,zs)
     return surfaces,surface_impedance({"model":"smooth"},f,rho)
 
 
@@ -261,7 +273,7 @@ def _perturb(basis,free,fields,surfaces,smooth,index,freq,z0):
 def solve(spec,out=None):
     lossy=spec.get("conductor","pec")=="perturbation"
     if not lossy and (spec.get("conductor","pec")!="pec" or any(k in spec for k in
-            ("trace_roughness","plane_roughness","barrel_roughness","rho_ohm_m","plating_mm"))):
+            ("trace_roughness","plane_roughness","barrel_roughness","rho_ohm_m","plating_mm","face_roughness"))):
         raise ValueError("Default PEC omits metal loss. Choose conductor = perturbation to specify copper.")
     if "include_mask" in spec:
         raise ValueError("Routed solder mask is unsupported.")
@@ -331,6 +343,6 @@ def solve(spec,out=None):
         result.update(conductor_model="First-order surface impedance",loss_fractions=losses,
                       smooth_real=control.real.tolist(),smooth_imag=control.imag.tolist(),
                       rho_ohm_m=spec.get("rho_ohm_m",1.724e-8),
-                      roughness={k:spec.get(k+"_roughness",{"model":"smooth"}) for k in surfaces})
+                      roughness={k:spec.get("face_roughness",{}).get(k,spec.get(k.split("_")[0]+"_roughness",{"model":"smooth"})) for k in surfaces})
         result["warnings"][0]="First-order metal loss from PEC fields on both sheet faces. No foil volume, edge walls, field redistribution or mask. Check mesh sensitivity."
     return result

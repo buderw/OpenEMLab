@@ -1,0 +1,88 @@
+{
+  "coupon": {
+    "kind": "stripline",
+    "width_mm": 0.105,
+    "gap_mm": 0.14,
+    "thickness_mm": 0.018,
+    "length_mm": 5.0,
+    "below_layers": [
+      {
+        "name": "Prepreg",
+        "thickness_mm": 0.06,
+        "er": 3.65,
+        "tan_delta": 0.012,
+        "dielectric_model": "wideband"
+      },
+      {
+        "name": "Core",
+        "thickness_mm": 0.06,
+        "er": 4.2,
+        "tan_delta": 0.016
+      }
+    ],
+    "above_layers": [
+      {
+        "name": "Upper core",
+        "thickness_mm": 0.12,
+        "er": 4.1,
+        "tan_delta": 0.014
+      }
+    ],
+    "gap_material": {
+      "name": "Resin",
+      "er": 3.4,
+      "tan_delta": 0.012
+    },
+    "rho_ohm_m": 1.724e-08,
+    "trace_roughness": {
+      "model": "huray",
+      "radius_um": 0.5,
+      "surface_ratio": 1.8
+    },
+    "plane_roughness": {
+      "model": "hammerstad",
+      "rms_um": 0.6
+    },
+    "frequency_hz": [
+      2000000000.0,
+      3200000000.0,
+      5000000000.0
+    ],
+    "resolution": 1,
+    "longitudinal_cells": 6,
+    "padding_heights": 5,
+    "face_roughness": {
+      "trace_top": {
+        "model": "smooth"
+      },
+      "plane_upper": {
+        "model": "smooth"
+      }
+    }
+  },
+  "incident_W": [
+    1.0,
+    2.0,
+    1.0
+  ],
+  "copper_node": "Copper",
+  "dielectric_node": "Laminate",
+  "thermal": {
+    "ambient_C": 25,
+    "nodes": {
+      "Copper": {
+        "ambient_K_W": 250
+      },
+      "Laminate": {
+        "ambient_K_W": 180
+      }
+    },
+    "links": [
+      {
+        "a": "Copper",
+        "b": "Laminate",
+        "resistance_K_W": 30
+      }
+    ]
+  }
+}

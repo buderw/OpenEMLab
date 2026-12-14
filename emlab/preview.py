@@ -13,7 +13,7 @@ summary.json model.json manifest.json report.html fields.json section.json sweep
 channel.ts guide.s2p solid.vtu tdr.json eyes.json timing.json matrices.csv field.vtu thermal.csv
 populations.csv comparison.csv cases.csv violations.csv stackup.csv rails.cir tree.svg findings.csv
 plane.vtu transient.csv circuit.cir fields.csv variants.csv imported.kicad_pcb memory.csv paths.csv
-model.cir state.json
+model.cir state.json heatnet.json interconnects.csv passive.cir active.cir matching.cir switched.cir digital.json
 """.split())
 
 

@@ -81,11 +81,14 @@ def generate():
     data=json.dumps(rows,ensure_ascii=False,separators=(",",":")).replace("<","\\u003c")
     (ROOT/"coverage.html").write_text(template.replace("__RECORDS__",data),encoding="utf8",newline="\n")
     n=len(rows)
-    summary=f"""# OpenEMLab 0.5 feature coverage
+    target=(9*n+9)//10
+    summary=f"""# OpenEMLab 0.5.1 feature coverage
 
 [Interactive explorer](coverage.html) · [Filterable CSV](coverage.csv) · [Broader product and library index](portfolio.md) · [Build priorities](../ROADMAP.md)
 
 **{stats['Tested']} tested ({stats['Tested']/n:.1%}), {stats['Limited']} limited ({stats['Limited']/n:.1%}), {stats['Gap']} gaps ({stats['Gap']/n:.1%})** across {n} distinct engineering tasks. {stats['Tested']+stats['Limited']} have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
+
+The 90% threshold is {target} tasks. The remaining distance is {max(0,target-stats['Tested']-stats['Limited'])} implementations for breadth or {max(0,target-stats['Tested'])} for tested scope. See the individual evidence before relying on a specific operation.
 
 ## By engineering area
 

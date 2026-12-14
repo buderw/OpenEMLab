@@ -13,10 +13,14 @@ small{color:#51687b}h3{margin:7px 0;font-size:17px}span{display:inline-block;bor
 .Tested{color:#00655d;background:#ddf3e8}.Limited{color:#825300;background:#fff0cb}.Gap{color:#7d3345;background:#fae6eb}
 nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:13px 0}
 footer{margin-top:18px}li{margin:8px 0}@media(max-width:680px){article{display:block}article div{margin-bottom:8px}}
+.goal{background:white;border:1px solid #dce3eb;border-radius:14px;padding:16px 22px;margin:20px 0}.track{height:16px;background:#e5ebef;position:relative;border-radius:5px;overflow:hidden;display:flex;margin:8px 0}.track:after{content:"";border-left:3px solid #142e45;position:absolute;left:90%;top:0;bottom:0}#testedBar{background:#00776c}#partialBar{background:#e5a345}
 </style>
 <header><b>OPENEMLAB &nbsp; / &nbsp; PUBLIC FEATURE REVIEW</b><h1>Capability explorer</h1>
 <p>Compare PCB, electronics, thermal and automation workflows. Each engineering task counts once. Shared vendor features appear under each relevant filter.</p>
 <p>Tested means an operation works within the stated scope. Limited means only part of the workflow exists. A gap needs implementation. These counts do not measure solver accuracy or vendor parity.</p></header>
+<div class=goal><b>Overall progress toward 90% coverage</b>
+<div class=track><div id=testedBar></div><div id=partialBar></div></div>
+<div id=goalText></div></div>
 <section id=cards></section>
 <aside><input id=q type=search placeholder="Search DDR, roughness, ports…" aria-label="Search">
 <select id=area aria-label="Area"><option value="">All areas</option></select>
@@ -28,6 +32,11 @@ footer{margin-top:18px}li{margin:8px 0}@media(max-width:680px){article{display:b
 <script>
 const rows=__RECORDS__;
 const el=id=>document.getElementById(id),limit=30;
+const tested=rows.filter(r=>r.status==='Tested').length, partial=rows.filter(r=>r.status==='Limited').length;
+const target=Math.ceil(.9*rows.length);
+el('testedBar').style.width=tested/rows.length*100+'%';
+el('partialBar').style.width=partial/rows.length*100+'%';
+el('goalText').textContent=(tested/rows.length*100).toFixed(1)+'% tested (teal) · '+((tested+partial)/rows.length*100).toFixed(1)+'% including partial (amber) · '+Math.max(0,target-tested-partial)+' more implementations or '+Math.max(0,target-tested)+' more tested tasks to reach '+target+' of '+rows.length+'.';
 let start=0;
 function node(parent,tag,text,style){let n=document.createElement(tag);parent.append(n);if(text)n.textContent=text;if(style)n.className=style;return n}
 for(let [id,values] of [['area',rows.map(x=>x.category)],['vendor',rows.flatMap(x=>x.vendors)]]){
