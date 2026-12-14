@@ -42,7 +42,7 @@ Use single-ended DQ and CA paths, differential DQS and CK, a defined launch and 
 
 ## Decide what to reuse first
 
-Run a short comparison before committing to a framework. Pin each candidate to a commit, record its license and dependencies, and run untrusted examples in isolated disposable environments with synthetic inputs. Keep the existing TI model folders outside this project.
+Run a short comparison before committing to a framework. Pin each candidate to a commit, record its license and dependencies, and run untrusted examples in isolated disposable environments with synthetic inputs. Keep proprietary models outside the repository.
 
 | Candidate and upstream source | Trial | Decision |
 |---|---|---|
@@ -54,7 +54,7 @@ Run a short comparison before committing to a framework. Pin each candidate to a
 | [openEMS](https://github.com/thliebig/openEMS), GPLv3 family | Run the [microstrip notch](https://docs.openems.de/en/latest/python/openEMS/Tutorials/MSL_NotchFilter.html) and match its geometry in Palace | Independent time-domain broadband check and optional radiation worker. |
 | [scikit-rf](https://github.com/scikit-rf/scikit-rf), BSD 3-Clause | Round-trip complex S2P and S4P, renormalize, test mixed-mode conversion | Shared [network processing](https://scikit-rf.readthedocs.io/en/latest/api/generated/skrf.network.Network.html). |
 
-These are upstream capabilities and proposed trials. Record measured errors, peak memory, elapsed time, setup steps and unsupported features for each trial. Do not score an unsupported case as a pass. Choose Apache 2.0 provisionally for original code. Review all third-party terms before copying, linking, bundling or publishing. No license has been applied yet.
+These are upstream capabilities and proposed trials. Record measured errors, peak memory, elapsed time, setup steps and unsupported features for each trial. Do not score an unsupported case as a pass. OpenEMLab uses the [Apache License 2.0](LICENSE). Review third-party terms before copying, linking, bundling or publishing.
 
 ## First implementation sprint
 
