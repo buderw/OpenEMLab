@@ -1,0 +1,29 @@
+[IBIS Ver] 4.2
+[File Name] buffer.ibs
+[File Rev] 1.0
+[Component] Synthetic
+[Manufacturer] OpenEMLab
+[Package]
+R_pkg 0 0 0
+L_pkg 0 0 0
+C_pkg 0 0 0
+[Pin] signal_name model_name
+1 DQ0 Driver
+2 VSS GND
+[Model] Driver
+Model_type Output
+Polarity Non-Inverting
+C_comp 1pF 0.8pF 1.2pF
+[Voltage Range] 1.1 1.05 1.15
+[Pullup]
+0 0 0 0
+0.5 -12.5mA -10mA -15mA
+1.2 -24mA -22mA -27mA
+[Pulldown]
+0 0 0 0
+0.5 12.5mA 10mA 15mA
+1.2 24mA 22mA 27mA
+[Ramp]
+dV/dt_r 0.66/50p 0.63/60p 0.69/40p
+dV/dt_f 0.66/50p 0.63/60p 0.69/40p
+[End]

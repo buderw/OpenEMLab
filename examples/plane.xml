@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<IPC-2581 xmlns="http://webstds.ipc.org/2581" revision="C">
+  <Content roleRef="author">
+    <FunctionMode mode="FABRICATION"/>
+    <StepRef name="Coupon"/>
+    <LayerRef name="TOP"/>
+    <LayerRef name="CORE"/>
+    <LayerRef name="BOTTOM"/>
+    <DictionaryLineDesc units="MILLIMETER">
+      <EntryLineDesc id="trace"><LineDesc lineEnd="ROUND" lineWidth="0.22"/></EntryLineDesc>
+    </DictionaryLineDesc>
+  </Content>
+  <LogisticHeader>
+    <Role id="author" roleFunction="DESIGNER"/>
+    <Enterprise id="demo" code="DEMO"/>
+    <Person name="Demo" enterpriseRef="demo" roleRef="author"/>
+  </LogisticHeader>
+  <HistoryRecord number="1" origination="2026-01-01T00:00:00Z" software="OpenEMLab" lastChange="2026-01-01T00:00:00Z">
+    <FileRevision fileRevisionId="1" comment="Synthetic geometry">
+      <SoftwarePackage name="OpenEMLab" vendor="Demo" revision="1">
+        <Certification certificationStatus="ALPHA"/>
+      </SoftwarePackage>
+    </FileRevision>
+  </HistoryRecord>
+  <Ecad name="Coupon">
+    <CadHeader units="MILLIMETER"/>
+    <CadData>
+      <Layer name="TOP" layerFunction="CONDUCTOR" side="TOP" polarity="POSITIVE"/>
+      <Layer name="CORE" layerFunction="DIELCORE" side="INTERNAL" polarity="POSITIVE"/>
+      <Layer name="BOTTOM" layerFunction="PLANE" side="BOTTOM" polarity="POSITIVE"/>
+      <Stackup name="Stack" overallThickness="0.17" tolPlus="0" tolMinus="0" whereMeasured="METAL" stackupStatus="SPECIFIED">
+        <StackupGroup name="All" thickness="0.17" tolPlus="0" tolMinus="0">
+          <StackupLayer layerOrGroupRef="TOP" thickness="0.035" tolPlus="0" tolMinus="0" sequence="1"/>
+          <StackupLayer layerOrGroupRef="CORE" thickness="0.1" tolPlus="0" tolMinus="0" sequence="2"/>
+          <StackupLayer layerOrGroupRef="BOTTOM" thickness="0.035" tolPlus="0" tolMinus="0" sequence="3"/>
+        </StackupGroup>
+      </Stackup>
+      <Step name="Coupon" type="BOARD" stackupRef="Stack">
+        <Datum x="0" y="0"/>
+        <Profile><Polygon>
+          <PolyBegin x="0" y="0"/><PolyStepSegment x="30" y="0"/><PolyStepSegment x="30" y="-10"/>
+          <PolyStepSegment x="0" y="-10"/><PolyStepSegment x="0" y="0"/>
+        </Polygon></Profile>
+        <LayerFeature layerRef="TOP">
+          <Set net="DP+"><Features><Line startX="2" startY="-4.8" endX="28" endY="-4.8"><LineDescRef id="trace"/></Line></Features></Set>
+          <Set net="DP-"><Features><Line startX="2" startY="-5.2" endX="28" endY="-5.2"><LineDescRef id="trace"/></Line></Features></Set>
+        </LayerFeature>
+        <LayerFeature layerRef="BOTTOM">
+          <Set net="GND"><Features><Location x="0" y="0"/>
+            <Contour>
+              <Polygon>
+                <PolyBegin x="0.5" y="-0.5"/><PolyStepSegment x="29.5" y="-0.5"/><PolyStepSegment x="29.5" y="-9.5"/>
+                <PolyStepSegment x="0.5" y="-9.5"/><PolyStepSegment x="0.5" y="-0.5"/>
+              </Polygon>
+              <Cutout>
+                <PolyBegin x="13" y="-2"/><PolyStepSegment x="13" y="-3"/><PolyStepSegment x="15" y="-3"/>
+                <PolyStepSegment x="15" y="-2"/><PolyStepSegment x="13" y="-2"/>
+              </Cutout>
+            </Contour>
+          </Features></Set>
+        </LayerFeature>
+      </Step>
+    </CadData>
+  </Ecad>
+</IPC-2581>

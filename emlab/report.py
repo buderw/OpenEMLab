@@ -26,7 +26,7 @@ h3{margin:0 0 8px}output{display:block;min-height:26px;font-variant-numeric:tabu
 <script>
 const charts="""+payload+""";
 const colors=['#037973','#cb5121','#2859b6','#8635a6','#368234','#ba2970','#897329','#435162'];
-const views=charts.map(({name,x,xunit,yunit,lines,eye,xlog})=>{
+const views=charts.map(({name,x,xunit,yunit,lines,eye,xlog,mask})=>{
  const scale=xlog?Math.log10:a=>a,inv=xlog?a=>10**a:a=>a;
  const start=scale(x[0]),span=scale(x.at(-1))-start;
  let el=document.createElement('section'); document.querySelector('main').append(el);
@@ -48,6 +48,11 @@ const views=charts.map(({name,x,xunit,yunit,lines,eye,xlog})=>{
  function curve(a,color,width){ctx.lineWidth=width;ctx.strokeStyle=color;ctx.beginPath();
  a.forEach((y,i)=>ctx.lineTo(X(x[i]),Y(y)));ctx.stroke()}
  if(eye)eye.forEach(a=>curve(a,'#3165a126',1));
+ if(mask){
+  const l=X(mask.time_ps[0]),r=X(mask.time_ps[1]),top=Y(mask.high[0]),bottom=Y(mask.low[0]);
+  ctx.fillStyle='#d1452522';ctx.fillRect(l,top,r-l,bottom-top);
+  ctx.strokeStyle='#b13b21';ctx.strokeRect(l,top,r-l,bottom-top)
+ }
  entries.forEach(([,a],i)=>curve(a,colors[i],2));
  let k=x.reduce((p,a,i)=>Math.abs(a-v)<Math.abs(x[p]-v)?i:p,0);
  line(X(x[k]),14,X(x[k]),H-36,'#8195a9');
@@ -121,6 +126,8 @@ def network(path, result, traces, extra=(), model=None):
                     limit=mask["max_il_dB" if prefix=="insertion" else "min_rl_dB"]
                     lines["limit"]=np.interp(axis,grid,np.broadcast_to(limit,grid.shape))
         charts.append(dict(name=title,x=axis,xunit="GHz",yunit=keys[0].split("_")[-1],lines=lines))
+    charts.append(dict(name="Single-ended return loss",x=x,xunit="GHz",yunit="dB",
+        lines={name:traces[f"port_{i}_return_loss_dB"] for i,name in enumerate(("near+","near-","far+","far-"),1)}))
     if "smooth_insertion_loss_dB" in traces:
         for title,key,unit in [("Insertion loss","insertion_loss_dB","dB"),
                                ("Near return loss","return_loss_near_dB","dB"),
@@ -137,6 +144,27 @@ def network(path, result, traces, extra=(), model=None):
         field=dict(x=model["mesh"]["x_mm"],y=model["mesh"]["y_mm"],
                    odd=model["modes"]["odd"]["potential_v"],even=model["modes"]["even"]["potential_v"])
     render(path,"Differential channel",result,charts+list(extra),field)
+    data=[[np.round(traces[f"S{i}{j}_dB"],3).tolist() for j in range(1,5)] for i in range(1,5)]
+    widget="""<section><h3>Single-ended scattering matrix · dB</h3>
+<label>Frequency <input id=mf type=range min=0 value=0 style="width:65%"></label> <output id=mh></output>
+<table id=mt style="width:100%;text-align:center;border-spacing:4px"></table>
+<p>Rows are receiving ports. Columns are driven ports. Darker cells indicate higher magnitude.</p></section>
+<script>{
+const matrix=MATRIX, freq=FREQUENCIES, slider=document.getElementById('mf'), table=document.getElementById('mt');
+slider.max=freq.length-1;
+const labels=['near+','near−','far+','far−'];
+slider.oninput=()=>{
+ const k=Number(slider.value||0);
+ document.getElementById('mh').textContent=freq[k]+' GHz';
+ table.innerHTML='<tr><th></th>'+labels.map(v=>'<th>'+v+'</th>').join('')+'</tr>'+
+ matrix.map((row,i)=>'<tr><th>'+labels[i]+'</th>'+row.map(arr=>{
+ const a=Math.max(0,Math.min(1,1+arr[k]/60));
+ return '<td style="padding:8px;background:rgba(4,93,97,'+a+');color:'+(a>.56?'white':'#10273c')+'">'+arr[k]+'</td>';
+ }).join('')+'</tr>').join('');
+};slider.oninput();
+}</script>""".replace("MATRIX",json.dumps(data,allow_nan=False)).replace("FREQUENCIES",json.dumps(x.tolist()))
+    page=path.read_text(encoding="utf8")
+    path.write_text(page.replace("</main>","</main>"+widget,1),encoding="utf8")
 
 
 def timing(path,result,eyes):
@@ -149,10 +177,18 @@ def timing(path,result,eyes):
         charts.append(dict(name="Best per-bit settings at each strobe tap",
             x=training["strobe_adjust_ps"],xunit="ps",yunit="ps",
             lines={"worst margin":training["margin_ps"],"required":[0]*len(training["margin_ps"])}))
+    for name,e in eyes.items():
+        if "statistics" in e:
+            st=e["statistics"]
+            phase=st["phase_ps"]
+            charts.append(dict(name=name+" · error contour at "+str(st["target_ber"]),x=phase,
+                xunit="ps",yunit="normalized",lines={"lower":st["contour_low"],"upper":st["contour_high"]}))
+            charts.append(dict(name=name+" · zero-threshold error estimate",x=phase,xunit="ps",yunit="log10 BER",
+                lines={"estimate":st["bathtub_log10"],"target":[float(np.log10(st["target_ber"]))]*len(phase)}))
     render(path,"Timing relative to the sampling strobe",result,charts+[
         dict(name="Worst lane margin vs sampling adjustment",x=sweep["offset_ps"],xunit="ps",yunit="ps",
              lines={"minimum margin":sweep["margin_ps"],"required":[0]*len(sweep["offset_ps"])})
     ]+[
         dict(name=name+" · eye centered on sample",x=e["time_ps"],xunit="ps",yunit="normalized",
-             lines={"high minimum":e["high_min"],"low maximum":e["low_max"]},eye=e["traces"])
+             lines={"high minimum":e["high_min"],"low maximum":e["low_max"]},eye=e["traces"],mask=e.get("mask"))
         for name,e in eyes.items()])

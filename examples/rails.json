@@ -1,0 +1,29 @@
+{
+  "rails": [
+    {
+      "name": "Core",
+      "regulators": [
+        {"name":"VR1","set_V":1.1,"droop_ohm":0.001,
+         "phases":[{"name":"A","nodes":["sw1","0"],"max_A":6},{"name":"B","nodes":["sw2","0"],"max_A":6}],
+         "sense_candidates":[["bus","0"],["die","gnd"],["io","gnd"]]}
+      ],
+      "branches": [
+        {"name":"L1","nodes":["sw1","bus"],"kind":"inductor","r_ohm":0.003},
+        {"name":"L2","nodes":["sw2","bus"],"kind":"inductor","r_ohm":0.004},
+        {"name":"R1","nodes":["bus","die"],"temperature_C":60,"table_C_ohm":[[20,0.004],[100,0.006]],"rating_W":0.32},
+        {"name":"WB","nodes":["bus","io"],"kind":"bondwire","r_ohm":0.012},
+        {"name":"Return","nodes":["gnd","0"],"kind":"trace","r_ohm":0.002}
+      ],
+      "loads": [
+        {"name":"CPU","nodes":["die","gnd"],"current_A":6,"range_A":[3,9],"target_V":1.1,"min_V":1.06,"max_V":1.14},
+        {"name":"I/O","nodes":["io","gnd"],"current_A":2,"range_A":[1,5],"target_V":1.1,"min_V":1.06,"max_V":1.14}
+      ]
+    },
+    {
+      "name":"Aux",
+      "regulators":[{"name":"VR2","phases":[{"name":"A","nodes":["out","0"]}],"set_V":1.8}],
+      "branches":[{"name":"R2","nodes":["out","pin"],"r_ohm":0.02,"max_A":2}],
+      "loads":[{"name":"Clock","nodes":["pin","0"],"current_A":0.5,"target_V":1.8,"min_V":1.76}]
+    }
+  ]
+}

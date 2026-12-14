@@ -42,5 +42,6 @@ def test_http(tmp_path):
 
 
 def test_project_paths():
+    validate_files({"joint":{"board":{"node":"Board","cte_ppm_K":16}}})
     with pytest.raises(ValueError):
         validate_files({"data":{"DQ0":{"file":"../outside.s4p"}}})

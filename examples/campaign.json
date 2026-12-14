@@ -1,0 +1,9 @@
+{
+  "study": "network",
+  "base": {"file":"examples/multiport.s8p","z0_ohm":50},
+  "variants": [
+    {"name":"Pair A","settings":{"order":[1,3,5,7]}},
+    {"name":"Pair B","parent":"Pair A","settings":{"order":[2,4,6,8]}},
+    {"name":"A to B coupling","parent":"Pair A","settings":{"order":[1,3,6,8]}}
+  ]
+}

@@ -4,6 +4,8 @@ Working name. Start with PCB and package signal integrity and power integrity. K
 
 ## Implementation checkpoint
 
+Version 0.5 adds distributed plane extraction, explicit regulator networks, circuit and buffer screening, rank timing, statistical eyes, compact thermal and hydraulic models, one-dimensional wave propagation, and multiple design verification tools. The [current roadmap](docs/ROADMAP.md) tracks the 90% breadth goal separately from engineering validation.
+
 Version 0.4 adds [multiport channel selection](docs/TOUCHSTONE.md), [fixture removal and automatic mesh checks](docs/CHANNEL_CHECKS.md), first-order routed roughness, [quantized DQ and DQS training](docs/TIMING.md), [capacitor selection](docs/PDN.md) and steady electrothermal feedback. The current straight coupon misses its reflection stability target. Improve domain boundaries and mesh convergence before treating small loss differences as design guidance.
 
 Version 0.3 adds [routed full-wave experiments](docs/CUTOUT.md), impedance synthesis, complex S/Y/Z export, PDN target masks and [one-way copper heating](docs/THERMAL.md). See the [reviewed feature inventory](docs/catalog/README.md) and [next milestones](docs/ROADMAP.md). The following 0.2 notes and original sprint estimates are historical.

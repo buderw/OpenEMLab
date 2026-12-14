@@ -1,0 +1,39 @@
+{
+  "kind": "stripline",
+  "length_mm": 100,
+  "width_mm": 0.09,
+  "gap_mm": 0.16,
+  "thickness_mm": 0.018,
+  "below_layers": [
+    {
+      "thickness_mm": 0.045,
+      "material": "demo_resin"
+    },
+    {
+      "thickness_mm": 0.075,
+      "material": "demo_core"
+    }
+  ],
+  "above_layers": [
+    {
+      "thickness_mm": 0.035,
+      "material": "demo_resin"
+    },
+    {
+      "thickness_mm": 0.065,
+      "material": "demo_core"
+    }
+  ],
+  "rho_ohm_m": 1.724e-08,
+  "z0_ohm": 50,
+  "start_hz": 0,
+  "stop_hz": 20000000000,
+  "points": 401,
+  "cells_per_height": 16,
+  "fabrication_limits": {
+    "min_width_mm": 0.1,
+    "min_gap_mm": 0.1,
+    "min_ply_mm": 0.04,
+    "max_trace_aspect": 0.3
+  }
+}

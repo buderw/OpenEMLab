@@ -62,8 +62,21 @@ def response(path, bits, ui, rise, spui, warnings, cache):
     x = np.repeat(bits.astype(float)*2-1,spui)
     freq = np.fft.rfftfreq(len(x),ui*1e-12/spui)
     ny = 0.5e12/ui
+    # Decompose the first difference into rising and falling impulses. Their
+    # centered Gaussian filters have equal DC gain. Preserve the input mean.
+    fall = float(path.get("fall_ps",rise))
+    if not np.isfinite(fall) or fall<=0:
+        raise ValueError("fall_ps must be positive and finite.")
     # Center NRZ transitions on integer UI boundaries. Gaussian TX 10-90 rise time.
     gain = np.exp(-0.5*(2*np.pi*freq*rise*1e-12/2.563103)**2)
+    spectrum = np.fft.rfft(x)
+    if fall!=rise:
+        falling = np.exp(-0.5*(2*np.pi*freq*fall*1e-12/2.563103)**2)
+        down = np.minimum(x-np.roll(x,1),0.)
+        difference = -np.expm1(-2j*np.pi*np.arange(1,len(freq))/len(x))
+        spectrum *= gain
+        spectrum[1:] += np.fft.rfft(down)[1:]*(falling[1:]-gain[1:])/difference
+        gain = np.ones_like(gain)
     gain = gain * np.exp(-2j*np.pi*freq*(offset+ui/(2*spui))*1e-12)
     if f is not None:
         if f[-1] < ny:
@@ -81,7 +94,7 @@ def response(path, bits, ui, rise, spui, warnings, cache):
         bulk = 0 if "_to_" in path.get("mode","") else -np.polyfit(f[:n],phase[:n],1)[0]/(2*np.pi)
         gain *= np.interp(freq,f,h*np.exp(2j*np.pi*f*bulk),right=0j)*np.exp(-2j*np.pi*freq*bulk)
         offset += bulk*1e12
-    return np.fft.irfft(np.fft.rfft(x)*gain,n=len(x)), offset
+    return np.fft.irfft(spectrum*gain,n=len(x)), offset
 
 
 def crossing(wave, estimate, dt, spui):
@@ -251,6 +264,15 @@ def evaluate(spec):
             within_budget=bool(valid[spui] and sm>=0 and hm>=0))
         eyes[name] = dict(time_ps=(step*dt).tolist(), traces=eye[:128].tolist(),
                           high_min=high.tolist(), low_max=low.tolist())
+        if "eye_mask" in spec:
+            from .eye import mask
+            rows[name]["mask"], eyes[name]["mask"] = mask(spec["eye_mask"],step*dt,eye,bits)
+        if "statistics" in spec:
+            from .eye import statistics
+            rows[name]["statistics"], eyes[name]["statistics"] = statistics(spec["statistics"],step*dt,eye,bits)
+            warnings.add("BER estimates assume independent Gaussian noise and relative jitter on a finite periodic pattern. Verify grid and pattern sensitivity.")
+            if 0<spec["statistics"].get("jitter_rms_ps",0)<dt:
+                warnings.add("Jitter RMS is smaller than one sample interval. Increase samples_per_ui.")
     limits = {}
     if all(row["left_open_ps"]>0 and row["right_open_ps"]>0 for row in rows.values()):
         lower = max(-r["setup_margin_ps"] for r in rows.values())
@@ -269,4 +291,9 @@ def evaluate(spec):
     if trained:
         trained.update(final_margin_ps=float(phase_margin[spui]),feasible=result["within_budget"])
         result["training"] = trained
+    if "eye_mask" in spec:
+        result["mask_passed"] = all(row["mask"]["passed"] for row in rows.values())
+    if "statistics" in spec:
+        result["worst_estimated_ber"] = max(row["statistics"]["estimated_ber"] for row in rows.values())
+        result["ber_target_met"] = all(row["statistics"]["target_met"] for row in rows.values())
     return result,eyes

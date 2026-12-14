@@ -1,30 +1,30 @@
-# OpenEMLab 0.4 feature coverage
+# OpenEMLab 0.5 feature coverage
 
 [Interactive explorer](coverage.html) · [Filterable CSV](coverage.csv) · [Broader product and library index](portfolio.md) · [Build priorities](../ROADMAP.md)
 
-**62 tested (13.3%), 68 limited (14.6%), 335 gaps (72.0%)** across 465 distinct engineering tasks. 130 have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
+**152 tested (32.7%), 105 limited (22.6%), 208 gaps (44.7%)** across 465 distinct engineering tasks. 257 have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
 
 ## By engineering area
 
 | Group | Tested | Limited | Gap | Total |
 |---|---:|---:|---:|---:|
-| Automation | 9 | 15 | 54 | 78 |
-| EM | 14 | 13 | 68 | 95 |
-| Geometry | 0 | 7 | 39 | 46 |
-| Other | 0 | 0 | 5 | 5 |
-| PI | 13 | 10 | 34 | 57 |
-| SI | 20 | 16 | 47 | 83 |
-| Thermal | 3 | 3 | 46 | 52 |
-| Verification | 3 | 4 | 42 | 49 |
+| Automation | 21 | 23 | 34 | 78 |
+| EM | 22 | 16 | 57 | 95 |
+| Geometry | 2 | 10 | 34 | 46 |
+| Other | 1 | 0 | 4 | 5 |
+| PI | 30 | 12 | 15 | 57 |
+| SI | 38 | 22 | 23 | 83 |
+| Thermal | 22 | 8 | 22 | 52 |
+| Verification | 16 | 14 | 19 | 49 |
 
 ## By product family
 
 | Group | Tested | Limited | Gap | Total |
 |---|---:|---:|---:|---:|
-| Ansys | 43 | 28 | 160 | 231 |
-| Celsius | 9 | 14 | 98 | 121 |
-| HyperLynx | 19 | 28 | 86 | 133 |
-| PyAnsys | 7 | 8 | 31 | 46 |
+| Ansys | 87 | 41 | 103 | 231 |
+| Celsius | 40 | 25 | 56 | 121 |
+| HyperLynx | 47 | 43 | 43 | 133 |
+| PyAnsys | 12 | 11 | 23 | 46 |
 
 Vendor rows overlap. Each counts distinct jobs mapped to that vendor, including jobs shared with others. Status is for OpenEMLab's normalized job. A source's specific extra requirements can exceed the normalized job. Vendor coverage does not imply interchangeable solvers.
 

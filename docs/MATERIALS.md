@@ -79,3 +79,13 @@ At the default mesh this particular roughness assumption increases insertion los
 ```
 
 The tests compare field energy fractions with finite differences in capacitance after re-solving each perturbed stack. They also check the one-skin-depth values of both roughness laws, DC limits, passivity, material order, coating response, per-layer loss and unit errors.
+
+## Dielectric library, explicit poles and tables
+
+Run `python -m emlab pair examples/library.json --rate 6400 -o runs/library`. Each explicit ply can use a `material` name in place of dielectric parameters. The synthetic demo_core and demo_resin entries are defined in emlab/materials.py. A top-level `material_library` dictionary can supply or replace entries. Use measured values for actual material decisions. The output resolves the selected properties for each ply.
+
+* `debye` takes `epsilon_infinity` and a list of `poles`, each containing nonnegative `delta_er` and positive `relaxation_hz`. Each pole adds Δε/(1+jf/fᵣ).
+* `tabulated` takes an ascending `table` of [Hz, Dk, Df] rows. It interpolates Dk and Df separately in linear frequency and forbids extrapolation. A table does not guarantee a causal broadband model.
+* Both evaluate nominal Dk and Df at `reference_hz`, default 1 GHz. The reference determines field participation in the quasi-static model. The 3D coupon evaluates complex permittivity at each frequency.
+
+`stackup.csv` lists computational dielectric regions from bottom to top, including gap fill and artificial air where applicable. The optional `fabrication_limits` object supports min_width_mm, min_gap_mm, min_ply_mm and max_trace_aspect (copper thickness divided by width). The example intentionally violates two limits. These checks cover the selected cross-section only.

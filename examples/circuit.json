@@ -1,0 +1,13 @@
+{
+  "devices": [
+    "V1 supply 0 DC 1.1 AC 1",
+    "L1 supply mount 1n",
+    "R1 mount load 20m",
+    "R2 load cap 8m",
+    "C1 cap 0 1u",
+    "I1 load 0 PWL(0 0.2 100n 0.2 105n 2 500n 2 505n 0.2)"
+  ],
+  "probe":["load","0"],
+  "ac":{"start_hz":1000,"stop_hz":1000000000,"points":601},
+  "transient":{"stop_s":0.000001,"points":2001}
+}

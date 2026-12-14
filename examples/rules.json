@@ -1,0 +1,11 @@
+{
+  "board": "examples/transition.kicad_pcb",
+  "groups": {"link": ["DP+", "DP-"]},
+  "rules": [
+    {"name":"Pair clearance","kind":"clearance","group":"link","min_mm":0.35},
+    {"name":"Route width","kind":"width","group":"link","min_mm":0.22},
+    {"name":"Parallel exposure","kind":"parallel","group":"link","gap_mm":0.6,"max_mm":2.5},
+    {"name":"Top return","kind":"reference","group":"link","layer":"F.Cu","return_net":"GND","plane":"In1.Cu"},
+    {"name":"Bottom return","kind":"reference","group":"link","layer":"B.Cu","return_net":"GND","plane":"In1.Cu"}
+  ]
+}

@@ -2,7 +2,15 @@
 
 [Feature comparison](catalog/README.md) · [Search the matrix](catalog/coverage.html) · [Download the data](catalog/coverage.csv)
 
-The 0.4 preview covers 62 reviewed tasks in a tested scope and 68 partially. Another 335 tasks have no implementation. A task count treats a chart and a field solver equally. The sequence below instead prioritizes confidence in differential insertion loss, return loss, DDR timing and power delivery. IDs point to the reviewed rows in the matrix.
+The 0.5 preview covers 152 reviewed tasks in a tested scope and 105 partially. Another 208 tasks have no implementation. At least 419 of the 465 tasks must have implementations to reach 90% breadth. That leaves 162 additions even when counting partial work. Reaching 90% in tested scope requires 267 further tested tasks. A task count treats a chart and a field solver equally. The sequence below instead prioritizes confidence in differential insertion loss, return loss, DDR timing and power delivery. IDs point to the reviewed rows in the matrix.
+
+## Current priorities
+
+1. Correlate the [plane solver](PLANES.md), [channel fits](MACROMODEL.md) and routed coupons with independent measurements. Improve geometry and calibrated launches before relying on small loss differences.
+2. Connect the [device model](BUFFERS.md) to actual package and channel networks. Extend [rank timing](MEMORY.md) into turnaround, switching noise and protocol-aware operation. Check [statistical eyes](EYE.md) against captures.
+3. Connect [rail](RAILS.md) and [circuit](CIRCUIT.md) power data to [thermal](HEATNET.md), [cooling](COOLING.md) and [reliability](RELIABILITY.md) studies using common physical terminals and measured properties. Preserve energy and units at each interface.
+4. Extend [IPC import](IPC.md) through pads, vias and populated boards. Add round-trip fixtures for other manufacturing formats. Combine [schematic](SCHEMATIC.md) and [routing](RULES.md) findings with electrical results.
+5. Preserve the reviewed denominator. Require a runnable workflow, documented scope and regression evidence before changing a gap to tested. Track external validation separately.
 
 ## Implemented foundations
 

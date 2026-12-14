@@ -68,14 +68,141 @@ A195 P34|Multiphysics orchestration
 # A tested operation is narrower than a product. A limited row records the actual boundary.
 # status, evidence module, present behavior and missing scope.
 EVIDENCE="""
+A174|Limited|cooling|Use laminar and turbulent duct friction laws. Add spatial flow and turbulence models.
+A177|Tested|cooling|Resolve separate fluid circuits coupled through a heat exchanger.
+C71|Tested|cooling|Compare rated and reduced fan and pump speed operating points.
+C70|Tested|cooling|Balance two fluid circuits through a counterflow heat exchanger.
+C69|Tested|cooling|Compute Reynolds-dependent resistance and perforated grille losses.
+C68|Tested|cooling|Account for local loss coefficients and distributed pipe friction.
+C67|Tested|cooling|Report flow, speed, temperature and pressure loss by path.
+C61|Tested|cooling|Solve a steady fan and duct operating point.
+A132|Limited|macromodel|Refit as a stable proper state-space realization. Add explicit delay-constrained causality correction.
+A112|Tested|macromodel|Replay four-port state matrices with linearly interpolated incident waves.
+A98|Tested|macromodel|Export a fitted Touchstone network as a SPICE subcircuit. External simulation correlation is pending.
+A97|Tested|macromodel|Fit a stable four-port rational network and quantify complex approximation error.
+A109|Limited|ibis|Sweep min, typical and max columns in the supported IBIS subset. Add device-specific fast and slow sets.
+A106|Limited|ibis|Nonlinear static driver I/V with explicit slew and a lumped RC load. Add receiver, package, clamp and channel coupling.
+A107|Limited|ibis|Resolve selected component SMD pad numbers to the IBIS pin table. Add automatic component discovery.
+H62|Limited|receiver|Native hard-decision equalization with bounded taps. Add DDR5 IBIS-AMI integration.
+H67|Tested|receiver|Select decision-feedback taps and sample phase and verify error count and margin on a longer pattern.
+H58|Limited|memory|Compare per-group margins against supplied budgets. No standard-derived conformance suite.
+H51|Limited|memory|Edit source, termination and timing budgets in study settings. Add reusable device timing cards.
+H54|Tested|memory|Select termination by read and write state. No intra-burst switching.
+H53|Tested|memory|Search bounded read sampling and write-leveling corrections per rank.
+H52|Tested|memory|Check separately terminated clock and command paths in 1T or 2T modes.
+C29|Limited|ipc|Read IPC-2581C planar stackup and copper geometry. Add vias, placement and padstacks.
+A195|Limited|reliability|Feed a transient package thermal profile into damage and strain models. Add general solver exchange.
+C91|Limited|reliability|Transfer lumped temperatures to a strip stress calculation. Add coupled electrical and structural fields.
+C92|Limited|reliability|Apply time histories to a quasistatic laminate strip. Add dynamic structural response.
+C90|Limited|reliability|Estimate bow for a free strip. Add two-dimensional warpage.
+C89|Limited|reliability|Solve bonded strip thermal stress. Add full board and package elasticity.
+A184|Limited|reliability|Screen scalar shear mismatch. Add multiaxial joint mechanics.
+X37|Tested|reliability|Accumulate calibrated cyclic damage over repeated thermal histories.
+A149|Tested|reliability|Estimate electromigration life from calibrated Black parameters and supplied histories.
+A28|Limited|fdtd|Pad a one-dimensional domain with air. Add automatic 3D exterior regions.
+H85|Tested|fdtd|Play back spatial field snapshots through time in the offline report.
+X10|Tested|fdtd|Model zero-thickness resistive sheets in a 1D propagation study.
+X9|Tested|fdtd|Calculate normal-incidence shielding through multiple planar layers.
+A44|Tested|fdtd|Apply first-order radiation boundaries at the ends of a 1D domain.
+A25|Tested|fdtd|Solve time-domain electric and magnetic fields driven by a Gaussian pulse.
+X1|Tested|fdtd|Advance electromagnetic waves on a one-dimensional staggered grid.
+C115|Limited|campaign|Reuse completed channel solves across interrupted batches. Add within-solver iteration checkpoints.
+H72|Limited|campaign|Reuse identical cutouts and channel inputs. Add automatic detection of repeated substructures.
+P22|Tested|campaign|Inspect mesh size, run time, input signature and cache use by study.
+H112|Tested|campaign|Run two independent channel solves concurrently on local threads.
+H47|Tested|campaign|Evaluate groups of explicit routed or imported differential channels.
+H105|Tested|campaign|Use named channel settings and inherited overrides with CSV parent and parameter export.
+A69|Tested|planes|Assign magnitudes and phases to simultaneous current drives for the plane field solve.
+A151|Tested|planes|Extract driving and transfer impedances on adjacent copper pours over frequency.
+A150|Tested|planes|Map complex plane voltage and sheet current under specified AC drives.
+A148|Tested|planes|Calculate bare cavity eigenfrequencies and spatial voltage modes.
+H130|Tested|planes|Compute distributed loop inductance using the nodal plane stiffness and layer spacing.
+H129|Tested|planes|Extract distributed parallel-plate capacitance over actual KiCad overlap and dielectric plies.
+H127|Limited|planes|Mesh overlap of two adjacent planes with positioned shunts. Add vias and fanout.
+H63|Limited|eye|Use distinct rise and fall times in a statistical eye. Add calibrated DDR5 device behavior.
+A116|Tested|eye|Compute a phase and threshold BER map, target contour and bathtub curve.
+A115|Tested|eye|Estimate decision errors over a finite bit pattern with independent Gaussian jitter and noise.
+H57|Tested|eye|Check a user-specified rectangular eye mask including time and voltage clearance.
+A7|Tested|circuit|Load passive values from a supported SPICE deck.
+A122|Tested|circuit|Propagate thermal and biased diode shot noise to an output.
+A120|Tested|circuit|Linearize about a DC operating point for AC response.
+A119|Tested|circuit|Integrate lumped circuits with PWL sources and solved initial conditions.
+A118|Tested|circuit|Solve a DC operating point including a Shockley diode.
+H21|Tested|circuit|Solve a restricted SPICE device set in time and frequency domains.
+C101|Limited|schematic|Reuse inline electrical component definitions. Add project-wide thermal and power models.
+P21|Limited|schematic|Configure explicit component maps and connections. Add schematic CAD API integration.
+H13|Limited|schematic|Follow internal links to path diagrams. Add editor navigation.
+H5|Limited|schematic|Look up user-supplied local part models. Add curated manufacturer datasets.
+H12|Tested|schematic|Check required external shunts and specified operating values against device ratings.
+H11|Tested|schematic|Compare supplied device functions against pin maps.
+H10|Tested|schematic|Verify ordered bit and differential connections.
+H9|Tested|schematic|Check logic driver levels against attached input thresholds.
+H8|Tested|schematic|Resolve explicit connector mating across boards.
+H7|Tested|schematic|Trace extended paths through supported passives and switches.
+H6|Tested|schematic|Validate driver, receiver, supply and required pin connectivity in an explicit netlist.
+C98|Limited|rules|Estimate resistive bottlenecks on narrow tracks. Add pours and topology.
+A83|Limited|rules|Find parallel trace exposure. Add extracted coupling coefficients.
+H20|Limited|rules|Highlight findings within the generated layout. Add external editor navigation.
+H16|Limited|rules|Check nearby return via span and distance. Add electrical reference change analysis.
+H14|Limited|rules|Apply selected layout rules. Add post-simulation and multi-domain electrical checks.
+A101|Tested|rules|Identify DQ, DQS, CK and CA roles by naming heuristics.
+P27|Tested|rules|Classify layout nets with user-supplied name patterns.
+H18|Tested|rules|Define Python board checks and run them alongside parameterized geometric rules.
+H17|Tested|rules|Locate geometric violations in board coordinates and report measured shortfalls.
+C95|Tested|heatnet|Check thermal node limits. The rails study also checks branch and voltage limits.
+A170|Tested|cooling|Evaluate wall and fluid temperatures with specified conductances and solved flow.
+C64|Tested|cooling|Solve a compact pumped circuit for flow and heat rejection with supplied thermal conductance.
+C80|Tested|heatnet|Reuse compact cold-plate UA models with changing inlet, power and flow.
+A178|Tested|heatnet|Balance thermoelectric heat pumping, Joule loss and conduction with fixed module coefficients.
+C84|Limited|heatnet|Rank candidate nodes by predicted peak. Add placement and access constraints.
+C83|Tested|heatnet|Evaluate switched power and thermal limits across voltage and frequency modes.
+C63|Tested|heatnet|Apply incident solar power with projected area and absorptance.
+C62|Tested|heatnet|Account for nonlinear surface radiation to large uniform surroundings.
+C72|Tested|heatnet|Record controller error, temperatures, output fractions and residuals.
+C79|Tested|heatnet|Throttle electrical demand using a proportional temperature controller.
+C75|Tested|heatnet|Schedule mode-specific power and duration on named thermal nodes.
+C78|Tested|heatnet|Solve supplied compact thermal resistance and capacitance networks.
+C12|Limited|rails|Show directed current paths between named nodes. Add a hierarchical topology editor.
+C10|Tested|rails|Find per-sink minimum voltage by constrained linear programming over current ranges.
+A144|Tested|rails|Resolve nominal loss and currents for resistors, inductor DC resistance, bond wires and regulators.
+C8|Tested|rails|Export equivalent resistors and controlled regulator sources as an operating-point deck.
+C20|Tested|rails|Convert rated power and resistance to a current ceiling.
+C23|Tested|rails|Interpolate a supplied temperature versus resistance table.
+C15|Tested|rails|Rank candidate sense pairs by feasibility and target error.
+C19|Tested|rails|Separate source-to-sense and sense-to-sink voltage differences.
+H120|Tested|rails|Use differential sense nodes and droop in the regulator equation.
+C16|Tested|rails|Impose phase current-sharing weights and solve current distribution and voltage compliance requirements.
+H119|Tested|rails|Drive IC loads from phase groups with proportional current constraints.
+C5|Tested|rails|Solve multiple explicit supply and return networks in one study.
+C45|Limited|ipc|Export IPC planar layer stacks as CSV. Add full 3D IC assembly export.
+H36|Limited|materials|Check ply minima, width, spacing and trace aspect ratio. Add full manufacturing stack rules.
+H34|Tested|materials|Assign reusable project dielectric records to plies by name. Example values are synthetic.
+A20|Limited|materials|Interpolate permittivity and loss tangent. Add tabulated magnetic properties.
+A21|Tested|materials|Evaluate positive multi-pole Debye dielectric relaxation per ply.
+H80|Limited|condition|Plot a windowed impulse and quantify wrapped negative-time energy. Add broadband causality verification.
+H79|Tested|macromodel|Check and enforce passivity of supported rational four-port fits.
+A91|Tested|condition|Smooth complex network entries over a chosen uniform frequency window.
+H78|Limited|touchstone|Partition selected ports from larger S matrices with matched loads. Add automatic arbitrary-size partitions.
+A96|Tested|condition|Browse a frequency-indexed S-magnitude heatmap with per-port reflection statistics.
+A93|Tested|condition|Inspect all four single-ended return losses and differential reflection at both ends.
+P19|Tested|experiment|Convert compatible engineering units in study parameters and reject dimension mismatches.
+P18|Tested|experiment|Read CSV columns into numeric solver inputs with per-cell unit conversion.
+P17|Limited|experiment|Vary named numeric paths. Add persistent project variables and expressions.
+H122|Tested|experiment|Sweep source, load or branch settings in an explicit multi-rail study.
+C110|Limited|experiment|Run sequential CSV load cases. Add per-case rating enforcement in board extraction.
+H25|Tested|experiment|Evaluate corners and sampled pass rates under explicit bounds. No production guarantee.
+H109|Limited|experiment|Fit and plot quadratic predictions along evaluated cases. Add interactive multidimensional surfaces.
+H108|Limited|experiment|Select the best feasible sampled case. Add iterative multiobjective optimization.
+C108|Tested|experiment|Minimize a caller-supplied Python function over feasible samples.
+C106|Tested|experiment|Estimate response spread from seeded independent Gaussian or uniform draws.
 C54|Tested|thermal|Iterate steady DC heating and local temperature-dependent resistivity on copper tetrahedra.
 H133|Limited|pdn|Export every population and compare best attainable sampled impedance by budget. Add linked per-candidate reports.
 H132|Limited|pdn|Compare cost, allowed sites, count and impedance. Add layout-aware routing area constraints.
 H131|Tested|pdn|Enumerate bounded component and site choices with explicit mounting parasitics, costs and sampled port limits.
 H91|Limited|compare|Automatically tighten lateral cutout pitch using successive network differences. Add local error estimation and adaptive volume refinement.
-H24|Limited|compare|Sweep cutout mesh and air settings and collect error tables. Add general circuit and geometry sweeps.
+H24|Tested|experiment|Evaluate Cartesian grids with nested variables and export every case and metric.
 H4|Limited|cutout|User-selected PCB windows only. Add incremental checks on unfinished layouts.
-H15|Limited|stackup|Straight pairs require a continuous adjacent plane. Extend to entire routes and plane split diagnostics.
+H15|Limited|rules|Test projected track and arc coverage over filled reference copper. Add return continuity validation.
 H29|Limited|channels|Sample probes and computed waveforms. Add interactive expressions and multi-cursor math.
 H31|Limited|channels|Python measurement functions. No Tcl or waveform database scripting.
 H32|Limited|materials|Edit layer values through JSON and the form. Add graphical reordering, materials library and manufacturing constraints.
@@ -87,7 +214,7 @@ H43|Limited|cascade|Compare explicit channel chains. Add branching topologies an
 H44|Limited|channels|Periodic NRZ eye envelopes only. Add absolute receiver limits and ringing metrics.
 H45|Limited|channels|Reflections and selected linear aggressors. Add automatic aggressor selection and multi-net coupling.
 H48|Limited|audit|User-named point-to-point lane tracing. Add automatic DDR topology and aggressor discovery.
-H49|Limited|audit|One byte-lane timing budget. Add command, address, clocks, rank state and device timing.
+H49|Limited|memory|Check data, strobe, clock and command budgets by rank. Add status and full scheduling.
 H55|Tested|training|Optimize bounded, quantized strobe and per-bit tap adjustments in a linear sampling model.
 H56|Tested|channels|Measure eye envelopes and threshold crossing times for the linear channel model.
 H66|Limited|channels|User frequency masks only. Add protocol-specific test points and conformance suites.
@@ -124,7 +251,7 @@ C13|Limited|pdn|Evaluate a supplied lumped source and capacitor network. Add int
 C24|Tested|solid|Retain copper voids, drilled clearances and plated barrels.
 C26|Limited|coverage|KiCad stackup to conductor volumes. No automatic transfer to a thermal board model.
 C52|Tested|thermal|Solve steady three-dimensional heat conduction on tetrahedral copper volumes.
-C53|Limited|thermal|Transient copper heating under a constant DC load. Add time-dependent power and assembled electronics.
+C53|Tested|heatnet|Integrate changing package loads and temperature with backward Euler.
 C73|Limited|thermal|A global effective film and ambient anchors only. Add per-surface thermal boundary editing.
 C30|Limited|board|Read selected KiCad geometry. Add other native layout interfaces and write-back.
 C39|Limited|coverage|Isolate a mesh region. Add interactive model-object selection and placement previews.
@@ -168,10 +295,10 @@ A89|Tested|channels|Map polarity and reference of a differential port pair.
 A94|Tested|cutout|Export port-level complex S, Y and Z versus frequency.
 A95|Tested|compare|Compare complex mixed-mode matrix errors and plot selected channel traces at matching frequencies.
 A99|Tested|channels|Generate periodic maximal-length NRZ sequences.
-A100|Limited|channels|Per-aggressor cyclic shifts only. Add independent seeds and arbitrary patterns.
-A102|Limited|audit|Specify data rate. Add separate command and clock ratios.
+A100|Limited|receiver|Choose explicit PRBS seeds for training and validation. Add independent arbitrary patterns for each data bit.
+A102|Limited|memory|Set transfer speed and clock and command ratios. Add memory-generation profiles.
 A103|Tested|audit|Associate named DQ conductors with one DQS pair and report skew.
-A104|Limited|channels|Manually reverse the channel and change source and load. Add direction-specific device and burst behavior.
+A104|Tested|memory|Swap controller and memory roles with direction-specific source, termination and channel traversal.
 A113|Tested|channels|Generate linear receive eyes and worst-case high and low envelopes over one pattern.
 A129|Tested|channels|Check insertion and both return losses against frequency-dependent limits.
 A133|Tested|dc|Reject invalid contacts and disconnected loads. Check power and current balance.

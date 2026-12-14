@@ -30,13 +30,13 @@ def validate_files(obj):
             validate_files(item)
     if isinstance(obj,dict):
         for key,value in obj.items():
-            if key in ("board","file","pair_file"):
+            if key in ("board","file","pair_file") and not (key=="board" and isinstance(value,dict)):
                 if not isinstance(value,str) or ":" in value or value.startswith(("/","\\")):
                     raise ValueError("Use a project-relative file.")
                 path=Path(value).resolve()
                 if not any(path.is_relative_to(Path(folder).resolve()) for folder in ("runs","examples")):
                     raise ValueError("Files must be in runs or examples.")
-                if not re.fullmatch(r"[.](s[0-9]+p|ts|json|kicad_pcb)",path.suffix.lower()) or not path.is_file():
+                if not re.fullmatch(r"[.](s[0-9]+p|ts|csv|cir|xml|ibs|json|kicad_pcb)",path.suffix.lower()) or not path.is_file():
                     raise ValueError("Missing or unsupported input. Generate examples with python -m emlab.demo first.")
             validate_files(value)
 
@@ -58,11 +58,26 @@ def study(payload, options, root):
         path=folder/("input"+ext)
         path.write_text(payload["upload"],encoding="utf-8")
     else:
-        if kind in ("board","audit","route","solid","cutout") and payload.get("upload"):
+        uploaded_key=None
+        if kind in ("board","audit","route","solid","cutout","rules","planes") and payload.get("upload"):
             board=folder/"input.kicad_pcb"
             board.write_text(payload["upload"],encoding="utf-8")
-            spec["board"]=str(board)
-        validate_files(spec)
+            uploaded_key="board"
+            spec[uploaded_key]=str(board)
+        if kind in ("ibis","ipc","circuit","macromodel","condition") and payload.get("upload"):
+            suffix=Path(payload.get("filename","")).suffix.lower()
+            required={"ibis":".ibs","ipc":".xml","circuit":".cir"}.get(kind)
+            if required and suffix!=required:
+                raise ValueError("Expected "+required)
+            if not required and not re.fullmatch(r"[.](s[0-9]+p|ts)",suffix):
+                raise ValueError("Expected a Touchstone file.")
+            source=folder/("source"+suffix)
+            source.write_text(payload["upload"],encoding="utf8")
+            uploaded_key="file"
+            spec[uploaded_key]=str(source)
+            if kind=="circuit":
+                spec.pop("devices",None)
+        validate_files({k:v for k,v in spec.items() if k!=uploaded_key})
         path.write_text(json.dumps(spec,indent=2,allow_nan=False),encoding="utf-8")
     order=payload.get("order") if kind=="network" else None
     def number(k):
@@ -96,7 +111,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200,Path(__file__).with_name("workbench.html").read_bytes(),"text/html; charset=utf-8")
         if path=="/presets":
             return self.send(200,{"token":self.server.token,"options":self.server.options})
-        if re.fullmatch(r"/jobs/[a-f0-9]{16}/[a-z0-9_]+[.](html|csv|json|s[0-9]+p|ts|kicad_pcb|vtu)",path):
+        if re.fullmatch(r"/jobs/[a-f0-9]{16}/[a-z0-9_]+[.](html|csv|cir|svg|ibs|xml|json|s[0-9]+p|ts|kicad_pcb|vtu)",path):
             target=self.server.root/path[6:]
             if target.is_file():
                 return self.send(200,target.read_bytes(),mimetypes.guess_type(target.name)[0] or "application/octet-stream")

@@ -11,17 +11,36 @@ STUDIES = [
     ("route","route","board_pair","KiCad differential pair","Geometry extracted from a synthetic board"),
     ("network","network","runs/cascade/channel.s4p","Imported four-port network","Round-trip of the cascaded Touchstone channel"),
     ("multiport","network","examples/multiport.s8p","Select a pair from eight ports","Touchstone 2.0 with matched unused ports"),
+    ("campaign","campaign","campaign","Compare selected channels","Two differential pairs and a coupling path from one eight-port file"),
+    ("condition","condition","condition","Network conditioning","Moving average, sampled passivity and negative-time screening"),
     ("materials","pair","materials","Rough versus smooth copper","Asymmetric stripline with four dielectric plies and resin fill"),
+    ("library","pair","library","Dielectric library","Multi-pole Debye and tabulated dispersion with fabrication checks"),
+    ("corners","experiment","corners","Width and gap sweep","Find a feasible design at 3.2 GHz"),
+    ("yield","experiment","yield","Manufacturing tolerances","24 seeded draws of Dk and trace width"),
     ("synthesis","pair","synthesis","Target differential impedance","Solve for nominal trace width at a fixed gap"),
     ("stackup","route","stackup","KiCad multilayer stripline","Extracted dielectric plies and separate trace and plane roughness"),
     ("mask","route","stackup_mask","Coated microstrip","KiCad outer-layer pair with planar solder mask"),
     ("timing","timing","lane","Eight-bit sampling window","6400 MT/s with illustrative receiver budgets"),
     ("trained","timing","lane_trained","Adjusted sampling window","Same channels with a 31.91 ps sampling shift"),
     ("training","timing","training","Quantized lane training","Bounded strobe and per-bit delay taps"),
+    ("memory","memory","memory","Rank and byte-lane timing","Read training, write leveling and command timing at two ranks"),
+    ("receiver","receiver","receiver","Receiver equalization","Decision feedback selected on PRBS7 and checked on PRBS10"),
+    ("buffer","ibis","buffer","IBIS output screening","Model pin matching, static I/V and three lumped-load corners"),
+    ("eye","timing","eye","Eye masks and error estimates","Sampled pattern, Gaussian noise and jitter"),
+    ("schematic","schematic","schematic","Schematic checks","Component pin and bus verification"),
+    ("ipc","ipc","ipc","IPC-2581 plane import","Check translated copper geometry and stackup"),
+    ("rules","rules","rules","KiCad routing checks","Clearance, reference coverage and parallel exposure"),
     ("audit","audit","audit","KiCad length and skew","DQ and DQS centerlines with via and package delays"),
     ("flight","timing","runs/audit/timing.json","KiCad flight-time eyes","Delay-only paths from the layout audit"),
     ("xtalk","timing","xtalk","Adjacent data aggressor","Quiet victim compared with a shifted PRBS aggressor"),
     ("board","board","board_vias","Voltage and current density","Two-layer PCB with a via pair and an isolated island"),
+    ("dc_batch","experiment","dc_batch","DC load sweep","CSV-driven load and plating cases"),
+    ("rails","rails","rails","Multi-rail DC delivery","Remote sense, phase sharing and bounded load stress"),
+    ("circuit","circuit","circuit","Circuit response","Operating point, AC, noise and time domain"),
+    ("planes","planes","planes","Power plane resonances","Impedance and modes extracted from KiCad pours"),
+    ("reliability","reliability","reliability","Mission profile","Illustrative stress, thermal cycling and current-density damage"),
+    ("cooling","cooling","cooling","Cooling circuit","Pump and fan speed sweep through a heat exchanger"),
+    ("heatnet","heatnet","heatnet","Package thermal network","Mode changes, power control and cooling"),
     ("copper","solid","all_copper","All named copper nets","Inspect the differential traces and reference planes in 3D"),
     ("solid","solid","solid_vias","Volumetric DC","3D conduction through copper thickness and plated barrels"),
     ("thermal","solid","thermal","Joule heating","Copper temperature with fixed terminals and effective cooling"),
@@ -30,7 +49,9 @@ STUDIES = [
     ("pdn","pdn","pdn","PDN impedance","Source, planes, capacitors and package RLC"),
     ("decaps","pdn","decaps","Decoupling selection","Search capacitor locations and parts against cost and impedance limits"),
     ("wave","wave","wave","3D TEM verification","Tetrahedral FEM compared with analytic phase"),
+    ("fdtd","fdtd","fdtd","Time-domain shielding","Normal incidence through layered media with field playback"),
     ("pair3d","pair3d","pair3d","3D four-port coupon","Experimental 5 mm microstrip with lumped feeds"),
+    ("macromodel","macromodel","macromodel","Four-port vector fit","Passivity, state-space pulse replay and SPICE export"),
     ("layered3d","pair3d","layered3d","Layered 3D stripline","Finite-thickness metal with surface impedance and multiple dielectrics"),
     ("cutout","cutout","cutout","Imported 3D reference","Straight KiCad pair with four local feeds"),
     ("rough_transition","cutout","rough_transition","Routed copper loss","First-order trace, plane and barrel losses versus smooth copper"),
@@ -57,6 +78,39 @@ def command(folder,kind,src):
 
 
 def metric(result):
+    if "validation_errors" in result:
+        return f'{result["validation_errors"]} errors in {result["validation_bits"]} validation bits'
+    if "peak_wall_C" in result:
+        return f'{result["peak_wall_C"]:.2f} °C peak wall temperature'
+    if "failed_groups" in result:
+        return f'{result["failed_groups"]} of {len(result["groups"])} groups failed'
+    if "state_count" in result:
+        return f'{result["state_count"]} states · {result["peak_complex_error"]:.4g} peak complex error'
+    if "min_swing_V" in result:
+        return f'{result["min_swing_V"]:.3f} V minimum swing'
+    if "conditioning" in result:
+        return f'{result["conditioning"]["peak_complex_change"]:.4g} peak complex change'
+    if "variants" in result:
+        return f'{result["variants"]} named channel variants'
+    if "min_shielding_dB" in result:
+        return f'{result["min_shielding_dB"]:.2f} dB minimum shielding'
+    if "max_damage" in result:
+        return f'{result["max_damage"]:.3f} peak damage index'
+    if "copper_area_mm2" in result:
+        return f'{result["net_count"]} nets imported'
+    if "cases" in result:
+        return f'{result["passing"]} of {result["cases"]} cases meet all limits'
+    if "min_load_V" in result:
+        return f'{result["min_load_V"]:.3f} V minimum nominal load voltage'
+    if "first_mode_MHz" in result:
+        return f'{result["first_mode_MHz"]:.2f} MHz first bare mode'
+    if "peak_C" in result:
+        return f'{result["peak_C"]:.2f} °C peak'
+    if "dc_output_V" in result:
+        return f'{result["dc_output_V"]:.3f} V DC output'
+    for key in ("violation_count","finding_count"):
+        if key in result:
+            return f'{result[key]} findings'
     if "decap_search" in result:
         d=result["decap_search"]
         return f'{d["passing"]} of {d["evaluated"]} pass · selected {d["count"]} for {d["cost_cents"]} cents'
@@ -95,7 +149,7 @@ def dashboard():
         if folder in sections:
             cards+="<h2>"+sections[folder]+"</h2>"
         cards+=f'<article><small>{i+1:02} &nbsp; / &nbsp; {kind.upper()}</small><h3><a href="{folder}/report.html">{title} ↗</a></h3><p>{desc}</p><strong>{html.escape(metric(result))}</strong><footer>'
-        for name,label in [("summary.json","Summary"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations")]:
+        for name,label in [("summary.json","Summary"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations"),("cases.csv","Cases"),("violations.csv","Violations"),("stackup.csv","Plies"),("rails.cir","SPICE"),("tree.svg","Power paths"),("findings.csv","Findings"),("plane.vtu","Plane VTU"),("transient.csv","Transient"),("circuit.cir","SPICE"),("fields.csv","Fields"),("variants.csv","Variants"),("imported.kicad_pcb","KiCad"),("memory.csv","Timing"),("paths.csv","Paths"),("model.cir","SPICE"),("state.json","State space")]:
             if (root/name).exists():
                 cards+=f'<a href="{folder}/{name}" download>{label}</a> '
         cards+="</footer></article>"
@@ -107,7 +161,7 @@ h1{font-size:clamp(30px,4vw,46px);margin:12px 0}main{display:grid;grid-template-
 h2{grid-column:1/-1;margin:20px 0 0}h3{margin:10px 0;font-size:19px}article{background:white;padding:22px;border-radius:14px;border:1px solid #d5e1eb;display:flex;flex-direction:column}
 article:hover{border-color:#0d817c}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}p{margin:0 0 18px;color:#49627b}
 strong{margin-top:auto}small,footer{color:#046c66;font-weight:600}footer{margin-top:18px;font-size:14px}footer a{margin-right:12px}
-</style><header><b>OPENEMLAB &nbsp; / &nbsp; 0.4</b><h1>Study library</h1>Local engineering preview · Synthetic designs · Select a study title to inspect the results.<br><a style="color:#86e4d1" href="../docs/catalog/coverage.html">Explore vendor feature coverage ↗</a></header>
+</style><header><b>OPENEMLAB &nbsp; / &nbsp; 0.5</b><h1>Study library</h1>Local engineering preview · Synthetic designs · Select a study title to inspect the results.<br><a style="color:#86e4d1" href="../docs/catalog/coverage.html">Explore vendor feature coverage ↗</a></header>
 <main>"""+cards+"""</main><p>Losses are positive dB. Timing budgets are illustrative. No DDR5 compliance claim.</p></html>""",encoding="utf-8")
 
 

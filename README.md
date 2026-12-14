@@ -1,10 +1,25 @@
-# OpenEMLab 0.4 · Engineering preview
+# OpenEMLab 0.5 · Engineering preview
 
 [Open the offline study library](runs/index.html) · [Build plan](BUILD_PLAN.md) · [Differential SI](docs/PAIR.md) · [KiCad](docs/BOARD.md) · [DC](docs/DC.md) · [PDN](docs/PDN.md) · [Timing](docs/TIMING.md) · [3D validation](docs/WAVE.md)
 
 This prototype runs on local files. The study library contains synthetic examples with plots, downloadable data and recorded assumptions. Start with [the cascaded channel](runs/cascade/report.html), [sampling before adjustment](runs/timing/report.html) and [sampling after adjustment](runs/trained/report.html). Move across the plots to probe the data.
 
-## New in 0.4
+## New in 0.5
+
+[Study library](runs/index.html) · [Coverage explorer](docs/catalog/coverage.html) · [Roadmap](docs/ROADMAP.md)
+
+| Workflow | Start here |
+|---|---|
+| DDR and device behavior | [Rank timing](docs/MEMORY.md), [statistical eyes](docs/EYE.md), [IBIS and equalization](docs/BUFFERS.md) |
+| Channel verification | [Vector fitting and passivity](docs/MACROMODEL.md), [variant overlays, tolerance sweeps and conditioning](docs/EXPERIMENTS.md) |
+| Stack and layout | [Debye and table models](docs/MATERIALS.md), [IPC-2581C subset](docs/IPC.md), [routing rules](docs/RULES.md), [schematic checks](docs/SCHEMATIC.md) |
+| Power integrity | [Distributed plane impedance](docs/PLANES.md), [multi-rail DC and sensing](docs/RAILS.md), [linear and diode circuits](docs/CIRCUIT.md) |
+| Cooling and reliability | [Thermal networks](docs/HEATNET.md), [fan and liquid loops](docs/COOLING.md), [mission profiles](docs/RELIABILITY.md) |
+| Time-domain fields | [Layered shielding](docs/FDTD.md) |
+
+The library contains deliberately failing cases. In particular, inspect the rank 1 write-leveling margin, the stressed I/O voltage and the second eye mask. The domain-specific guides describe the analytical checks, supported input subsets and missing physics. All supplied boards, part models and loading conditions are illustrative.
+
+## Earlier studies
 
 | Study | What to inspect |
 |---|---|

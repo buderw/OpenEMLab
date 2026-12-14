@@ -25,7 +25,7 @@ for(const path of links){
   const env=vm.createContext({document,window:element("window"),devicePixelRatio:1,Option:class{},requestAnimationFrame:f=>f()});
   for(const [,code] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)){
     const script=new vm.Script(code,{filename});
-    if(code.includes("const charts=")||code.includes("drawField")||code.includes("const names=new Map(data.regions")||code.includes("const rows=[{"))script.runInContext(env);
+    if(code.includes("const matrix=")||code.includes("const charts=")||code.includes("drawField")||code.includes("const names=new Map(data.regions")||code.includes("const rows=[{"))script.runInContext(env);
   }
   if(path.endsWith("coverage.html")){
     assert(widgets.count.textContent.endsWith("of 465"));
@@ -34,7 +34,7 @@ for(const path of links){
     widgets.reset.onclick();widgets.next.onclick();assert(widgets.count.textContent.startsWith("31"));
   }
   for(const c of canvases)c.onpointermove?.({offsetX:345,offsetY:123});
-  if(page.includes("const charts="))assert(canvases.length>0);
+  if(page.includes("const charts=")&&!page.includes("const charts=[]"))assert(canvases.length>0);
   console.log(path,canvases.length);
 }
 const workbench=read("emlab/workbench.html");

@@ -14,9 +14,41 @@ def _number(spec, key, default=None, *, minimum=0.0, maximum=math.inf):
     return float(x)
 
 
+# Synthetic records are for regression use. Projects can supply measured records.
+LIBRARY={
+    "demo_core":{"dielectric_model":"debye","epsilon_infinity":3.65,
+                 "poles":[{"delta_er":.32,"relaxation_hz":8e9},{"delta_er":.12,"relaxation_hz":1e7}]},
+    "demo_resin":{"dielectric_model":"tabulated",
+                  "table":[[0,3.55,0],[1e9,3.45,.009],[5e9,3.41,.012],[20e9,3.38,.016]]},
+}
+
+
+def _dispersion(settings,f):
+    if settings["dielectric_model"]=="tabulated":
+        table=np.asarray(settings["table"],float)
+        if table.ndim!=2 or table.shape[0]<2 or table.shape[1]!=3 or not np.isfinite(table).all():
+            raise ValueError("Use finite [Hz, er, loss tangent] rows.")
+        hz,dk,df=table.T
+        if hz[0]<0 or np.any(np.diff(hz)<=0) or np.any(dk<1) or np.any(df<0) or np.any(df>1):
+            raise ValueError("Expected increasing frequencies, Dk >= 1 and loss tangent in [0,1].")
+        if f.min()<hz[0] or f.max()>hz[-1]:
+            raise ValueError("Material table must cover the sweep and reference frequency.")
+        return np.interp(f,hz,dk)*(1-1j*np.interp(f,hz,df))
+    eps=np.full(f.shape,_number(settings,"epsilon_infinity",minimum=1),complex)
+    poles=settings["poles"]
+    if not isinstance(poles,list) or not 1<=len(poles)<=64:
+        raise ValueError("Provide one to 64 Debye poles.")
+    for pole in poles:
+        _keys(pole,{"delta_er","relaxation_hz"},"Debye pole")
+        eps+=_number(pole,"delta_er")/(1+1j*f/_number(pole,"relaxation_hz",minimum=1e-12))
+    return eps
+
+
 def _relative_eps(spec, er, tan_delta, f):
     """Complex dielectric constant relative to its real part at the reference."""
     model = spec.get("dielectric_model", "constant")
+    if model in ("debye","tabulated"):
+        return _dispersion(spec,np.asarray(f))/er
     if model == "constant":
         if any(k in spec for k in ("reference_hz", "relaxation_low_hz", "relaxation_high_hz")):
             raise ValueError("Dielectric reference and relaxation limits require dielectric_model=wideband")
@@ -41,7 +73,8 @@ def _relative_eps(spec, er, tan_delta, f):
 
 
 _FREQ = {"reference_hz", "relaxation_low_hz", "relaxation_high_hz"}
-_PARAMS = {"er", "tan_delta", "dielectric_model"} | _FREQ
+_DISP={"epsilon_infinity","poles","table"}
+_PARAMS = {"er", "tan_delta", "dielectric_model"} | _FREQ | _DISP
 _MU = 4e-7*np.pi
 
 
@@ -55,6 +88,22 @@ def _keys(obj, allowed, path):
 
 def _dielectric(spec, props, key):
     settings = {k: spec[k] for k in _PARAMS if k in spec}
+    if "material" in props:
+        keyname=props["material"]
+        library=spec.get("material_library",{})
+        if not isinstance(library,dict) or not isinstance(keyname,str) or keyname not in (LIBRARY|library):
+            raise ValueError("Unknown material library entry.")
+        record=(LIBRARY|library)[keyname]
+        _keys(record,_PARAMS,"material record")
+        if set(props) & _PARAMS:
+            raise ValueError("Use a material name or explicit properties.")
+        settings={"name":keyname,**record}
+    if props.get("dielectric_model") and props["dielectric_model"]!=settings.get("dielectric_model"):
+        for k in _DISP:
+            settings.pop(k,None)
+        if props["dielectric_model"] in ("debye","tabulated"):
+            for k in ("er","tan_delta","relaxation_low_hz","relaxation_high_hz"):
+                settings.pop(k,None)
     if props.get("dielectric_model") == "constant":
         for k in _FREQ:
             settings.pop(k, None)
@@ -63,6 +112,16 @@ def _dielectric(spec, props, key):
     if not isinstance(name, str) or not name.strip():
         raise ValueError(f"{key}.name must be a nonempty string")
     model = settings.get("dielectric_model", "constant")
+    if model in ("debye","tabulated"):
+        fields={"table"} if model=="tabulated" else {"epsilon_infinity","poles"}
+        if not fields<=settings.keys() or settings.keys() & ((_DISP-fields)|{"er","tan_delta","relaxation_low_hz","relaxation_high_hz"}):
+            raise ValueError("Provide only the required dispersion parameters.")
+        ref=_number(settings,"reference_hz",1e9,minimum=1e-12)
+        eps=_dispersion(settings,np.array([ref]))[0]
+        return dict(id=key,name=name,er=float(eps.real),tan_delta=float(-eps.imag/eps.real),
+                    dielectric_model=model,reference_hz=ref,**{k:settings[k] for k in fields})
+    if settings.keys() & _DISP:
+        raise ValueError("Unexpected dispersion parameters.")
     result = dict(id=key, name=name, er=_number(settings,"er",minimum=1,maximum=1000),
                   tan_delta=_number(settings,"tan_delta",0,maximum=1), dielectric_model=model)
     if model == "wideband":
@@ -87,7 +146,7 @@ def _plies(spec, side, default_height=None):
     plies = []
     for i, entry in enumerate(entries):
         key = f"{side}_{i+1}"
-        _keys(entry, _PARAMS | {"name", "thickness_mm"}, key)
+        _keys(entry, _PARAMS | {"name", "thickness_mm","material"}, key)
         layer = _dielectric(spec, entry, key)
         layer["thickness_mm"] = _number(entry,"thickness_mm",minimum=1e-6, maximum=1e6)
         plies.append(layer)
@@ -129,7 +188,7 @@ def stack(spec, t, f, padding):
     if t:
         if "gap_material" in spec:
             props = spec["gap_material"]
-            _keys(props, _PARAMS | {"name"}, "gap_material")
+            _keys(props, _PARAMS | {"name","material"}, "gap_material")
             fill = _dielectric(spec, props, "gap")
         else:
             fill = below[0] if embedded else above[0] if above else air
@@ -183,3 +242,32 @@ def surface_impedance(settings, f, rho):
     rho = _number({"rho_ohm_m":rho},"rho_ohm_m", maximum=1)
     rs = np.sqrt(np.pi*_MU*f*rho)
     return rs*(1+1j+roughness(settings,f,rho))
+
+def export_stack(path,details,spec):
+    """Report the computational plies separately from copper geometry."""
+    import csv
+    layers=details["layers_bottom_to_top"]
+    with path.open("w",newline="",encoding="utf8") as stream:
+        writer=csv.writer(stream)
+        writer.writerow(["region","name","thickness_mm","model","reference_hz","Dk","Df"])
+        for layer in layers:
+            name=layer["name"]
+            if name.lstrip().startswith(("=","+","-","@")):
+                name="'"+name
+            writer.writerow([layer["id"],name,layer["thickness_mm"],layer["dielectric_model"],
+                             layer.get("reference_hz",""),layer["er"],layer["tan_delta"]])
+    checks=spec.get("fabrication_limits",{})
+    _keys(checks,{"min_width_mm","min_gap_mm","min_ply_mm","max_trace_aspect"},"fabrication_limits")
+    issues=[]
+    for k in checks:
+        limit=_number(checks,k,minimum=1e-12)
+        if k=="min_ply_mm":
+            for ply in layers:
+                if ply["id"] not in ("air","gap") and ply["thickness_mm"]<limit:
+                    issues.append(ply["id"]+" below minimum ply thickness")
+        elif k=="max_trace_aspect":
+            if spec.get("thickness_mm",0)/spec["width_mm"]>limit:
+                issues.append("Trace thickness / width exceeds limit")
+        elif spec[k[4:]]<limit:
+            issues.append(k[4:]+" below fabrication limit")
+    return issues

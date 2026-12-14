@@ -1,0 +1,8 @@
+{
+  "rate_mtps": 6400,
+  "rise_ps": 40,
+  "path": {"file":"runs/strobe/channel.s4p","mode":"positive"},
+  "train": {"order":7,"seed":43},
+  "validate": {"order":10,"seed":245},
+  "taps": [[-0.08,-0.04,0,0.04,0.08,0.12,0.16],[-0.04,0,0.04,0.08]]
+}

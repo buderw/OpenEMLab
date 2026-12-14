@@ -1,0 +1,27 @@
+{
+  "reference_C": 25,
+  "repeats": 1000,
+  "states": [
+    {"duration_s": 3600, "temperature_C": {"Board": 25, "Package": 25, "Trace": 28}, "density_A_mm2": 2},
+    {"duration_s": 7200, "temperature_C": {"Board": 70, "Package": 85, "Trace": 80}, "density_A_mm2": 36},
+    {"duration_s": 1800, "temperature_C": {"Board": 50, "Package": 55, "Trace": 56}, "density_A_mm2": 10},
+    {"duration_s": 3600, "temperature_C": {"Board": 62, "Package": 74, "Trace": 70}, "density_A_mm2": 24}
+  ],
+  "beam": {
+    "length_mm": 20, "width_mm": 12,
+    "layers": [
+      {"node": "Board", "thickness_mm": 1.6, "modulus_MPa": 20000, "cte_ppm_K": 16},
+      {"node": "Package", "thickness_mm": 0.8, "modulus_MPa": 60000, "cte_ppm_K": 7}
+    ]
+  },
+  "joint": {
+    "package": {"node": "Package", "cte_ppm_K": 7},
+    "board": {"node": "Board", "cte_ppm_K": 16},
+    "x_mm": 8, "y_mm": 6, "height_mm": 0.35,
+    "reference_range": 0.01, "reference_cycles": 4000, "exponent": 2
+  },
+  "electromigration": {
+    "node": "Trace", "reference_A_mm2": 50, "reference_C": 100, "reference_hours": 20000,
+    "activation_eV": 0.7, "exponent": 2
+  }
+}

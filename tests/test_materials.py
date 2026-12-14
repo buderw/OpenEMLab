@@ -124,3 +124,27 @@ def test_roughness_corrections_are_additive_and_dc_is_unchanged():
 def test_validation(change):
     with pytest.raises(ValueError):
         pair.solve(dict(example(),**change))
+
+
+def test_library_and_dispersion(tmp_path):
+    spec=example("library")
+    data=pair.solve(spec)["materials"]
+    layers=data["layers_bottom_to_top"]
+    assert layers[0]["dielectric_model"]=="debye"
+    assert layers[1]["dielectric_model"]=="tabulated"
+    assert layers[1]["er"]==3.45
+    assert len(materials.export_stack(tmp_path/"stackup.csv",data,spec))==2
+    assert len((tmp_path/"stackup.csv").read_text().splitlines())==6
+    spec["material_library"]={"demo_core":{"er":4.2,"tan_delta":.01}}
+    assert pair.solve(spec)["materials"]["layers_bottom_to_top"][0]["er"]==4.2
+    with pytest.raises(ValueError,match="cover"):
+        pair.solve(dict(spec,stop_hz=30e9))
+
+
+def test_single_debye():
+    d=dict(dielectric_model="debye",epsilon_infinity=3,poles=[dict(delta_er=2,relaxation_hz=1e9)])
+    eps=materials._dispersion(d,np.array([0,1e9,1e18]))
+    np.testing.assert_allclose(eps,[5,4-1j,3])
+    d["poles"][0]["delta_er"]=-1
+    with pytest.raises(ValueError):
+        materials._dispersion(d,np.array([0]))

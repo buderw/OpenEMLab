@@ -316,7 +316,7 @@ def solve(spec: dict) -> dict:
         warnings.append("Planar coating model. Gap fill and full-width plies approximate the mask profile.")
     if any(p["tan_delta"] and p["dielectric_model"] == "constant" for p in stack.layers):
         warnings.append("Constant loss tangent with fixed permittivity. Use a dispersive model for broadband timing.")
-    if any(p["tan_delta"] and p["dielectric_model"] == "wideband" for p in stack.layers):
+    if any(p["tan_delta"] and p["dielectric_model"] in ("wideband","debye","tabulated") for p in stack.layers):
         warnings.append("Dispersive capacitance uses fixed field participation from each ply's nominal Dk.")
     if len(f) > 1 and np.max(np.diff(f))*length*max(m["delay_s_per_m"] for m in modes.values()) >= 0.4:
         warnings.append("Frequency step risks phase aliasing. Increase sweep resolution before evaluating delay.")

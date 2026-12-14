@@ -1,0 +1,11 @@
+{
+  "rate_mtps": 6400, "rise_ps": 32, "samples_per_ui": 128, "prbs_order": 7,
+  "setup_ps": 18, "hold_ps": 14, "uncertainty_ps": 6, "min_abs_level": 0.2,
+  "strobe": {"file": "runs/strobe/channel.s4p"},
+  "data": {
+    "DQ0": {"file": "runs/strobe/channel.s4p", "mode": "positive", "fall_ps": 45},
+    "DQ1": {"file": "runs/strobe/channel.s4p", "mode": "negative", "fall_ps": 45, "delay_ps": 35}
+  },
+  "eye_mask": {"left_ps": -30, "right_ps": 27, "low": -0.3, "high": 0.3},
+  "statistics": {"noise_rms": 0.12, "jitter_rms_ps": 5, "target_ber": 1e-6}
+}

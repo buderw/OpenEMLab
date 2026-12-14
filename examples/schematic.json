@@ -1,0 +1,38 @@
+{
+  "library": {
+    "DEMO-TX": {
+      "pins": {
+        "P":{"kind":"out","vol_max":0.3,"voh_min":1.5,"min_V":0,"max_V":1.8},
+        "N":{"kind":"out","vol_max":0.3,"voh_min":1.5,"min_V":0,"max_V":1.8},
+        "V":{"kind":"supply","min_V":1.7,"max_V":1.9}
+      }
+    },
+    "DEMO-RX": {
+      "pins": {
+        "P":{"kind":"in","vil_max":0.4,"vih_min":1.4,"min_V":-0.2,"max_V":2},
+        "N":{"kind":"in","vil_max":0.4,"vih_min":1.4,"min_V":-0.2,"max_V":2},
+        "V":{"kind":"supply","min_V":1.7,"max_V":1.9,"requires":{"mpn":"DEMO-C","to_V":0}}
+      }
+    },
+    "DEMO-C":{"pins":{"1":{"kind":"passive"},"2":{"kind":"passive"}},"ratings":{"V":2.5}},
+    "DEMO-R":{"series":"resistor","pins":{"1":{"kind":"passive"},"2":{"kind":"passive"}}},
+    "DEMO-SUPPLY":{"pins":{"V":{"kind":"source","voltage_V":1.8},"G":{"kind":"source","voltage_V":0}}},
+    "DEMO-HEADER":{"pins":{"1":{"kind":"connector"},"2":{"kind":"connector"},"3":{"kind":"connector"},"4":{"kind":"connector"}}}
+  },
+  "boards":{
+    "cpu":{
+      "U1":{"mpn":"DEMO-TX","nets":{"P":"P","N":"N","V":"VDD"}},
+      "R1":{"mpn":"DEMO-R","nets":{"1":"P","2":"P_EXT"}},
+      "R2":{"mpn":"DEMO-R","nets":{"1":"N","2":"N_EXT"}},
+      "J1":{"mpn":"DEMO-HEADER","nets":{"1":"P_EXT","2":"N_EXT","3":"VDD","4":"GND"}},
+      "PS":{"mpn":"DEMO-SUPPLY","nets":{"V":"VDD","G":"GND"}}
+    },
+    "card":{
+      "J2":{"mpn":"DEMO-HEADER","nets":{"1":"P","2":"N","3":"VDD","4":"GND"}},
+      "U2":{"mpn":"DEMO-RX","nets":{"P":"P","N":"N","V":"VDD"},"symbol":{"P":"in","N":"in","V":"supply"}},
+      "C1":{"mpn":"DEMO-C","nets":{"1":"VDD","2":"GND"},"derating":0.65,"operating":{"V":1.8}}
+    }
+  },
+  "links":[["cpu.J1.1","card.J2.2"],["cpu.J1.2","card.J2.1"],["cpu.J1.3","card.J2.3"],["cpu.J1.4","card.J2.4"]],
+  "buses":[{"name":"Differential pair","drivers":["cpu.U1.P","cpu.U1.N"],"receivers":["card.U2.P","card.U2.N"]}]
+}

@@ -1,0 +1,13 @@
+{
+  "dx_mm": 0.2,
+  "start_hz": 500000000,
+  "stop_hz": 10000000000,
+  "duration_ns": 4,
+  "frames": 160,
+  "layers": [
+    {"name":"Front coating","sheet_ohm":90},
+    {"name":"Dielectric","thickness_mm":4,"er":3.6,"debye":{"delta_er":0.4,"tau_ps":18}},
+    {"name":"Spacer","thickness_mm":6,"er":1.2},
+    {"name":"Back coating","sheet_ohm":150}
+  ]
+}

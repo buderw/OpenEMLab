@@ -1,0 +1,28 @@
+{
+  "ambient_C": 32,
+  "dt_s": 0.25,
+  "nodes": {
+    "Die": {
+      "capacity_J_K": 1.5, "switched_F": 2.5e-8, "limit_C": 85,
+      "throttle": {"sensor": "Die", "setpoint_C": 74, "gain_per_K": 0.065, "minimum_fraction": 0.35}
+    },
+    "Lid": {"capacity_J_K": 6},
+    "Board": {
+      "capacity_J_K": 15, "area_m2": 0.02, "h_W_m2K": 9, "emissivity": 0.8,
+      "solar_area_m2": 0.006, "absorptance": 0.75, "limit_C": 70
+    }
+  },
+  "links": [
+    {"a": "Die", "b": "Lid", "resistance_K_W": 0.6},
+    {"a": "Die", "b": "Board", "resistance_K_W": 4}
+  ],
+  "cold_plates": [
+    {"node": "Lid", "ua_W_K": 4, "flow_kg_s": 0.002, "cp_J_kgK": 4180, "inlet_C": 29}
+  ],
+  "modes": [
+    {"name": "Idle", "duration_s": 10, "power_W": {"Die": 3, "Board": 2}, "voltage_V": 0.75, "frequency_Hz": 400000000},
+    {"name": "Turbo", "duration_s": 60, "power_W": {"Die": 6, "Board": 4}, "voltage_V": 1.1, "frequency_Hz": 2500000000, "irradiance_W_m2": 800},
+    {"name": "Low flow", "duration_s": 40, "power_W": {"Die": 6, "Board": 4}, "voltage_V": 1.1, "frequency_Hz": 2500000000, "flow_scale": 0.2, "inlet_C": 36, "irradiance_W_m2": 800},
+    {"name": "Recovery", "duration_s": 40, "power_W": {"Die": 3, "Board": 2}, "voltage_V": 0.75, "frequency_Hz": 400000000}
+  ]
+}

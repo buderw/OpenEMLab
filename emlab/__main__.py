@@ -41,7 +41,7 @@ def run(args):
     if getattr(args,"mask",None):
         inputs.add(Path(args.mask))
     names=("model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
-           "tdr.json","manifest.json","report.html","channel.s4p","channel.ts","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv","comparison.csv","populations.csv")
+           "tdr.json","manifest.json","report.html","channel.s4p","channel.ts","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv","comparison.csv","populations.csv","cases.csv","violations.csv","rails.cir","tree.svg","stackup.csv","plane.vtu","findings.csv","transient.csv","circuit.cir","fields.csv","variants.csv","imported.kicad_pcb","memory.csv","paths.csv","model.cir","state.json")
     targets={(out/name).resolve() for name in names}
     if any(p.resolve() in targets for p in inputs):
         raise ValueError("Choose a separate output folder to preserve inputs.")
@@ -67,7 +67,7 @@ def run(args):
             raise ValueError("Heat transfer requires an electrical solve.")
         result=solid.solve(spec,out)
         solid_view.render(result,out)
-    elif kind in ("wave","pdn","audit","compare"):
+    elif kind in ("wave","pdn","audit","compare","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver"):
         result = import_module("emlab."+kind).solve(spec,out)
     else:
         from . import network
@@ -100,7 +100,12 @@ def run(args):
             spec.pop("synthesize",None)
         baseline=None
         if "materials" in details:
+            from .materials import export_stack
             result["materials"]=details["materials"]
+            findings=export_stack(out/"stackup.csv",details["materials"],spec)
+            if "fabrication_limits" in spec:
+                result["fabrication_violations"]=findings
+                result["warnings"].extend(findings)
             if "modes" in details:
                 result["participation"]={k:v["layer_participation"] for k,v in details["modes"].items()}
             if "conductor_model" in details:
@@ -131,6 +136,15 @@ def run(args):
             from . import tdr
             result["tdr"],extra = tdr.solve(f,mixed,z0,args.tdr_ps)
             save(out/"tdr.json",extra)
+        if "conditioning" in details:
+            params=dict(details["conditioning"])
+            if "impulse_check" in params:
+                check=dict(params["impulse_check"])
+                extra.append(dict(name="Windowed impulse at worst negative-energy port pair",
+                                  x=check.pop("time_ps"),xunit="ps",yunit="wave",
+                                  lines={"impulse":check.pop("impulse")}))
+                params["impulse_check"]=check
+            result["conditioning"]=params
         if kind=="route":
             result["route"]=details["route_metadata"]
         if kind=="cutout":
@@ -163,13 +177,13 @@ def run(args):
 def arguments(argv=None):
     parser=argparse.ArgumentParser(description="OpenEMLab · headless engineering preview")
     sub=parser.add_subparsers(dest="study",required=True)
-    for kind in ("dc","board","solid","pair","route","network","cascade","timing","wave","pdn","audit","pair3d","cutout","compare","deembed"):
+    for kind in ("dc","board","solid","pair","route","network","cascade","timing","wave","pdn","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","condition"):
         p=sub.add_parser(kind)
         p.add_argument("input",help="JSON study or single-ended Touchstone for network")
         p.add_argument("-o","--out",default="runs/"+kind)
         if kind in ("dc","board"):
             p.add_argument("--fields",action="store_true")
-        if kind in ("network","route","pair","cascade","pair3d","cutout","deembed"):
+        if kind in ("network","route","pair","cascade","pair3d","cutout","deembed","condition"):
             p.add_argument("--mask",help="JSON with piecewise insertion and return loss limits")
             p.add_argument("--tdr-ps",type=float,help="TDR rise time in ps")
             p.add_argument("--rate",type=float,help="MT/s for Nyquist marker")

@@ -78,27 +78,29 @@ function materialControls(obj){
    const regions=side==='gap_material'?[obj[side]]:obj[side];
    regions.forEach((p,i)=>{
      const details=document.createElement('details'),title=document.createElement('summary');
-     title.textContent=(side==='gap_material'?'Gap':side.split('_')[0]+' '+(i+1))+' · '+(p.name||'dielectric');
+     title.textContent=(side==='gap_material'?'Gap':side.split('_')[0]+' '+(i+1))+' · '+(p.name||p.material||'dielectric');
      details.append(title);parent.append(details);
      for(let [key,label] of [['thickness_mm','Thickness · mm'],['er','Dk'],['tan_delta','Df']]){
        if(key==='thickness_mm'&&side==='gap_material')continue;
+       if(key!=='thickness_mm'&&(p.material||['debye','tabulated'].includes(p.dielectric_model)))continue;
        number(details,label,side==='gap_material'?[side,key]:[side,i,key],p[key]??obj[key]??0);
      }
    });
  }
 }
 function configure(){
- const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['board','audit','route','solid','cutout'].includes(kind);
- el('desc').textContent=p.description;el('ports').hidden=!net;el('uploadBox').hidden=!net&&!board;
- el('filelabel').textContent=net?'Single-ended Touchstone file':'KiCad board · optional override';
- el('upload').accept=net?'':'.kicad_pcb';el('upload').value='';
+ const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['board','audit','route','solid','cutout','rules','planes'].includes(kind);
+ const files={ipc:'.xml',ibis:'.ibs',circuit:'.cir',macromodel:'',condition:''};
+ el('desc').textContent=p.description;el('ports').hidden=!net;el('uploadBox').hidden=!net&&!board&&!(kind in files);
+ el('filelabel').textContent=net?'Single-ended Touchstone file':board?'KiCad board · optional override':(files[kind]||'Touchstone')+' · optional override';
+ el('upload').accept=net?'':board?'.kicad_pcb':files[kind]||'';el('upload').value='';
  el('rf').hidden=!['pair','route','pair3d','cascade','network','cutout','deembed'].includes(kind);
  el('rise').value=['pair3d','cutout','network'].includes(kind)?'':80;
- el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing','cutout','deembed','compare'].includes(kind);
+ el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing','cutout','deembed','compare','rules','heatnet','rails','experiment','schematic','planes','condition','circuit','campaign','fdtd','reliability','ipc','memory','macromodel','cooling','ibis','receiver'].includes(kind);
  raw.value=JSON.stringify(p.spec,null,2);el('params').replaceChildren();
  el('materials').hidden=(!['pair','route','pair3d'].includes(kind)&&p.spec.conductor!=='perturbation')||(kind==='pair3d'&&!p.spec.thickness_mm);
  el('materials').open=Boolean(p.spec.trace_roughness);
- if(p.spec.synthesize)el('raw').open=true;
+ if(p.spec.synthesize||p.spec.fabrication_limits)el('raw').open=true;
  if(!el('materials').hidden)materialControls(p.spec);
  for(let [key,v] of Object.entries(p.spec)){
   if(typeof v!=='number'||!['width_mm','gap_mm','height_mm','length_mm','er','tan_delta','thickness_mm',

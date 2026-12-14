@@ -1,0 +1,48 @@
+{
+  "study": "pair",
+  "base": {
+    "kind": "microstrip",
+    "width_mm": 0.16,
+    "gap_mm": 0.18,
+    "height_mm": 0.1,
+    "thickness_mm": 0.018,
+    "length_mm": 100,
+    "er": 4.1,
+    "tan_delta": 0.015,
+    "dielectric_model": "wideband",
+    "reference_hz": 1000000000,
+    "relaxation_low_hz": 1000,
+    "relaxation_high_hz": 1000000000000,
+    "rho_ohm_m": 1.724e-08,
+    "z0_ohm": 50,
+    "start_hz": 0,
+    "stop_hz": 8000000000.0,
+    "points": 41,
+    "cells_per_height": 8
+  },
+  "grid": {
+    "width_mm": [
+      "140 um",
+      "160 um",
+      "180 um"
+    ],
+    "gap_mm": [
+      0.14,
+      0.18,
+      0.22
+    ]
+  },
+  "metrics": {
+    "impedance_diff_ohm": {
+      "min": 95,
+      "max": 105
+    },
+    "nyquist.insertion_loss_dB": {
+      "max": 2
+    },
+    "nyquist.return_loss_near_dB": {
+      "min": 10
+    }
+  },
+  "minimize": "nyquist.insertion_loss_dB"
+}

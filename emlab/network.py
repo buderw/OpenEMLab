@@ -66,6 +66,13 @@ def analyze(f, s, z0, rate=None, max_il=None, min_rl=None, mask=None):
             traces[f"S{a[0]}{b[0]}{a[1]}{b[1]}_dB"] = db(m[:,i,j])
     il, rl1, rl2 = -traces["Sdd21_dB"], -traces["Sdd11_dB"], -traces["Sdd22_dB"]
     traces.update(insertion_loss_dB=il, return_loss_near_dB=rl1, return_loss_far_dB=rl2)
+    port_losses={}
+    for i in range(4):
+        for j in range(4):
+            traces[f"S{i+1}{j+1}_dB"]=db(s[:,i,j])
+        rl=-traces[f"S{i+1}{i+1}_dB"]
+        traces[f"port_{i+1}_return_loss_dB"]=rl
+        port_losses[str(i+1)]=dict(min_dB=float(rl.min()),frequency_Hz=float(f[rl.argmin()]))
     sigma = float(np.linalg.svd(s, compute_uv=False).max())
     reciprocal = float(np.abs(s-s.transpose(0,2,1)).max())
     warnings = []
@@ -75,7 +82,7 @@ def analyze(f, s, z0, rate=None, max_il=None, min_rl=None, mask=None):
         warnings.append("Nonreciprocal data or measurement asymmetry.")
     if np.max(np.abs(np.diff(phase))) > 0.8*np.pi or il.max()>60:
         warnings.append("Delay may be unreliable near a null or with coarse frequency steps.")
-    result = dict(samples=len(f), single_ended_ohm=z0, differential_ohm=2*z0,
+    result = dict(samples=len(f),port_return_loss=port_losses, single_ended_ohm=z0, differential_ohm=2*z0,
                   common_ohm=z0/2, max_singular_value=sigma, reciprocity_error=reciprocal,
                   worst_insertion_loss_dB=float(il.max()), min_return_loss_dB=float(min(rl1.min(),rl2.min())),
                   peak_Scd21_dB=float(traces["Scd21_dB"].max()), warnings=warnings)

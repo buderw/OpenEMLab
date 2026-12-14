@@ -1,0 +1,13 @@
+{
+  "file":"examples/buffer.ibs",
+  "board":"examples/io.kicad_pcb",
+  "reference":"U1",
+  "pin":"1",
+  "load_pF":2.5,
+  "load_ohm":50,
+  "bias_fraction":0.5,
+  "rise_ps":55,
+  "fall_ps":70,
+  "duration_ps":650,
+  "steps":500
+}

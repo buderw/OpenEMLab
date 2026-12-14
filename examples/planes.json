@@ -1,0 +1,46 @@
+{
+  "board": "examples/planes.kicad_pcb",
+  "power": {
+    "net": "VDD",
+    "layer": "F.Cu"
+  },
+  "return": {
+    "net": "GND",
+    "layer": "B.Cu"
+  },
+  "mesh_mm": 3,
+  "ports": [
+    {
+      "name": "Supply",
+      "xy_mm": [
+        10,
+        25
+      ],
+      "radius_mm": 4
+    },
+    {
+      "name": "Receiver",
+      "xy_mm": [
+        70,
+        25
+      ],
+      "radius_mm": 4
+    }
+  ],
+  "shunts": [
+    {
+      "name": "C1",
+      "xy_mm": [
+        60,
+        25
+      ],
+      "radius_mm": 4,
+      "r_ohm": 0.02,
+      "l_h": 5e-10,
+      "c_f": 1e-07
+    }
+  ],
+  "start_hz": 1000000.0,
+  "stop_hz": 2000000000.0,
+  "points": 161
+}

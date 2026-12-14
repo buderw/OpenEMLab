@@ -1,0 +1,222 @@
+{
+  "rate_mtps": 6400,
+  "command_cycles": 1,
+  "prbs_order": 7,
+  "samples_per_ui": 128,
+  "command": {
+    "rise_ps": 42,
+    "clock_rise_ps": 30,
+    "setup_ps": 35,
+    "hold_ps": 30,
+    "uncertainty_ps": 8,
+    "min_abs_level": 0.2
+  },
+  "write": {
+    "rise_ps": 35,
+    "setup_ps": 18,
+    "hold_ps": 14,
+    "uncertainty_ps": 6,
+    "min_abs_level": 0.2,
+    "level": {
+      "tolerance_ps": 5,
+      "axis": {
+        "min_tap": 0,
+        "max_tap": 24,
+        "tap_ps": 2.5
+      }
+    }
+  },
+  "read": {
+    "rise_ps": 40,
+    "setup_ps": 14,
+    "hold_ps": 12,
+    "uncertainty_ps": 7,
+    "min_abs_level": 0.2,
+    "auto_train": {
+      "strobe": {
+        "min_tap": -6,
+        "max_tap": 6,
+        "tap_ps": 3
+      },
+      "data": {
+        "min_tap": -8,
+        "max_tap": 8,
+        "tap_ps": 2.5
+      }
+    }
+  },
+  "terminations": {
+    "command": {
+      "clock": {
+        "source_ohm": 70,
+        "load_ohm": 100
+      },
+      "ca": {
+        "source_ohm": 40,
+        "load_ohm": 60
+      }
+    },
+    "read": {
+      "dq": {
+        "source_ohm": 34,
+        "load_ohm": 48
+      },
+      "dqs": {
+        "source_ohm": 68,
+        "load_ohm": 96
+      }
+    },
+    "write": {
+      "dq": {
+        "source_ohm": 40,
+        "load_ohm": 60
+      },
+      "dqs": {
+        "source_ohm": 80,
+        "load_ohm": 120
+      }
+    }
+  },
+  "ranks": {
+    "R0": {
+      "clock": {
+        "file": "runs/strobe/channel.s4p",
+        "mode": "differential",
+        "delay_ps": 32
+      },
+      "ca": {
+        "CA0": {
+          "file": "runs/strobe/channel.s4p",
+          "mode": "positive",
+          "delay_ps": 35
+        },
+        "CA1": {
+          "file": "runs/strobe/channel.s4p",
+          "mode": "negative",
+          "delay_ps": 29
+        }
+      },
+      "lanes": {
+        "Byte0": {
+          "strobe": {
+            "file": "runs/strobe/channel.s4p",
+            "mode": "differential",
+            "delay_ps": 4
+          },
+          "data": {
+            "DQ0": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "positive",
+              "delay_ps": -5
+            },
+            "DQ1": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "negative",
+              "delay_ps": 5
+            },
+            "DQ2": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "positive",
+              "delay_ps": -8
+            },
+            "DQ3": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "negative",
+              "delay_ps": 9
+            },
+            "DQ4": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "positive",
+              "delay_ps": 13
+            },
+            "DQ5": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "negative",
+              "delay_ps": 6
+            },
+            "DQ6": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "positive",
+              "delay_ps": 18
+            },
+            "DQ7": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "negative",
+              "delay_ps": -3
+            }
+          }
+        }
+      }
+    },
+    "R1": {
+      "clock": {
+        "file": "runs/strobe/channel.s4p",
+        "mode": "differential",
+        "delay_ps": 130
+      },
+      "ca": {
+        "CA0": {
+          "file": "runs/strobe/channel.s4p",
+          "mode": "positive",
+          "delay_ps": 133
+        },
+        "CA1": {
+          "file": "runs/strobe/channel.s4p",
+          "mode": "negative",
+          "delay_ps": 127
+        }
+      },
+      "lanes": {
+        "Byte0": {
+          "strobe": {
+            "file": "runs/strobe/channel.s4p",
+            "mode": "differential",
+            "delay_ps": 50
+          },
+          "data": {
+            "DQ0": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "positive",
+              "delay_ps": 41
+            },
+            "DQ1": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "negative",
+              "delay_ps": 51
+            },
+            "DQ2": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "positive",
+              "delay_ps": 38
+            },
+            "DQ3": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "negative",
+              "delay_ps": 55
+            },
+            "DQ4": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "positive",
+              "delay_ps": 59
+            },
+            "DQ5": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "negative",
+              "delay_ps": 52
+            },
+            "DQ6": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "positive",
+              "delay_ps": 64
+            },
+            "DQ7": {
+              "file": "runs/strobe/channel.s4p",
+              "mode": "negative",
+              "delay_ps": 43
+            }
+          }
+        }
+      }
+    }
+  }
+}
