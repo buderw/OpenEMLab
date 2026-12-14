@@ -9,7 +9,7 @@ from skfem import MeshTet, Basis, FacetBasis, ElementTetN1, LinearForm, asm
 from .board import Board, _positive
 from .solid import _planar
 from .routes import _dielectric
-from .materials import _relative_eps
+from .materials import _relative_eps, surface_impedance
 from .wave import stiffness, mass
 from .pair import _frequencies
 
@@ -69,6 +69,17 @@ def _geometry(spec):
             if drill.intersects(box) and not any(drill.equals(v.bore) and layer in v.layers for v,_ in holes):
                 raise ValueError("Unplated drill inside full-wave window is unsupported.")
     pieces=[(None,p) for p in [box,*metal.values(),*(b for _,b in holes)]]
+    # Grid tiles add constraints only. The window already selects every face.
+    for region in spec.get("refine",[]):
+        a,b,c,d=map(float,region["bounds_mm"])
+        step=_positive(region["pitch_mm"],"pitch_mm")
+        if not (x0<=a<c<=x1 and y0<=b<d<=y1 and step<pitch):
+            raise ValueError("Refinement must be inside the window with finer pitch.")
+        nx,ny=int(np.ceil((c-a)/step)),int(np.ceil((d-b)/step))
+        if nx*ny+len(pieces)>1200:
+            raise ValueError("Too many refinement tiles for a local solve.")
+        xs,ys=np.linspace(a,c,nx+1),np.linspace(b,d,ny+1)
+        pieces.extend((None,sh.box(u,v,w,h)) for u,w in zip(xs,xs[1:]) for v,h in zip(ys,ys[1:]))
     xy,tri,_=_planar(pieces,{},pitch)
     if not np.allclose([*xy.min(axis=0),*xy.max(axis=0)],box.bounds,atol=2e-6,rtol=0):
         raise ValueError("Window coordinates failed mesh checks.")
@@ -107,12 +118,13 @@ def _volume(board,spec,xy,tri):
     return mesh,xyz,cells,depths,media,np.repeat(tags,3*len(tri))
 
 
-def _boundaries(mesh,xyz,cells,depths,tags,metal,holes):
+def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes):
     faces=xyz[mesh.facets.T]
     center=faces.mean(axis=1)
     planar=np.ptp(faces[:,:,2],axis=1)<1e-10
     pec=np.zeros(len(center),bool)
     coverage={}
+    groups={'trace':[], 'plane':[], 'barrel':[]}
     for (net,layer),p in metal.items():
         ix=np.flatnonzero(planar & np.isclose(center[:,2],depths[layer],atol=1e-9,rtol=0))
         hit=ix[sh.contains_xy(p,*center[ix,:2].T)]
@@ -120,6 +132,7 @@ def _boundaries(mesh,xyz,cells,depths,tags,metal,holes):
         area=np.linalg.norm(np.cross(b-a,c-a),axis=1).sum()/2
         if not len(hit) or abs(area/p.area-1)>1e-3:
             raise ValueError(f"Failed copper area check for {net} on {layer}. Refine polygon tolerance.")
+        groups['plane' if net==reference else 'trace'].extend(hit)
         pec[hit]=True
         coverage[f"{layer} {net}"]=int(len(hit))
     centers=xyz[cells].mean(axis=1)
@@ -134,9 +147,10 @@ def _boundaries(mesh,xyz,cells,depths,tags,metal,holes):
         wall=(right>=0)&(~planar)&(inside[left]!=inside[right])
         if not wall.any():
             raise ValueError("Missing barrel wall")
+        groups['barrel'].extend(np.flatnonzero(wall))
         pec|=wall
         barrels[via.name]=int(wall.sum())
-    return pec,coverage,barrels,center,faces
+    return pec,coverage,barrels,center,faces,groups
 
 
 def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free):
@@ -193,16 +207,71 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free):
     return np.column_stack(columns),info
 
 
+def _surfaces(spec,board,metal,groups,mesh,f):
+    """Quadrature for each side of a zero-thickness sheet, including bore walls."""
+    rho=_positive(spec.get("rho_ohm_m",1.724e-8),"rho_ohm_m")
+    depth=np.sqrt(rho/(np.pi*f[0]*4e-7*np.pi))
+    thickness=[_positive(board.thickness.get(layer),layer+" thickness") for _,layer in metal]
+    if groups["barrel"]:
+        thickness.append(_positive(spec.get("plating_mm"),"plating_mm"))
+    if min(thickness)*1e-3 < 3*depth:
+        raise ValueError("Foil and plating must be at least three skin depths at the lowest frequency.")
+    surfaces={}
+    for label,ids in groups.items():
+        if not ids:
+            continue
+        adjacent=mesh.f2t[:,ids].reshape(-1)
+        if (adjacent<0).any():
+            raise ValueError("Copper faces require dielectric or air on both sides.")
+        a,b,c=mesh.p.T[mesh.facets[:,ids]]
+        normals=np.cross(b-a,c-a)
+        lengths=np.linalg.norm(normals,axis=1)
+        normal=np.tile(normals/lengths[:,None],(2,1))
+        area=np.tile(lengths/2,2)
+        zs=surface_impedance(spec.get(label+"_roughness",{"model":"smooth"}),f,rho)
+        surfaces[label]=(adjacent,normal,area,zs)
+    return surfaces,surface_impedance({"model":"smooth"},f,rho)
+
+
+def _perturb(basis,free,fields,surfaces,smooth,index,freq,z0):
+    # Unit incident voltage at each port. Use the reciprocal bilinear form for
+    # scattering and a Hermitian norm only for dissipated power.
+    curl=[]
+    vector=np.zeros(basis.N,complex)
+    for column in fields.T:
+        vector[free]=column
+        curl.append(basis.interpolate(vector).curl[:,:,0].T)
+    magnetic=np.stack(curl,axis=1)/(-2j*np.pi*freq*4e-7*np.pi)
+    correction=np.zeros((4,4),complex)
+    control=np.zeros_like(correction)
+    fractions={}
+    for label,(adjacent,normal,area,zs) in surfaces.items():
+        current=np.cross(normal[:,None,:],magnetic[adjacent])
+        weighted=current*np.sqrt(area)[:,None,None]
+        gram=np.einsum("ijk,ilk->jl",weighted,weighted)
+        correction+=z0/2*zs[index]*gram
+        control+=z0/2*smooth[index]*gram
+        differential=(weighted[:,0,:]-weighted[:,1,:])/np.sqrt(2)
+        fractions[label]=float(z0*zs[index].real*np.sum(abs(differential)**2))
+    if np.linalg.norm(correction,ord=2)>.05:
+        raise ValueError("Conductor correction exceeds the small-perturbation limit.")
+    return correction,control,fractions
+
+
 def solve(spec,out=None):
-    if any(k in spec for k in ("trace_roughness","plane_roughness","rho_ohm_m","include_mask")):
-        raise ValueError("The routed worker currently supports PEC without mask only.")
+    lossy=spec.get("conductor","pec")=="perturbation"
+    if not lossy and (spec.get("conductor","pec")!="pec" or any(k in spec for k in
+            ("trace_roughness","plane_roughness","barrel_roughness","rho_ohm_m","plating_mm"))):
+        raise ValueError("Default PEC omits metal loss. Choose conductor = perturbation to specify copper.")
+    if "include_mask" in spec:
+        raise ValueError("Routed solder mask is unsupported.")
     f=_frequencies(spec)
     if not 2<=len(f)<=101 or f[0]<=0:
         raise ValueError("Use 2..101 positive frequencies.")
     z0=_positive(spec.get("z0_ohm",50),"z0_ohm")
     board,metal,holes,xy,tri=_geometry(spec)
     mesh,xyz,cells,depths,media,tags=_volume(board,spec,xy,tri)
-    pec,coverage,barrels,center,faces=_boundaries(mesh,xyz,cells,depths,tags,metal,holes)
+    pec,coverage,barrels,center,faces,groups=_boundaries(spec['reference_net'],mesh,xyz,cells,depths,tags,metal,holes)
     basis=Basis(mesh,ElementTetN1())
     free=basis.complement_dofs(basis.get_dofs(facets=np.flatnonzero(pec)))
     if len(free)>17000:
@@ -215,6 +284,11 @@ def solve(spec,out=None):
         eps=mat["er"]*_relative_eps(mat,mat["er"],mat["tan_delta"],f)
         terms.append((asm(mass,basis.with_elements(ids))[free][:,free],eps))
     load=csc_matrix(G)@csc_matrix(G.T)
+    controls=[]
+    losses=[]
+    if lossy:
+        surfaces,smooth=_surfaces(spec,board,metal,groups,mesh,f)
+    peak_nnz=0
     residual=[]
     samples=[]
     for i,freq in enumerate(f):
@@ -222,8 +296,17 @@ def solve(spec,out=None):
         drive=2j*np.pi*freq*4e-7*np.pi/z0
         A=(K-k*k*sum(m*eps[i] for m,eps in terms)+drive*load).tocsc()
         rhs=2*drive*G
-        fields=splu(A,permc_spec="MMD_AT_PLUS_A").solve(rhs)
-        samples.append(G.T@fields-np.eye(4))
+        factor=splu(A,permc_spec="MMD_AT_PLUS_A")
+        peak_nnz=max(peak_nnz,factor.nnz)
+        fields=factor.solve(rhs)
+        del factor
+        sample=G.T@fields-np.eye(4)
+        if lossy:
+            change,baseline,fraction=_perturb(basis,free,fields,surfaces,smooth,i,freq,z0)
+            controls.append(sample+baseline)
+            losses.append(fraction)
+            sample+=change
+        samples.append(sample)
         residual.append(float(np.linalg.norm(A@fields-rhs)/np.linalg.norm(rhs)))
         if i==0 and out is not None:
             import meshio
@@ -234,11 +317,20 @@ def solve(spec,out=None):
                 cell_data={"material_id":[tags],"E_real_V_m":[electric.real],"E_imag_V_m":[electric.imag]})
     delays=spec.get("remove_delay_ps",[0,0,0,0])
     s=shift_reference(np.array(samples),f,delays)
-    return dict(frequency_hz=f.tolist(),s_real=s.real.tolist(),s_imag=s.imag.tolist(),z0_ohm=z0,
+    result=dict(frequency_hz=f.tolist(),s_real=s.real.tolist(),s_imag=s.imag.tolist(),z0_ohm=z0,
                 field_frequency_hz=float(f[0]),window_mm=spec["bounds_mm"],dielectrics=media,
-                mesh=dict(tetrahedra=len(cells),free_edges=len(free),copper_facets=coverage,barrel_facets=barrels,
+                mesh=dict(peak_factor_nnz=peak_nnz,tetrahedra=len(cells),free_edges=len(free),copper_facets=coverage,barrel_facets=barrels,
                           material_ids={i:m["name"] for i,m in enumerate(media)}),
                 ports=ports,removed_delay_ps=delays,max_relative_residual=max(residual),
                 warnings=["Experimental cutout with PEC sheets and drill-wall barrels. Foil thickness, plating loss, mask and roughness are omitted.",
                           "Magnetic outer walls and local lumped feeds affect reflection. Sweep window and mesh before relying on results.",
                           "Matched delay removal shifts phase only. It does not correct port mismatch."])
+
+    if lossy:
+        control=shift_reference(np.asarray(controls),f,delays)
+        result.update(conductor_model="First-order surface impedance",loss_fractions=losses,
+                      smooth_real=control.real.tolist(),smooth_imag=control.imag.tolist(),
+                      rho_ohm_m=spec.get("rho_ohm_m",1.724e-8),
+                      roughness={k:spec.get(k+"_roughness",{"model":"smooth"}) for k in surfaces})
+        result["warnings"][0]="First-order metal loss from PEC fields on both sheet faces. No foil volume, edge walls, field redistribution or mask. Check mesh sensitivity."
+    return result

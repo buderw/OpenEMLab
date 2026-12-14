@@ -41,7 +41,7 @@ def run(args):
     if getattr(args,"mask",None):
         inputs.add(Path(args.mask))
     names=("model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
-           "tdr.json","manifest.json","report.html","channel.s4p","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv")
+           "tdr.json","manifest.json","report.html","channel.s4p","channel.ts","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv","comparison.csv","populations.csv")
     targets={(out/name).resolve() for name in names}
     if any(p.resolve() in targets for p in inputs):
         raise ValueError("Choose a separate output folder to preserve inputs.")
@@ -66,17 +66,14 @@ def run(args):
         if "thermal" in spec and spec.get("mesh_only"):
             raise ValueError("Heat transfer requires an electrical solve.")
         result=solid.solve(spec,out)
-        if "thermal" in spec:
-            from .thermal import attach
-            attach(spec,out,result)
         solid_view.render(result,out)
-    elif kind in ("wave","pdn","audit"):
+    elif kind in ("wave","pdn","audit","compare"):
         result = import_module("emlab."+kind).solve(spec,out)
     else:
         from . import network
         if kind=="network":
-            f,s,z0 = network.read(source,args.order,args.z0)
-            details = {"input_order":args.order}
+            f,s,z0,info = network.read_info(source,args.order,args.z0)
+            details = {"input_order":info["order"], "touchstone":info}
         else:
             if kind=="route":
                 from .routes import extract
@@ -101,6 +98,7 @@ def run(args):
             result["synthesized_width_mm"]=details["synthesis"]["width_mm"]
             spec=dict(spec,width_mm=result["synthesized_width_mm"])
             spec.pop("synthesize",None)
+        baseline=None
         if "materials" in details:
             result["materials"]=details["materials"]
             if "modes" in details:
@@ -112,13 +110,20 @@ def run(args):
                 ref=model.solve(dict(spec,trace_roughness={"model":"smooth"},
                                      plane_roughness={"model":"smooth"},include_fields=False))
                 baseline=np.asarray(ref["s_real"])+1j*np.asarray(ref["s_imag"])
-                control,curves,_=network.analyze(f,baseline,z0,args.rate)
-                for key in ("insertion_loss_dB","return_loss_near_dB","return_loss_far_dB","group_delay_ps"):
-                    traces["smooth_"+key]=curves[key]
-                    traces["delta_"+key]=traces[key]-curves[key]
-                if "nyquist" in result:
-                    result["smooth_nyquist"]=control["nyquist"]
-                    result["extra_il_at_nyquist_dB"]=result["nyquist"]["insertion_loss_dB"]-control["nyquist"]["insertion_loss_dB"]
+        if "smooth_real" in details:
+            baseline=np.asarray(details["smooth_real"])+1j*np.asarray(details["smooth_imag"])
+            for key in ("loss_fractions","conductor_model","rho_ohm_m","roughness"):
+                result[key]=details[key]
+            for group in details["loss_fractions"][0]:
+                traces[group+"_loss_fraction"]=np.array([row[group] for row in details["loss_fractions"]])
+        if baseline is not None:
+            control,curves,_=network.analyze(f,baseline,z0,args.rate)
+            for key in ("insertion_loss_dB","return_loss_near_dB","return_loss_far_dB","group_delay_ps"):
+                traces["smooth_"+key]=curves[key]
+                traces["delta_"+key]=traces[key]-curves[key]
+            if "nyquist" in result:
+                result["smooth_nyquist"]=control["nyquist"]
+                result["extra_il_at_nyquist_dB"]=result["nyquist"]["insertion_loss_dB"]-control["nyquist"]["insertion_loss_dB"]
         if mask is not None:
             result["loss_mask"]=mask
         extra=[]
@@ -132,11 +137,13 @@ def run(args):
             for key in ("window_mm","ports","mesh","removed_delay_ps","max_relative_residual","field_frequency_hz","dielectrics"):
                 result[key]=details[key]
         result["warnings"].extend(details.get("warnings",[]))
-        for name in ("impedance_diff_ohm","impedance_common_ohm","input_order"):
+        for name in ("impedance_diff_ohm","impedance_common_ohm","input_order","touchstone","fixtures","inverse_gain_product"):
             if name in details:
                 result[name]=details[name]
         result["output_order"] = ["near+","near-","far+","far-"]
+        from .touchstone import write_v2
         network.write(out/"channel.s4p",f,s,z0)
+        write_v2(out/"channel.ts",f,s,z0)
         result["undefined_matrix_samples"]=network.matrices(out/"matrices.csv",f,s,z0)
         with (out/"sweep.csv").open("w",newline="") as fh:
             writer=csv.writer(fh)
@@ -156,20 +163,20 @@ def run(args):
 def arguments(argv=None):
     parser=argparse.ArgumentParser(description="OpenEMLab · headless engineering preview")
     sub=parser.add_subparsers(dest="study",required=True)
-    for kind in ("dc","board","solid","pair","route","network","cascade","timing","wave","pdn","audit","pair3d","cutout"):
+    for kind in ("dc","board","solid","pair","route","network","cascade","timing","wave","pdn","audit","pair3d","cutout","compare","deembed"):
         p=sub.add_parser(kind)
-        p.add_argument("input",help="JSON study or single-ended S4P for network")
+        p.add_argument("input",help="JSON study or single-ended Touchstone for network")
         p.add_argument("-o","--out",default="runs/"+kind)
         if kind in ("dc","board"):
             p.add_argument("--fields",action="store_true")
-        if kind in ("network","route","pair","cascade","pair3d","cutout"):
+        if kind in ("network","route","pair","cascade","pair3d","cutout","deembed"):
             p.add_argument("--mask",help="JSON with piecewise insertion and return loss limits")
             p.add_argument("--tdr-ps",type=float,help="TDR rise time in ps")
             p.add_argument("--rate",type=float,help="MT/s for Nyquist marker")
             p.add_argument("--max-il",type=float,help="maximum positive insertion loss, dB")
             p.add_argument("--min-rl",type=float,help="minimum positive return loss, dB")
         if kind=="network":
-            p.add_argument("--order",type=int,nargs=4,default=[1,2,3,4],
+            p.add_argument("--order",type=int,nargs=4,
                            help="1-based near+, near-, far+, far-")
             p.add_argument("--z0",type=float,help="renormalize single-ended ports in ohms")
     return parser.parse_args(argv)

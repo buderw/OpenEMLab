@@ -23,15 +23,13 @@ def _path(spec, key):
 
 def _touchstone(segment, f, z0, detail, warnings):
     path = _path(segment, "file")
-    order = segment.get("order", [1,2,3,4])
-    if (not isinstance(order, list) or not all(type(x) is int for x in order)
-            or sorted(order) != [1,2,3,4]):
-        raise ValueError("order must be a permutation of 1,2,3,4")
-    source_f, s, _ = network.read(path, order=order, z0=z0)
+    source_f, s, _, info = network.read_info(path, order=segment.get("order"), z0=z0)
+    if info["matched_ports"]:
+        warnings.append(f"{path} unused ports matched at their original reference impedances.")
     source_f = pair._frequencies({"frequency_hz": source_f.tolist()})
     if not np.isfinite(s).all():
         raise ValueError("Nonfinite Touchstone scattering parameters")
-    detail.update(file=str(path), order=order, sha256=sha256(path.read_bytes()).hexdigest())
+    detail.update(file=str(path), order=info["order"], touchstone=info, sha256=sha256(path.read_bytes()).hexdigest())
     if f is None:
         f = source_f
     if f[0] < source_f[0] or f[-1] > source_f[-1]:

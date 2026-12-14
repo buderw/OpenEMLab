@@ -3,15 +3,15 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import max_len_seq
 import skrf as rf
-from .network import read, T
+from .network import read, T, is_multiport
 
 
 def transfer(path,cache=None):
     cache = {} if cache is None else cache
     if "file" in path:
         name = Path(path["file"])
-        if name.suffix.lower()==".s4p":
-            order = tuple(path.get("order",[1,2,3,4]))
+        if is_multiport(name):
+            order = tuple(path["order"]) if "order" in path else None
             key = (name,order,path.get("z0_ohm"))
             if key not in cache:
                 cache[key] = read(*key)
@@ -38,7 +38,7 @@ def transfer(path,cache=None):
                 raise ValueError("S2P needs equal real references.")
             i,j = (0,1) if path.get("reverse") else (1,0)
         else:
-            raise ValueError("Use an S2P or S4P channel.")
+            raise ValueError("Use an S2P or a four-port selection from a Touchstone channel.")
         # Voltage transfer normalized to the ideal zero-length resistive divider.
         rs,rl = float(path.get("source_ohm",ref)),float(path.get("load_ohm",ref))
         if min(rs,rl)<=0 or not np.isfinite([rs,rl]).all():
@@ -94,6 +94,85 @@ def crossing(wave, estimate, dt, spui):
     return float(t[np.argmin(abs(t-estimate))])
 
 
+def _taps(axis):
+    if not isinstance(axis,dict) or set(axis)!={"min_tap","max_tap","tap_ps"}:
+        raise ValueError("A tap axis needs min_tap, max_tap and tap_ps.")
+    lo,hi,pitch = axis["min_tap"],axis["max_tap"],axis["tap_ps"]
+    if (type(lo) is not int or type(hi) is not int or not -256<=lo<=0<=hi<=256
+            or hi-lo>256 or type(pitch) not in (int,float) or not 0<pitch<np.inf):
+        raise ValueError("Use up to 257 consecutive integer taps including zero and a positive finite tap_ps.")
+    taps = np.arange(lo,hi+1)
+    return taps,taps*float(pitch)
+
+
+def _tap_margins(w,bits,centers,spui,dt,threshold,setup,hold,jitter):
+    """Intersect the valid fractions of each linear interpolation cell over all bits."""
+    base = np.floor(centers/dt).astype(int)
+    start,end = base.min()-spui,base.max()+spui
+    grid = np.arange(start,end+1)
+    lower = np.full(len(grid),-np.inf)
+    upper = np.full(len(grid),np.inf)
+    # A high bit requires w > threshold. A low bit requires -w > threshold.
+    # The joint inequality on fractional sample x is lower < x < upper.
+    for first in range(0,len(bits),128):
+        idx = np.arange(first,min(first+128,len(bits)))
+        loc = idx[:,None]*spui+grid
+        sign = bits[idx,None]*2-1
+        y = sign*w[loc%len(w)]
+        slope = sign*w[(loc+1)%len(w)]-y
+        cross = np.zeros_like(y)
+        np.divide(threshold-y,slope,out=cross,where=slope!=0)
+        lower = np.maximum(lower,np.max(cross,axis=0,where=slope>0,initial=-np.inf))
+        upper = np.minimum(upper,np.min(cross,axis=0,where=slope<0,initial=np.inf))
+        upper[((slope==0)&(y<=threshold)).any(axis=0)] = -np.inf
+    # Retain exact hardware delays even when tap pitch isn't a multiple of dt.
+    # For a closed sample, charge one grid step as in the phase sweep.
+    result = np.empty(centers.size)
+    fraction = centers/dt-base
+    for first in range(0,centers.size,256):
+        group = slice(first,first+256)
+        cell = base.ravel()[group,None]-start+np.arange(-spui,spui+1)
+        x = fraction.ravel()[group,None]
+        valid = (lower[cell]<x)&(x<upper[cell])
+        left = np.logical_and.accumulate(valid[:,spui::-1],axis=1).sum(axis=1)-1
+        right = np.logical_and.accumulate(valid[:,spui:],axis=1).sum(axis=1)-1
+        result[group] = np.minimum(left*dt-setup,right*dt-hold)-jitter
+    return result.reshape(centers.shape)
+
+
+def _train(config,waves,bits,sample,training,spui,dt,threshold,setup,hold,jitter):
+    if not isinstance(config,dict) or set(config)!={"strobe","data"}:
+        raise ValueError("auto_train needs strobe and data tap axes.")
+    strobe,common = _taps(config["strobe"])
+    dq,shift = _taps(config["data"])
+    if max(abs(common[0]+shift[0]),abs(common[-1]+shift[-1]))>2*spui*dt:
+        raise ValueError("Keep combined training adjustments within two UI.")
+    # Each DQ tap affects only its own sampler. For each strobe setting,
+    # independently maximizing each DQ margin therefore maximizes the worst bit.
+    order = np.argsort(abs(dq),kind="stable")
+    dq,shift = dq[order],shift[order]
+    worst = np.full(len(strobe),np.inf)
+    initial = np.inf
+    selections = {}
+    for name,(wave,_,deskew) in waves.items():
+        centers = (sample+common[:,None])+(deskew+shift)
+        scores = _tap_margins(wave,bits,centers,spui,dt,threshold,setup,hold,jitter)
+        initial = min(initial,float(scores[-strobe[0],0]))
+        selections[name] = np.argmax(scores,axis=1)
+        worst = np.minimum(worst,scores.max(axis=1))
+    movement = sum(abs(dq[choice]) for choice in selections.values())
+    best = np.lexsort((abs(strobe),movement,-worst))[0]
+    data = {}
+    for name,choices in selections.items():
+        i = choices[best]
+        data[name] = dict(tap=int(dq[i]),adjust_ps=float(shift[i]),
+                          deskew_ps=float(waves[name][2]+shift[i]))
+    return dict(strobe_tap=int(strobe[best]),strobe_adjust_ps=float(common[best]),
+                training_ps=float(training+common[best]),data=data,
+                initial_margin_ps=initial,
+                sweep=dict(strobe_adjust_ps=common.tolist(),margin_ps=worst.tolist()))
+
+
 def evaluate(spec):
     rate = float(spec["rate_mtps"])
     spui = int(spec.get("samples_per_ui",128))
@@ -113,26 +192,40 @@ def evaluate(spec):
     strobe = spec["strobe"]
     wave,estimate = response(strobe,np.array([1,0]),ui,rise,spui,warnings,cache)
     edge = crossing(wave,estimate,dt,spui)
-    sample = edge+float(spec.get("sample_phase_ui",0.5))*ui+float(spec.get("training_ps",0))
+    training = float(spec.get("training_ps",0))
+    nominal = edge+float(spec.get("sample_phase_ui",0.5))*ui
+    sample = nominal+training
+    if not np.isfinite(sample):
+        raise ValueError("Sampling phase and training offset must be finite.")
     rows,eyes = {},{}
     step = np.arange(-spui,spui+1)
     phase_margin = np.full(len(step),np.inf)
     if not spec["data"]:
         raise ValueError("Need at least one data path.")
+    waves = {}
     for name,path in spec["data"].items():
         w,delay = response(path,bits,ui,rise,spui,warnings,cache)
         alternating,_ = response(path,np.array([1,0]),ui,rise,spui,warnings,cache)
         delay = crossing(alternating,delay,dt,spui)
         for aggressor in path.get("aggressors",[]):
             if (aggressor.get("mode") not in ("fext_to_positive","fext_to_negative","next_to_positive","next_to_negative")
-                    or not str(aggressor.get("file","")).lower().endswith(".s4p")
+                    or not is_multiport(aggressor.get("file",""))
                     or any(k in p for k in ("load_ohm","source_ohm") for p in (path,aggressor))):
-                raise ValueError("Use matched S4P NEXT/FEXT aggressors and matched victim terminations.")
+                raise ValueError("Use matched four-port NEXT/FEXT aggressors and matched victim terminations.")
             shifted = np.roll(bits,int(aggressor.get("shift_bits",1)))
             noise,_ = response(aggressor,shifted,ui,rise,spui,warnings,cache)
             w += float(aggressor.get("amplitude",1))*noise
             warnings.add("Crosstalk uses selected periodic aggressors. Delay/skew uses the quiet victim.")
-        center = sample+float(path.get("deskew_ps",0))
+        deskew = float(path.get("deskew_ps",0))
+        if not np.isfinite(deskew) or not np.isfinite(w).all():
+            raise ValueError("Data waveform and deskew must be finite.")
+        waves[name] = w,delay,deskew
+    trained = None
+    if "auto_train" in spec:
+        trained = _train(spec["auto_train"],waves,bits,sample,training,spui,dt,threshold,setup,hold,jitter)
+        sample = nominal+trained["training_ps"]
+    for name,(w,delay,deskew) in waves.items():
+        center = sample+(trained["data"][name]["deskew_ps"] if trained else deskew)
         # Keep the bit index, including whole-UI skew relative to the strobe.
         loc = (np.arange(len(bits))[:,None]*spui+center/dt+step)
         k = np.floor(loc).astype(int)
@@ -168,8 +261,12 @@ def evaluate(spec):
     best = int(np.argmax(phase_margin))
     sweep = dict(offset_ps=(step*dt).tolist(),margin_ps=phase_margin.tolist(),
                  best_adjust_ps=float(step[best]*dt),best_margin_ps=float(phase_margin[best]))
-    return dict(rate_mtps=rate, ui_ps=ui, resolution_ps=dt, strobe_delay_ps=edge,
+    result = dict(rate_mtps=rate, ui_ps=ui, resolution_ps=dt, strobe_delay_ps=edge,
                 phase_sweep=sweep,
                 shared_sample_adjustment=limits,
                 sample_ps=sample, data=rows, warnings=sorted(warnings),
-                within_budget=all(v["within_budget"] for v in rows.values())), eyes
+                within_budget=all(v["within_budget"] for v in rows.values()))
+    if trained:
+        trained.update(final_margin_ps=float(phase_margin[spui]),feasible=result["within_budget"])
+        result["training"] = trained
+    return result,eyes

@@ -1,0 +1,36 @@
+{
+  "cutout": {
+    "board": "examples/board_pair.kicad_pcb",
+    "nets": [
+      "DP+",
+      "DP-"
+    ],
+    "reference_net": "GND",
+    "bounds_mm": [
+      12,
+      9.11,
+      16,
+      11.31
+    ],
+    "near_layers": [
+      "F.Cu",
+      "B.Cu"
+    ],
+    "far_layers": [
+      "F.Cu",
+      "B.Cu"
+    ],
+    "air_mm": 0.6,
+    "mesh_mm": 0.4,
+    "cells_per_ply": 2,
+    "frequency_hz": [
+      3100000000.0,
+      3200000000.0,
+      3300000000.0
+    ]
+  },
+  "auto_refine": {
+    "steps": 3,
+    "factor": 0.82
+  }
+}

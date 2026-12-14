@@ -1,0 +1,8 @@
+{
+  "measured": {
+    "file": "runs/cascade/channel.s4p"
+  },
+  "left": {
+    "file": "runs/strobe/channel.s4p"
+  }
+}

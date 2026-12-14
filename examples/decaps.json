@@ -1,0 +1,151 @@
+{
+  "start_hz": 1000,
+  "stop_hz": 100000000.0,
+  "points": 401,
+  "ports": [
+    {
+      "name": "Board",
+      "positive": "board",
+      "negative": "ground",
+      "target_ohm": {
+        "frequency_hz": [
+          1000,
+          10000000.0,
+          100000000.0
+        ],
+        "ohm": [
+          0.025,
+          0.03,
+          0.1
+        ]
+      }
+    },
+    {
+      "name": "Die",
+      "positive": "die",
+      "negative": "vss",
+      "target_ohm": {
+        "frequency_hz": [
+          1000,
+          10000000.0,
+          100000000.0
+        ],
+        "ohm": [
+          0.025,
+          0.04,
+          0.3
+        ]
+      }
+    }
+  ],
+  "branches": [
+    {
+      "name": "VRM output",
+      "from": "vrm",
+      "to": "return",
+      "r_ohm": 0.0015,
+      "l_h": 2e-09
+    },
+    {
+      "name": "Power plane",
+      "from": "vrm",
+      "to": "board",
+      "r_ohm": 0.001,
+      "l_h": 3e-10
+    },
+    {
+      "name": "Return plane",
+      "from": "ground",
+      "to": "return",
+      "r_ohm": 0.001,
+      "l_h": 3e-10
+    },
+    {
+      "name": "Bulk capacitor",
+      "from": "board",
+      "to": "ground",
+      "c_f": 0.0001,
+      "r_ohm": 0.012,
+      "l_h": 1e-09
+    },
+    {
+      "name": "Package power",
+      "from": "board",
+      "to": "die",
+      "r_ohm": 0.0005,
+      "l_h": 8e-11
+    },
+    {
+      "name": "Package return",
+      "from": "ground",
+      "to": "vss",
+      "r_ohm": 0.0005,
+      "l_h": 8e-11
+    },
+    {
+      "name": "Die capacitance",
+      "from": "die",
+      "to": "vss",
+      "c_f": 2e-08,
+      "r_ohm": 0.018,
+      "l_h": 4e-11
+    }
+  ],
+  "decap_search": {
+    "max_count": 3,
+    "budget_cents": 16,
+    "parts": [
+      {
+        "name": "4u7",
+        "cost_cents": 5,
+        "c_f": 4.7e-06,
+        "r_ohm": 0.009,
+        "l_h": 2e-10
+      },
+      {
+        "name": "100n",
+        "cost_cents": 3,
+        "c_f": 1e-07,
+        "r_ohm": 0.025,
+        "l_h": 1e-10
+      },
+      {
+        "name": "1u",
+        "cost_cents": 6,
+        "c_f": 1e-06,
+        "r_ohm": 0.008,
+        "l_h": 1.5e-10
+      }
+    ],
+    "sites": [
+      {
+        "name": "C1",
+        "from": "board",
+        "to": "ground",
+        "mount_l_h": 1e-10
+      },
+      {
+        "name": "C2",
+        "from": "board",
+        "to": "ground",
+        "mount_l_h": 2e-10
+      },
+      {
+        "name": "C3",
+        "from": "board",
+        "to": "ground",
+        "mount_l_h": 3e-10
+      },
+      {
+        "name": "PKG1",
+        "from": "die",
+        "to": "vss",
+        "mount_l_h": 4e-11,
+        "parts": [
+          "100n",
+          "1u"
+        ]
+      }
+    ]
+  }
+}

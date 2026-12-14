@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import math
 from pathlib import Path
 
@@ -161,9 +162,126 @@ def _target(f, magnitude, target):
             "margin_ohm": float(np.min(limit-magnitude)), "failing_sample_ranges": intervals},limit
 
 
+def _decaps(spec, baseline):
+    """Enumerate legal populations. Re-solve the complete coupled network for each."""
+    f, initial, _ = baseline
+    ports = spec["ports"]
+    limits = {}
+    for k, port in enumerate(ports):
+        target = port.get("target_ohm", spec.get("target_ohm"))
+        if target is not None:
+            _, limits[k] = _target(f, np.abs(initial[:, k, k]), target)
+    if not limits:
+        raise ValueError("Decap search requires at least one driving impedance target.")
+
+    def integer(value, key):
+        if type(value) is not int or value < 0:
+            raise ValueError(f"{key} must be a nonnegative integer")
+        return value
+
+    cfg = spec["decap_search"]
+    if not isinstance(cfg, dict) or set(cfg) != {"max_count","budget_cents","parts","sites"}:
+        raise ValueError("decap_search requires max_count, budget_cents, parts and sites")
+    cap = integer(cfg["max_count"], "max_count")
+    budget = integer(cfg["budget_cents"], "budget_cents")
+    if (not isinstance(cfg["sites"], list) or not isinstance(cfg["parts"], list)
+            or not 1 <= len(cfg["sites"]) <= 16 or not 1 <= len(cfg["parts"]) <= 32):
+        raise ValueError("Use 1–16 sites and 1–32 capacitor parts.")
+    parts = {}
+    for part in cfg["parts"]:
+        if (not isinstance(part,dict)
+                or not {"name","cost_cents","c_f"} <= set(part) <= {"name","cost_cents","c_f","r_ohm","l_h"}):
+            raise ValueError("Use name, cost_cents, c_f and optional r_ohm, l_h for each part")
+        name = _label(part["name"], "part name")
+        if name in parts:
+            raise ValueError(f"Duplicate capacitor part {name}")
+        parts[name] = (integer(part["cost_cents"], "cost_cents"),
+                       _number(part["c_f"], "c_f"),
+                       _number(part.get("r_ohm",0), "r_ohm", zero=True),
+                       _number(part.get("l_h",0), "l_h", zero=True))
+    nodes = {branch[k] for branch in spec["branches"] for k in ("from", "to")}
+    used = {branch["name"] for branch in spec["branches"]}
+    options = []
+    for site in cfg["sites"]:
+        if (not isinstance(site,dict)
+                or not {"name","from","to"} <= set(site) <= {"name","from","to","mount_r_ohm","mount_l_h","parts"}):
+            raise ValueError("Use name, from, to and optional mount_r_ohm, mount_l_h, parts for each site")
+        name = _label(site["name"], "site name")
+        if name in used:
+            raise ValueError(f"Duplicate site or branch name {name}")
+        used.add(name)
+        a, b = _label(site["from"], "node"), _label(site["to"], "node")
+        if a == b or a not in nodes or b not in nodes:
+            raise ValueError(f"Use distinct existing nodes at {name}")
+        mr = _number(site.get("mount_r_ohm",0),"mount_r_ohm",zero=True)
+        ml = _number(site.get("mount_l_h",0),"mount_l_h",zero=True)
+        allowed = site.get("parts", list(parts))
+        if (not isinstance(allowed,list) or not allowed or not all(isinstance(x,str) for x in allowed)
+                or len(set(allowed))!=len(allowed)
+                or not set(allowed)<=parts.keys()):
+            raise ValueError(f"Specify unique known parts at {name}")
+        choices = []
+        for part in sorted(allowed):
+            cents, c, r, l = parts[part]
+            branch = {"name":name, "from":a, "to":b, "c_f":c, "r_ohm":r+mr, "l_h":l+ml}
+            choices.append(dict(site=name, part=part, cost_cents=cents, branch=branch))
+        options.append(choices)
+
+    def populations(start, chosen, cost):
+        yield chosen, cost
+        if len(chosen) < cap:
+            for j in range(start, len(options)):
+                for choice in options[j]:
+                    total = cost + choice["cost_cents"]
+                    if total <= budget:
+                        yield from populations(j+1, chosen+[choice], total)
+
+    # Bound both search space and approximate dense linear algebra before running trials.
+    trials, work = [], 0
+    for selected, cost in populations(0, [], 0):
+        size = len(nodes)-1 + len(spec["branches"]) + len(selected)
+        work += len(f) * (size**3 + size**2*len(ports) + len(ports)**3)
+        if len(trials) >= 4096 or work > 1_000_000_000:
+            raise ValueError("Decap search too large. Reduce sites, allowed parts, count or points.")
+        trials.append((selected, cost))
+
+    def score(z):
+        worst = None
+        for i, limit in limits.items():
+            ratio = np.abs(z[:,i,i])/limit
+            peak = int(ratio.argmax())
+            if worst is None or ratio[peak] > worst[0]:
+                worst = float(ratio[peak]), ports[i]["name"], float(f[peak])
+        return worst
+
+    best = None
+    candidates = []
+    passing = 0
+    for selected, cost in trials:
+        branches = spec["branches"] + [choice["branch"] for choice in selected]
+        response = sweep(dict(spec, branches=branches)) if selected else baseline
+        ratio, port, hz = score(response[1])
+        passed = ratio <= 1
+        passing += int(passed)
+        candidates.append([cost,len(selected),ratio,passed,hz,json.dumps(port),
+                           json.dumps({c["site"]:c["part"] for c in selected},sort_keys=True)])
+        rank = (0, cost, len(selected), ratio) if passed else (1, ratio, cost, len(selected))
+        if best is None or rank < best:
+            best, winner = rank, response
+            stats = dict(selected=selected, cost_cents=cost, count=len(selected),
+                         worst_ratio=ratio, worst_port=port, worst_hz=hz, sampled_pass=passed)
+    stats.update(evaluated=len(trials), passing=passing, baseline_ratio=score(initial)[0])
+    return winner, stats, sorted(candidates)
+
+
 def solve(spec: dict, out: Path | None = None) -> dict:
     """Run a multiport impedance sweep. Optionally save raw Z data and an offline report."""
-    f, z, checks = sweep(spec)
+    baseline = sweep(spec)
+    search = None
+    if "decap_search" in spec:
+        (f, z, checks), search, candidates = _decaps(spec, baseline)
+    else:
+        f, z, checks = baseline
     ports = spec["ports"]
     names = [item["name"] for item in ports]
     warnings = []
@@ -180,6 +298,10 @@ def solve(spec: dict, out: Path | None = None) -> dict:
         "port_order": names, "driving": {}, "transfer": [], "checks": checks,
         "assumptions": spec, "warnings": warnings,
     }
+    if search is not None:
+        summary["decap_search"] = search
+        if not search["sampled_pass"]:
+            warnings.append("No legal capacitor population meets all sampled masks. Showing the smallest worst ratio.")
     charts = []
 
     def chart(title, units, lines):
@@ -189,6 +311,8 @@ def solve(spec: dict, out: Path | None = None) -> dict:
         mag = np.abs(z[:, k, k])
         result = _extrema(f, mag)
         lines = {"Magnitude": 1000*mag}
+        if search is not None:
+            lines["Before selection"] = 1000*np.abs(baseline[1][:,k,k])
         if "target_ohm" in port or "target_ohm" in spec:
             check,limit = _target(f,mag,port.get("target_ohm",spec.get("target_ohm")))
             result.update(check)
@@ -201,9 +325,22 @@ def solve(spec: dict, out: Path | None = None) -> dict:
             summary["transfer"].append({"sense": name, "drive": names[m], **_extrema(f, transfer)})
             chart(names[m] + " → " + name + " · transfer impedance", "mΩ", {"Magnitude": 1000*transfer})
 
+    if search is not None:
+        by_cost={}
+        for cost,_,ratio,*_ in candidates:
+            by_cost[cost]=min(by_cost.get(cost,ratio),ratio)
+        if len(by_cost)>1:
+            charts.append(dict(name="Best impedance relative to mask within budget", x=list(by_cost),
+                xunit="cents",yunit="ratio",lines={"lowest worst ratio":np.minimum.accumulate(list(by_cost.values())),
+                "mask":[1]*len(by_cost)}))
     if out is not None:
         out = Path(out)
         out.mkdir(parents=True, exist_ok=True)
+        if search is not None:
+            with (out/"populations.csv").open("w",newline="",encoding="utf8") as stream:
+                writer=csv.writer(stream)
+                writer.writerow(["cost_cents","count","worst_ratio","sampled_pass","worst_Hz","port_json","parts_by_site_json"])
+                writer.writerows(candidates)
         columns = {"frequency_Hz": f}
         for k in range(len(ports)):
             for m in range(len(ports)):

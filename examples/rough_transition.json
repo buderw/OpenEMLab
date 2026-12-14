@@ -1,0 +1,41 @@
+{
+  "board": "examples/transition.kicad_pcb",
+  "nets": [
+    "DP+",
+    "DP-"
+  ],
+  "reference_net": "GND",
+  "bounds_mm": [
+    1.5,
+    0.9,
+    6.5,
+    4.1
+  ],
+  "near_layers": [
+    "F.Cu",
+    "In1.Cu"
+  ],
+  "far_layers": [
+    "B.Cu",
+    "In1.Cu"
+  ],
+  "air_mm": 0.7,
+  "mesh_mm": 0.51,
+  "curve_tolerance_mm": 0.012,
+  "frequency_hz": [
+    2000000000,
+    3200000000,
+    4000000000
+  ],
+  "conductor": "perturbation",
+  "plating_mm": 0.02,
+  "trace_roughness": {
+    "model": "hammerstad",
+    "rms_um": 1.5
+  },
+  "plane_roughness": {
+    "model": "huray",
+    "radius_um": 0.5,
+    "surface_ratio": 2
+  }
+}

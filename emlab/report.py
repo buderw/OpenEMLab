@@ -25,7 +25,7 @@ h3{margin:0 0 8px}output{display:block;min-height:26px;font-variant-numeric:tabu
 <pre>"""+html.escape(json.dumps(summary,indent=2,allow_nan=False))+"""</pre></details>
 <script>
 const charts="""+payload+""";
-const colors=['#037973','#cb5121','#2859b6','#8635a6'];
+const colors=['#037973','#cb5121','#2859b6','#8635a6','#368234','#ba2970','#897329','#435162'];
 const views=charts.map(({name,x,xunit,yunit,lines,eye,xlog})=>{
  const scale=xlog?Math.log10:a=>a,inv=xlog?a=>10**a:a=>a;
  const start=scale(x[0]),span=scale(x.at(-1))-start;
@@ -129,6 +129,9 @@ def network(path, result, traces, extra=(), model=None):
                 lines={"specified copper":traces[key],"smooth copper":traces["smooth_"+key]}))
         charts.insert(1,dict(name="Insertion loss change from copper roughness",x=x,xunit="GHz",yunit="dB",
                        lines={"change":traces["delta_insertion_loss_dB"]}))
+    if "loss_fractions" in result:
+        charts.append(dict(name="Estimated conductor dissipation · differential drive",x=x,xunit="GHz",yunit="%",
+            lines={key:100*traces[key+"_loss_fraction"] for key in result["loss_fractions"][0]}))
     field=None
     if model and "potential_v" in model.get("modes",{}).get("odd",{}):
         field=dict(x=model["mesh"]["x_mm"],y=model["mesh"]["y_mm"],
@@ -140,7 +143,13 @@ def timing(path,result,eyes):
     result=dict(result)
     sweep=result.pop("phase_sweep")
     result.update(best_adjust_ps=sweep["best_adjust_ps"],best_margin_ps=sweep["best_margin_ps"])
-    render(path,"Timing relative to the sampling strobe",result,[
+    training=result.get("training",{}).get("sweep",{})
+    charts=[]
+    if len(training.get("margin_ps",[]))>1:
+        charts.append(dict(name="Best per-bit settings at each strobe tap",
+            x=training["strobe_adjust_ps"],xunit="ps",yunit="ps",
+            lines={"worst margin":training["margin_ps"],"required":[0]*len(training["margin_ps"])}))
+    render(path,"Timing relative to the sampling strobe",result,charts+[
         dict(name="Worst lane margin vs sampling adjustment",x=sweep["offset_ps"],xunit="ps",yunit="ps",
              lines={"minimum margin":sweep["margin_ps"],"required":[0]*len(sweep["offset_ps"])})
     ]+[

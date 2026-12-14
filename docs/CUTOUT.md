@@ -20,11 +20,21 @@ The second synthetic board is a numerical fixture with two outer traces and one 
 
 ## What the solver does
 
-The worker intersects all named copper with the rectangular region. A common polygon arrangement includes signal pads, filled pours, clearance boundaries, trace contours and drilled openings. The mesher extrudes triangles across the KiCad dielectric plies and splits each prism into three tetrahedra using consistent face diagonals. Ideal metal sheets constrain tangential electric field. Matching vertical walls connect the annular lands, with air in the drill. The dielectric model is evaluated per ply at each frequency. This first implementation omits foil thickness, roughness, solder mask, plating loss, connectors, discrete components and radiation boundaries. Outer magnetic walls can affect results.
+The worker intersects all named copper with the rectangular region. A common polygon arrangement includes signal pads, filled pours, clearance boundaries, trace contours and drilled openings. The mesher extrudes triangles across the KiCad dielectric plies and splits each prism into three tetrahedra using consistent face diagonals. Ideal metal sheets constrain tangential electric field. Matching vertical walls connect the annular lands, with air in the drill. The dielectric model is evaluated per ply at each frequency. The geometric model omits foil thickness, solder mask, connectors, discrete components and radiation boundaries. The default PEC calculation also omits resistive loss. Outer magnetic walls can affect results.
 
 First-order Nédélec edge elements solve the frequency-domain curl-curl equation. Four width-averaged voltage integrals extend to adjacent reference planes. Their transposes inject sheet currents. Feed polarity reverses for the opposite board face. The four solutions share a sparse factorization at each frequency. Exports include single-ended S4P, complex S/Y/Z tables, differential and common-mode response and field.vtu. The VTU coordinates are millimetres. The electric field is the cell average of the first-frequency solution for opposite near-end voltage waves of ±1/√2 V, before any reference shift. It is not normalized to one watt.
 
 With exp(+jωt), the optional four-element remove_delay_ps list multiplies each Sij by exp[jω(τi+τj)]. This moves matched lossless reference planes. It cannot correct launch mismatch. Leave offsets at zero unless the delays are independently determined. No TRL or measured calibration is applied.
+
+## Optional conductor loss
+
+Run `python -m emlab cutout examples/rough_transition.json --rate 6400 -o runs/rough_transition`. Set `conductor` to `perturbation`. Use `rho_ohm_m` for copper resistivity (default 1.724e-8) and specify `plating_mm` for windows containing vias. All foil and barrel thicknesses must be at least three skin depths at the lowest frequency. Apply [roughness settings](MATERIALS.md) independently to `trace_roughness`, `plane_roughness` and `barrel_roughness`. Plane means all planar metal on the named reference net. All other planar metal uses the trace setting. Barrels use a common setting. Both faces of a given group share the same impedance.
+
+The solver computes H = −curl(E)/(jωμ) for each unit incident voltage wave. On both sides of every marked face, form J = n × H separately. The first-order change to Sij is the sum of (Z₀/2) Zs ∫ Ji · Jj dA, without complex conjugation. The reported loss fractions use Z₀ Re(Zs) ∫ |Jdiff|² dA for a near differential excitation before reference shifting. The smooth comparison reuses identical fields. The solver rejects a correction with spectral norm above 0.05 as a numerical precaution. This threshold cannot establish accuracy.
+
+Only the network receives the correction. The field file still contains PEC fields. Edge current crowding, thin plating and omitted foil sidewalls can bias both the magnitude and the distribution of loss. On the synthetic transition the 3.2 GHz roughness increment is about 0.003 dB, smaller than the observed mesh variation. Use it to exercise the workflow. No measured accuracy is implied.
+
+Use `refine` for local XY constraints, for example `[{"bounds_mm":[13,9.9,13.4,10.5],"pitch_mm":0.15}]` inside the straight fixture. Each region must be inside the window with a pitch finer than the background. The resulting grid extends through the stack. See [channel checks](CHANNEL_CHECKS.md) for automatic pitch refinement and multi-study comparisons.
 
 ## Numerical sensitivity
 

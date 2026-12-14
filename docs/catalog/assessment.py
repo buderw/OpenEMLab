@@ -68,6 +68,12 @@ A195 P34|Multiphysics orchestration
 # A tested operation is narrower than a product. A limited row records the actual boundary.
 # status, evidence module, present behavior and missing scope.
 EVIDENCE="""
+C54|Tested|thermal|Iterate steady DC heating and local temperature-dependent resistivity on copper tetrahedra.
+H133|Limited|pdn|Export every population and compare best attainable sampled impedance by budget. Add linked per-candidate reports.
+H132|Limited|pdn|Compare cost, allowed sites, count and impedance. Add layout-aware routing area constraints.
+H131|Tested|pdn|Enumerate bounded component and site choices with explicit mounting parasitics, costs and sampled port limits.
+H91|Limited|compare|Automatically tighten lateral cutout pitch using successive network differences. Add local error estimation and adaptive volume refinement.
+H24|Limited|compare|Sweep cutout mesh and air settings and collect error tables. Add general circuit and geometry sweeps.
 H4|Limited|cutout|User-selected PCB windows only. Add incremental checks on unfinished layouts.
 H15|Limited|stackup|Straight pairs require a continuous adjacent plane. Extend to entire routes and plane split diagnostics.
 H29|Limited|channels|Sample probes and computed waveforms. Add interactive expressions and multi-cursor math.
@@ -82,20 +88,20 @@ H44|Limited|channels|Periodic NRZ eye envelopes only. Add absolute receiver limi
 H45|Limited|channels|Reflections and selected linear aggressors. Add automatic aggressor selection and multi-net coupling.
 H48|Limited|audit|User-named point-to-point lane tracing. Add automatic DDR topology and aggressor discovery.
 H49|Limited|audit|One byte-lane timing budget. Add command, address, clocks, rank state and device timing.
-H55|Limited|channels|Shared and per-bit sample offsets. Add discrete controller tap ranges and training procedures.
+H55|Tested|training|Optimize bounded, quantized strobe and per-bit tap adjustments in a linear sampling model.
 H56|Tested|channels|Measure eye envelopes and threshold crossing times for the linear channel model.
 H66|Limited|channels|User frequency masks only. Add protocol-specific test points and conformance suites.
 H71|Tested|cascade|Cascade four-port models, including reflected waves and ordered legs.
-H75|Limited|cutout|Four-port window with ideal metal, bends and plated transitions. Add calibrated broadband ports, lossy metal and converged arbitrary geometry.
-H76|Limited|cutout|Remove known matched-line phase delay. Add fixture and mismatch removal with calibration standards.
+H75|Limited|cutout|Routed windows with bends, vias and optional first-order conductor loss. Add calibrated ports and converged geometry.
+H76|Tested|compare|Remove one or both characterized four-port fixtures, including their reflections. No extraction of fixture models from standards.
 H77|Tested|cascade|Renormalize to a common real single-ended port impedance.
 H81|Tested|cutout|Export complex S, Y and Z matrices with named ports. Singular points are explicitly marked.
 H82|Tested|channels|Transform a four-port channel and calculate differential, common and conversion terms.
-H83|Limited|channels|Single-ended four-port import and export. Add general multiport Touchstone 2.0 round trips.
+H83|Tested|touchstone|Select a four-port from single-ended Touchstone 1 or 2 and export the reduced channel. Python writes full version 2 matrices with fixed real references.
 H86|Limited|cutout|Export one electric near-field solution. Add calibrated radiation and far-field transforms.
 H89|Tested|materials|Frequency-dependent surface impedance and wideband dielectric response.
 H93|Limited|cutout|Infer feed widths from specified nets and layers. Add automatic return choice and pin groups.
-H97|Limited|cutout|Ideal via walls in a meshed reference opening. Add loss and mesh-qualified via arrays.
+H97|Limited|cutout|Meshed via walls and optional first-order barrel loss. Add mesh-qualified arrays and plating geometry.
 H101|Limited|pair|Per-mode frequency data in JSON. Add general coupled matrix and interchange formats.
 H104|Limited|cutout|Rectangular analysis window only. Add editable cutout geometry.
 H106|Limited|workbench|Shared study runner and reports. Add a linked project model across all solvers.
@@ -160,7 +166,7 @@ A86|Limited|tdr|Compute TDR from specified ports. Add automatic layout test setu
 A88|Limited|cascade|Insert four-port blocks. Add arbitrary N-port circuits.
 A89|Tested|channels|Map polarity and reference of a differential port pair.
 A94|Tested|cutout|Export port-level complex S, Y and Z versus frequency.
-A95|Limited|materials|Rough and smooth control plots. Add arbitrary file overlays and matrix differences.
+A95|Tested|compare|Compare complex mixed-mode matrix errors and plot selected channel traces at matching frequencies.
 A99|Tested|channels|Generate periodic maximal-length NRZ sequences.
 A100|Limited|channels|Per-aggressor cyclic shifts only. Add independent seeds and arbitrary patterns.
 A102|Limited|audit|Specify data rate. Add separate command and clock ratios.
@@ -185,7 +191,7 @@ P4|Tested|materials|Supply ordered dielectric layers through the Python API.
 P5|Limited|pair|Parameterized transmission-line sections. Add general 2D CAD primitives.
 P6|Limited|pair3d|Scripted pair and guide geometry. Add general solid operations.
 P8|Limited|cutout|Assign feed and reference locations. Add named boundary objects.
-P9|Limited|solid|Set mesh pitch and subdivisions. Add per-object refinements.
+P9|Limited|compare|Control pitch and subdivisions and add rectangular local refinements. Add per-object mesh constraints.
 P10|Tested|workbench|Pass complete study dictionaries from Python.
 P11|Tested|pair|Define frequency grids programmatically.
 P12|Tested|channels|Calculate derived network properties in Python.

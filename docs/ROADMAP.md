@@ -2,7 +2,13 @@
 
 [Feature comparison](catalog/README.md) · [Search the matrix](catalog/coverage.html) · [Download the data](catalog/coverage.csv)
 
-The 0.3 preview covers 56 reviewed tasks in a tested scope and 68 partially. Another 341 tasks have no implementation. A task count treats a chart and a field solver equally. The sequence below instead prioritizes confidence in differential insertion loss, return loss, DDR timing and power delivery. IDs point to the reviewed rows in the matrix.
+The 0.4 preview covers 62 reviewed tasks in a tested scope and 68 partially. Another 335 tasks have no implementation. A task count treats a chart and a field solver equally. The sequence below instead prioritizes confidence in differential insertion loss, return loss, DDR timing and power delivery. IDs point to the reviewed rows in the matrix.
+
+## Implemented foundations
+
+The [channel checks](CHANNEL_CHECKS.md) now compare matched-grid networks, remove characterized fixtures, test mesh sensitivity and refine XY pitch. [Routed loss](CUTOUT.md) uses a first-order perturbation. Continue with independently characterized launches and more accurate geometry. [Touchstone](TOUCHSTONE.md) supports multiport selection and version 2 export.
+
+[Timing](TIMING.md) now includes bounded strobe and per-bit tap selection. [Thermal feedback](THERMAL.md) iterates spatial copper temperatures and resistivity under steady load. [Decoupling](PDN.md) searches discrete populations with explicit mounting parasitics. The remaining work below extends these models and establishes external validation.
 
 ## 1. Qualify the differential channel
 
@@ -15,7 +21,7 @@ The 0.3 preview covers 56 reviewed tasks in a tested scope and 68 partially. Ano
 
 **Second gate — complete channel networks.** H72, H74, H79, H80, H83, A83, A88.
 
-Add multiport Touchstone 2.0, automatic cutout generation, cached reusable discontinuities, line and 3D model stitching, and validated passivity and causality checks. Use impedance normalization and polarity records at every interface. Test a stitched channel against a monolithic reference and a measured differential channel.
+Extend multiport termination choices, add automatic cutout generation, cached reusable discontinuities, line and 3D model stitching, and validated passivity and causality checks. Use impedance normalization and polarity records at every interface. Test a stitched channel against a monolithic reference and a measured differential channel.
 
 ## 2. Move from timing experiments to DDR5 verification
 
@@ -23,7 +29,7 @@ H48, H49, H52–H63, A101–A110, A115–A117, A128.
 
 1. Map DQ, DQS, CK and CA paths to devices, byte lanes and ranks. Include package delays, stubs, adjacent aggressors and power returns. Flag every ambiguous connection.
 2. Load controller and DRAM IBIS models, receiver thresholds and applicable timing specifications. Separate read, write and turnaround states. Model dynamic termination, simultaneous switching and Vref.
-3. Add training ranges, tap quantization, DQS duty-cycle distortion, pattern dependencies, equalization, PVT corners, jitter and eye masks. Verify a known failing lane and its corrected design. Add command and address timing and protocol scheduling as a separate check.
+3. Validate training against device-specific tap ranges and add DQS duty-cycle distortion, pattern dependencies, equalization, PVT corners, jitter and eye masks. Verify a known failing lane and its corrected design. Add command and address timing and protocol scheduling as a separate check.
 4. Correlate known board captures and compare at the same electrical reference planes. Require traceable device, model and standard revisions before labeling a result compliant.
 
 ## 3. Extract distributed power and close the thermal loop
@@ -31,8 +37,8 @@ H48, H49, H52–H63, A101–A110, A115–A117, A128.
 H116, H118, H127–H133, A148, A151, A154, C54, C55, C58, C59, C73.
 
 * Add multi-rail DC source sharing, remote sense, via ratings and load limits. Compare voltage, current sharing and heat against Kelvin measurements on a known stack.
-* Derive AC plane and via models directly from layout. Validate driving and transfer impedance against a two-port measurement. Add mounting inductance, bias-dependent capacitor data and placement optimization. Recheck designs against impedance, cost and area constraints.
-* Extend [copper conduction](THERMAL.md) into the laminate, packages and thermal interfaces. Exchange spatial temperatures and Joule losses until both voltage and temperature settle. Validate energy conservation, measured transient response and steady temperatures independently.
+* Derive AC plane and via models directly from layout. Validate driving and transfer impedance against a two-port measurement. Extract mounting inductance from geometry, add bias-dependent capacitor data and optimize physical placement. Recheck designs against impedance, cost and area constraints.
+* Extend [copper conduction](THERMAL.md) into the laminate, packages and thermal interfaces. Extend spatial feedback into transient loads and include contact heating. Validate energy conservation, measured transient response and steady temperatures independently.
 * Add electronics airflow, radiation, fans and cooling assemblies only after the conduction and source mapping are validated. Use an external CFD solver initially. Keep domain-specific meshing and validity checks visible.
 
 ## 4. Expand usability and scale

@@ -27,6 +27,15 @@ def test_http(tmp_path):
             uploaded=post(dict(preset="network",spec={},upload=urlopen(location+"channel.s4p").read().decode()))
             summary=json.load(urlopen(url+"/jobs/"+uploaded["id"]+"/summary.json"))
             assert summary["samples"]==401
+            from pathlib import Path
+            request=dict(preset="network",spec={},upload=Path("examples/multiport.s8p").read_text(),
+                         filename="lab.s8p",z0=50,order=[1,3,5,7])
+            selected=post(request)
+            assert "channel.ts" in selected["files"]
+            result=json.load(urlopen(url+"/jobs/"+selected["id"]+"/summary.json"))
+            assert result["touchstone"]["matched_ports"]==[2,4,6,8]
+            with pytest.raises(HTTPError):
+                post(dict(request,order=None))
         finally:
             http.shutdown()
             thread.join(timeout=2)

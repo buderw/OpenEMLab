@@ -222,10 +222,11 @@ def _matrix(dofs, ids, tets, gradients, volumes, rho, contact_ohm):
         n += 1
     # Assemble symmetric stiffness in chunks to limit peak working memory.
     mat = coo_matrix((n,n), dtype=float).tocsr()
+    weights = volumes / rho
     for first in range(0, len(tets), 32_768):
         part = slice(first, first+32_768)
         g = gradients[part]
-        k = np.einsum("tik,tjk,t->tij", g, g, volumes[part]/rho)
+        k = np.einsum("tik,tjk,t->tij", g, g, weights[part])
         local = dofs[tets[part]]
         rows = np.repeat(local,4,axis=1).ravel()
         cols = np.tile(local,(1,4)).ravel()
@@ -242,18 +243,20 @@ def _matrix(dofs, ids, tets, gradients, volumes, rho, contact_ohm):
     return mat, contacts
 
 
-def _write(path, xyz, tets, tags, terminals, v, active, j, loss):
+def _write(path, xyz, tets, tags, terminals, v, active, j, loss, heat, resistivity):
     import meshio
 
     electrode = np.zeros(len(xyz), dtype=np.int32)
     for index, group in enumerate(terminals.values(), 1):
         electrode[group] = index
-    meshio.write_points_cells(
-        path, xyz, [("tetra",tets)],
-        point_data={"voltage_V":v, "active":active.astype(np.uint8), "terminal_id":electrode},
-        cell_data={"J_A_per_m2":[j], "loss_W":[loss], "region_id":[tags],
-                   "active":[active[tets[:,0]].astype(np.uint8)]},
-    )
+    points = {"voltage_V":v, "active":active.astype(np.uint8), "terminal_id":electrode}
+    cells = {"J_A_per_m2":[j], "loss_W":[loss], "region_id":[tags],
+             "active":[active[tets[:,0]].astype(np.uint8)]}
+    if heat is not None:
+        points["steady_C"] = heat.temperature
+        if heat.coupled:
+            cells["rho_ohm_m"] = [resistivity]
+    meshio.write_points_cells(path, xyz, [("tetra",tets)], point_data=points,cell_data=cells)
 
 
 def solve(spec: dict, out: Path | None = None) -> dict:
@@ -264,6 +267,8 @@ def solve(spec: dict, out: Path | None = None) -> dict:
         raise ValueError("mesh_only and all_nets must be booleans")
     if mesh_only and ("source" in spec or "loads" in spec):
         raise ValueError("Remove source and loads from a mesh-only study.")
+    if mesh_only and "thermal" in spec:
+        raise ValueError("Heat transfer requires an electrical solve.")
     names = set() if mesh_only else {entry[k] for entry in [spec["source"], *spec["loads"]] for k in ("positive","negative")}
     board = Board(spec)
     inventory=board.inventory()
@@ -309,12 +314,22 @@ def solve(spec: dict, out: Path | None = None) -> dict:
             out.mkdir(parents=True,exist_ok=True)
             meshio.write_points_cells(out/"solid.vtu",xyz,[("tetra",tets)],cell_data={"region_id":[tags]})
         return result
-    dofs, ids = _reduce_contacts(terminals, len(xyz))
-    mat, contacts = _matrix(dofs, ids, tets, grad, volume, rho, spec.get("contact_ohm",{}))
-    v, active, warnings, loads, supply, injected, returned, kcl = _circuit(mat, ids, spec)
-    potentials = v[dofs[tets]]
-    j = -np.einsum("tik,ti->tk", grad, potentials - potentials[:, :1])/rho
-    loss = rho*volume*np.einsum("tk,tk->t", j,j)
+    dofs, electrode_ids = _reduce_contacts(terminals, len(xyz))
+    heat = None
+    if "thermal" in spec:
+        from .thermal import CopperHeat
+        heat = CopperHeat(xyz,tets,terminals,rho,spec["thermal"])
+    while True:
+        # _matrix adds external resistor nodes. Always start at the original electrodes.
+        ids = electrode_ids.copy()
+        resistivity = rho if heat is None else heat.resistivity()
+        mat, contacts = _matrix(dofs, ids, tets, grad, volume, resistivity, spec.get("contact_ohm",{}))
+        v, active, warnings, loads, supply, injected, returned, kcl = _circuit(mat, ids, spec)
+        potentials = v[dofs[tets]]
+        j = -np.einsum("tik,ti->tk", grad, potentials - potentials[:, :1])/np.asarray(resistivity).reshape(-1,1)
+        loss = resistivity*volume*np.einsum("tk,tk->t", j,j)
+        if heat is None or heat.converged(v,loss):
+            break
     total_loss = float(loss.sum())
     mesh = dict(nodes=len(xyz), tetrahedra=len(tets), active_dofs=int(active.sum()),
                 conductor_components=connected_components(mat, directed=False, return_labels=False),
@@ -360,5 +375,10 @@ def solve(spec: dict, out: Path | None = None) -> dict:
     if out is not None:
         out = Path(out)
         out.mkdir(parents=True,exist_ok=True)
-        _write(out/"solid.vtu",xyz,tets,tags,terminals,v[dofs],active[dofs],j,loss)
+        _write(out/"solid.vtu",xyz,tets,tags,terminals,v[dofs],active[dofs],j,loss,heat,resistivity)
+    if heat is not None:
+        heat.report(result,out)
+        if heat.coupled:
+            result["model"]="3D steady electrothermal copper conduction"
+            result["rho_range_ohm_m"]=[float(resistivity.min()),float(resistivity.max())]
     return result

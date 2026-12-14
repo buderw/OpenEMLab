@@ -64,3 +64,18 @@ def test_matrix_export(tmp_path):
     assert len(rows)==32 and float(rows[0]["Z_real_ohm"])==50
     assert float(rows[0]["Y_real_S"])==.02
     assert rows[16]["Z_real_ohm"]==""
+
+
+def test_conductor_power_balance():
+    spec=dict(example("cutout"),tan_delta=0,mesh_mm=.4,conductor="perturbation",
+              trace_roughness={"model":"hammerstad","rms_um":1.5})
+    r=cutout.solve(spec)
+    s=np.array(r["s_real"])+1j*np.array(r["s_imag"])
+    smooth=np.array(r["smooth_real"])+1j*np.array(r["smooth_imag"])
+    lost=1-np.linalg.norm(s@network.T[0],axis=1)**2
+    assert np.all(lost>1-np.linalg.norm(smooth@network.T[0],axis=1)**2)
+    # Difference is second order in surface impedance.
+    np.testing.assert_allclose(lost,[sum(x.values()) for x in r["loss_fractions"]],rtol=.004)
+    np.testing.assert_allclose(s,s.transpose(0,2,1),atol=1e-10)
+    with pytest.raises(ValueError,match="skin depths"):
+        cutout.solve(dict(spec,frequency_hz=[1e6,2e6]))

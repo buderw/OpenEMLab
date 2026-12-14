@@ -24,9 +24,18 @@ const data=__MESH__;
 const $=id=>document.getElementById(id),c=$('scene'),ctx=c.getContext('2d'),sel=$('layer');
 if(data.mesh_only){$('mode').disabled=true;data.active=data.f.map(()=>true)}
 if(data.temperature){$('mode').add(new Option('Steady temperature · °C','temperature'));$('mode').value='temperature'}
+if(data.resistivity)$('mode').add(new Option('Local resistivity · nΩ m','resistivity'));
 const names=new Map(data.regions.map(r=>[r.id,[r.name||r.layer||r.kind,'#'+r.id].join(' · ')]));
 for(let [i,name] of names)sel.add(new Option(name,i));
 $('stats').textContent=data.elements.toLocaleString()+' tetrahedra · '+data.f.length.toLocaleString()+' region boundary triangles · '+names.size+' conductor regions';
+const thermal=data.summary.thermal;
+if(thermal){
+ $('stats').textContent+=' · Peak '+thermal.steady_peak_C.toFixed(2)+' °C · '+thermal.copper_heat_W.toFixed(4)+' W copper';
+ if(thermal.feedback){
+ const steps=thermal.feedback.trace,last=steps[steps.length-1];
+ $('stats').textContent+=' · '+steps.length+' coupled solves · '+last.temperature_residual_K.toPrecision(3)+' K residual · '+(last.voltage_change_V*1e6).toPrecision(3)+' µV change';
+ }
+}
 $('result').textContent=JSON.stringify(data.summary,null,2);
 let angle,pitch,zoom,ox,oy,drag,scene=[],visible=[],projected=[],color=[],pending=false;
 const bounds=[0,1,2].map(i=>data.p.reduce(([a,b],p)=>[Math.min(a,p[i]),Math.max(b,p[i])],[Infinity,-Infinity]));
@@ -86,7 +95,7 @@ c.onpointermove=e=>{
  let i=scene[j],[a,b,d]=data.f[i].map(k=>projected[k]);
  let u=side(a,b),v=side(b,d),w=side(d,a);
  if(Math.abs(u+v+w)>1e-8&&((u>=0&&v>=0&&w>=0)||(u<=0&&v<=0&&w<=0))){
- $('probe').textContent=names.get(data.region[i])+(data.mesh_only?'':data.active[i]?' · '+data.voltage[i].toFixed(6)+' V · '+data.current[i].toPrecision(5)+' A/mm²':' · isolated')+(data.temperature?' · '+data.temperature[i].toFixed(2)+' °C':'');break}
+ $('probe').textContent=names.get(data.region[i])+(data.mesh_only?'':data.active[i]?' · '+data.voltage[i].toFixed(6)+' V · '+data.current[i].toPrecision(5)+' A/mm²':' · isolated')+(data.temperature?' · '+data.temperature[i].toFixed(2)+' °C':'')+(data.resistivity?' · '+data.resistivity[i].toFixed(3)+' nΩ m':'');break}
  }
 };
 c.onwheel=e=>{e.preventDefault();zoom=Math.min(100,Math.max(.15,zoom*Math.exp(-.001*e.deltaY)));draw()};

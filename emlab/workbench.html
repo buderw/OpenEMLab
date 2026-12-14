@@ -18,7 +18,7 @@ nav{padding:14px 20px;display:flex;flex-wrap:wrap;gap:16px}a{color:#026c67;font-
 <main><aside>
 <label for=study>Study</label><select id=study></select><p id=desc></p>
 <div id=uploadBox><label id=filelabel for=upload></label><input type=file id=upload></div>
-<label id=ports>Near +, near −, far +, far −<input id=order value="1 2 3 4"></label>
+<div id=ports><label>Near +, near −, far +, far −<input id=order placeholder="1 2 3 4"></label><label>Renormalize to ohms<input id=z0 type=number placeholder=Optional></label><small>For more than four ports, enter all four indices. Other ports stay matched at their original references.</small></div>
 <div id=params></div>
 <details id=materials><summary>Foil and dielectric properties</summary><div id=plies></div>
 <small>Enter fabricator values. Roughness dimensions are in µm. Use RMS height for Hammerstad and sphere radius and surface ratio for Huray.</small></details>
@@ -54,7 +54,9 @@ function materialControls(obj){
      edit(path,input.valueAsNumber)
    }catch(e){el('state').textContent=e.message}};
  }
- for(let [key,label] of [['trace_roughness','Trace foil'],['plane_roughness','Reference planes']]){
+ const groups=[['trace_roughness','Trace foil'],['plane_roughness','Reference planes']];
+ if(obj.conductor==='perturbation')groups.push(['barrel_roughness','Barrels']);
+ for(let [key,label] of groups){
    const l=document.createElement('label'),s=document.createElement('select');
    l.textContent=label;l.append(s);parent.append(l);
    for(let m of ['smooth','hammerstad','huray'])s.add(new Option(m,m));
@@ -88,13 +90,13 @@ function materialControls(obj){
 function configure(){
  const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['board','audit','route','solid','cutout'].includes(kind);
  el('desc').textContent=p.description;el('ports').hidden=!net;el('uploadBox').hidden=!net&&!board;
- el('filelabel').textContent=net?'Single-ended S4P file':'KiCad board · optional override';
- el('upload').accept=net?'.s4p':'.kicad_pcb';el('upload').value='';
- el('rf').hidden=!['pair','route','pair3d','cascade','network','cutout'].includes(kind);
+ el('filelabel').textContent=net?'Single-ended Touchstone file':'KiCad board · optional override';
+ el('upload').accept=net?'':'.kicad_pcb';el('upload').value='';
+ el('rf').hidden=!['pair','route','pair3d','cascade','network','cutout','deembed'].includes(kind);
  el('rise').value=['pair3d','cutout','network'].includes(kind)?'':80;
- el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing','cutout'].includes(kind);
+ el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing','cutout','deembed','compare'].includes(kind);
  raw.value=JSON.stringify(p.spec,null,2);el('params').replaceChildren();
- el('materials').hidden=!['pair','route','pair3d'].includes(kind)||(kind==='pair3d'&&!p.spec.thickness_mm);
+ el('materials').hidden=(!['pair','route','pair3d'].includes(kind)&&p.spec.conductor!=='perturbation')||(kind==='pair3d'&&!p.spec.thickness_mm);
  el('materials').open=Boolean(p.spec.trace_roughness);
  if(p.spec.synthesize)el('raw').open=true;
  if(!el('materials').hidden)materialControls(p.spec);
@@ -118,7 +120,7 @@ run.onclick=async()=>{
  run.disabled=study.disabled=true;el('state').textContent='Solving locally…';
  el('links').replaceChildren();el('report').src='about:blank';
  try{
-  let payload={preset:study.value,spec:JSON.parse(raw.value),order:el('order').value.trim().split(/[, ]+/).map(Number)};
+  let payload={preset:study.value,spec:JSON.parse(raw.value),order:el('order').value.trim()?el('order').value.trim().split(/[, ]+/).map(Number):null,filename:el('upload').files[0]?.name,z0:el('z0').value};
   for(let k of ['rate','rise','min_rl','max_il'])payload[k]=el(k).value;
   if(el('upload').files.length)payload.upload=await el('upload').files[0].text();
   let res=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json','X-Study-Token':conf.token},body:JSON.stringify(payload)});

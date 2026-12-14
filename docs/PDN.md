@@ -27,7 +27,7 @@ The first port's negative node fixes the arbitrary potential reference. All port
 ## Outputs
 
 - **report.html** contains offline magnitude, phase and transfer plots. Logarithmic frequency axes display Hz.
-- **summary.json** gives per-port sampled maxima, minima, target margins, failing ranges and solver diagnostics. Margin equals target minus maximum magnitude in ohms. Negative means the sampled sweep exceeded the ceiling. Failing ranges run from the first to last failing sample. They do not estimate crossings between samples.
+- **summary.json** gives per-port sampled maxima, minima, target margins, failing ranges and solver diagnostics. Margin is the minimum of target minus magnitude at each sample, in ohms. Negative means the sampled sweep exceeded the ceiling. Failing ranges run from the first to last failing sample. They do not estimate crossings between samples.
 - **sweep.csv** preserves real part, imaginary part, magnitude and principal phase of every matrix entry. In `Z_2_1_real_ohm`, port 2 senses voltage and port 1 drives current. Numbering starts at 1 and follows `port_order`.
 
 A first-pass target can be set from the available dynamic voltage budget divided by an assumed current step. For example, 25 mV divided by 1 A gives 0.025 Ω. Allocate DC drop and regulator tolerance separately. A frequency-independent target does not predict the peak transient droop of an arbitrary switching waveform.
@@ -48,3 +48,23 @@ Use this model where the lumped approximation is defensible. It does not infer v
 ## Frequency-dependent target
 
 Use a scalar target in ohms or set `target_ohm` to an object such as `{"frequency_hz":[1000,1000000,500000000],"ohm":[0.01,0.02,0.05]}`. The frequency axis must be positive and strictly increasing. The mask must span the study. A port-specific target overrides the global target. The solver interpolates impedance linearly against log frequency, then checks only the sampled points. Include the breakpoints in the grid or refine it to avoid missing narrow violations.
+
+## Select decoupling capacitors and mounting sites
+
+Run `python -m emlab pdn examples/decaps.json -o runs/decaps`. This [illustrative study](../examples/decaps.json) supplies three board sites, one package site, three parts and two driving impedance masks. The search evaluates 125 legal populations including the empty one. Twenty-one meet both sampled masks. The least expensive passing solution places 4.7 µF at C1 and 100 nF at PKG1 for eight cents, reducing the largest ratio of magnitude to mask from 15.744 to 0.857. Both ports also passed a separate 4,001-point sweep of that population.
+
+Add a `decap_search` object to a connected network with at least one targeted port.
+
+| Setting | Definition |
+|---|---|
+| max_count, budget_cents | Nonnegative integers limiting new parts and total additional part cost. Fixed branches are always present and excluded from both limits. |
+| parts | List of up to 32 unique names with positive effective `c_f`, integer `cost_cents` and optional `r_ohm` and `l_h` for series parasitics. |
+| sites | Up to 16 named positions. Each connects `from` and `to` two distinct existing nodes. Its name must be unique among sites and fixed branches. Each accepts one part or stays empty. |
+| sites[].parts | Optional list of compatible part names. Defaults to all parts. |
+| sites[].mount_l_h, sites[].mount_r_ohm | Optional series mounting inductance and resistance added to the installed part. Include any shared impedance separately in the fixed network. |
+
+Every legal population gets a full network sweep. Passing requires every targeted port to stay at or below its ceiling on the sampled grid. The search minimizes cost, then count, then worst magnitude-to-target ratio among passing populations. If none pass, it warns and returns the lowest worst ratio with cost and count as tie breakers. Equal candidates retain enumeration order by input site and alphabetical part name. Transfer impedances and untargeted ports are reported but excluded from scoring. An invalid or singular network aborts the search.
+
+The report overlays baseline driving magnitudes and plots the lowest achievable worst ratio at each available budget. The file `populations.csv` records cost, count, limiting port and frequency, worst ratio, pass flag and selected parts for every legal population. The summary, diagnostics and `sweep.csv` correspond to the selected population. For a denser verification, copy each `decap_search.selected[].branch` from the summary into the study's `branches`, remove `decap_search` and increase `points`. The Python entry point `solve(spec)` runs selection. The lower-level `sweep(spec)` evaluates only explicit branches.
+
+Search is limited to 4,096 legal populations and a dense matrix work estimate of 10⁹ units summed across all trial frequencies. Narrow the part list, number of sites or count limit if the search is rejected. Site connectivity and parasitics are user inputs. The optimizer has no board geometry, component packing, bias curves, supply chain or tolerance model. A sampled pass can miss a narrow resonance.

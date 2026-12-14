@@ -16,7 +16,7 @@ import secrets
 def presets():
     options={}
     for folder,kind,src,title,desc in STUDIES:
-        if folder in ("flight","trained"):
+        if folder in ("flight","trained","multiport"):
             continue
         path=Path(command(folder,kind,src)[1])
         spec={} if kind=="network" else json.loads(path.read_text(encoding="utf-8-sig"))
@@ -36,7 +36,7 @@ def validate_files(obj):
                 path=Path(value).resolve()
                 if not any(path.is_relative_to(Path(folder).resolve()) for folder in ("runs","examples")):
                     raise ValueError("Files must be in runs or examples.")
-                if path.suffix.lower() not in (".s2p",".s4p",".json",".kicad_pcb") or not path.is_file():
+                if not re.fullmatch(r"[.](s[0-9]+p|ts|json|kicad_pcb)",path.suffix.lower()) or not path.is_file():
                     raise ValueError("Missing or unsupported input. Generate examples with python -m emlab.demo first.")
             validate_files(value)
 
@@ -51,8 +51,11 @@ def study(payload, options, root):
     path=folder/"input.json"
     if kind=="network":
         if not payload.get("upload"):
-            raise ValueError("Select a four-port S4P file.")
-        path=folder/"input.s4p"
+            raise ValueError("Select a Touchstone file.")
+        ext=Path(payload.get("filename","input.s4p")).suffix.lower()
+        if not re.fullmatch(r"[.](s[0-9]+p|ts)",ext):
+            raise ValueError("Expected .sNp or .ts")
+        path=folder/("input"+ext)
         path.write_text(payload["upload"],encoding="utf-8")
     else:
         if kind in ("board","audit","route","solid","cutout") and payload.get("upload"):
@@ -61,14 +64,12 @@ def study(payload, options, root):
             spec["board"]=str(board)
         validate_files(spec)
         path.write_text(json.dumps(spec,indent=2,allow_nan=False),encoding="utf-8")
-    order=payload.get("order",[1,2,3,4])
-    if sorted(order)!=[1,2,3,4] or not all(type(n) is int for n in order):
-        raise ValueError("Specify the four port numbers once each.")
+    order=payload.get("order") if kind=="network" else None
     def number(k):
         return float(payload[k]) if payload.get(k) not in ("",None) else None
     run(SimpleNamespace(study=kind,input=path,out=folder,fields=True,order=order,
                         rate=number("rate"),tdr_ps=number("rise"),max_il=number("max_il"),
-                        min_rl=number("min_rl"),z0=None))
+                        min_rl=number("min_rl"),z0=number("z0") if kind=="network" else None))
     return {"id":folder.name,"files":[p.name for p in folder.iterdir() if p.is_file()]}
 
 
@@ -95,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200,Path(__file__).with_name("workbench.html").read_bytes(),"text/html; charset=utf-8")
         if path=="/presets":
             return self.send(200,{"token":self.server.token,"options":self.server.options})
-        if re.fullmatch(r"/jobs/[a-f0-9]{16}/[a-z0-9_]+[.](html|csv|json|s4p|s2p|kicad_pcb|vtu)",path):
+        if re.fullmatch(r"/jobs/[a-f0-9]{16}/[a-z0-9_]+[.](html|csv|json|s[0-9]+p|ts|kicad_pcb|vtu)",path):
             target=self.server.root/path[6:]
             if target.is_file():
                 return self.send(200,target.read_bytes(),mimetypes.guess_type(target.name)[0] or "application/octet-stream")

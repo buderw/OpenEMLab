@@ -3,24 +3,14 @@ from pathlib import Path
 import numpy as np
 import skrf as rf
 
+from .touchstone import is_multiport, read_info
+
 # Near differential, far differential, near common, far common.
 T = np.array([[1,-1,0,0],[0,0,1,-1],[1,1,0,0],[0,0,1,1]]) / np.sqrt(2)
 
 
-def read(path, order=(1,2,3,4), z0=None):
-    n = rf.Network(str(path))
-    if n.nports != 4 or sorted(order) != [1,2,3,4]:
-        raise ValueError("Specify all four ports in near+, near-, far+, far- order.")
-    if any(str(x).upper() != "S" for x in n.port_modes):
-        raise ValueError("Expected single-ended ports, received modal data.")
-    if z0 is not None:
-        if not np.isfinite(z0) or z0 <= 0:
-            raise ValueError("Reference impedance must be positive.")
-        n.renormalize(z0)
-    if not np.allclose(n.z0, n.z0[0,0].real, rtol=1e-9):
-        raise ValueError("Unequal or complex references. Specify --z0 for renormalization.")
-    p = np.array(order)-1
-    return n.f, n.s[:,p,:][:,:,p], float(n.z0[0,0].real)
+def read(path, order=None, z0=None):
+    return read_info(path, order, z0)[:3]
 
 
 def write(path, f, s, z0):

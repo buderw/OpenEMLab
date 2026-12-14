@@ -32,6 +32,8 @@ def surface(mesh):
     extra={}
     if "steady_C" in mesh.point_data:
         extra["temperature"]=mesh.point_data["steady_C"].reshape(-1)[faces].mean(axis=1).round(6).tolist()
+    if "rho_ohm_m" in data:
+        extra["resistivity"]=(data["rho_ohm_m"].reshape(-1)[parent]*1e9).round(7).tolist()
     return dict(p=mesh.points[ids].round(9).tolist(),f=local.reshape(-1,3).tolist(),
                 region=regions[parent].tolist(),active=active.tolist(),
                 voltage=volts.round(10).tolist(),current=current.round(7).tolist(),
