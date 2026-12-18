@@ -80,6 +80,37 @@
         500000000.0,
         3000000000.0
       ]
+    },
+    "Complex dispersion": {
+      "height_mm": 1.6,
+      "thickness_mm": 0.035,
+      "er": 4.4,
+      "tan_delta": 0.02,
+      "dielectric_model": "wideband",
+      "reference_hz": 1000000000.0,
+      "rho_ohm_m": 1.724e-08,
+      "cells_per_height": 16,
+      "dispersion": "complex_kirschning",
+      "fit_band_hz": [
+        500000000.0,
+        3000000000.0
+      ]
+    },
+    "Complex with steps": {
+      "height_mm": 1.6,
+      "thickness_mm": 0.035,
+      "er": 4.4,
+      "tan_delta": 0.02,
+      "dielectric_model": "wideband",
+      "reference_hz": 1000000000.0,
+      "rho_ohm_m": 1.724e-08,
+      "cells_per_height": 16,
+      "dispersion": "complex_kirschning",
+      "fit_band_hz": [
+        500000000.0,
+        3000000000.0
+      ],
+      "step_parasitics": true
     }
   }
 }

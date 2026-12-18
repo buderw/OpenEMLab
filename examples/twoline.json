@@ -47,5 +47,28 @@
     "rho_ohm_m": 1.724e-08,
     "dielectric_model": "wideband",
     "reference_hz": 1000000000.0
-  }
+  },
+  "endpoint_fit": {
+    "band_hz": [
+      500000000.0,
+      6000000000.0
+    ],
+    "window_ps": [
+      2400,
+      3400
+    ],
+    "rise_ps": 250,
+    "thickness_mm": 0.018,
+    "height_mm": 0.25,
+    "radius_um": 0.15,
+    "mesh_levels": [
+      24,
+      32,
+      48
+    ]
+  },
+  "delay_fit_band_hz": [
+    500000000.0,
+    3000000000.0
+  ]
 }

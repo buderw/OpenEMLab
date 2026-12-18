@@ -70,8 +70,21 @@ def line(model, width, f):
         scale,_ = kirsching_zl(u,fn,model["er"],e0,ef,1.)
         g = g.real+1j*g.imag*np.sqrt(ef/e0)
         zc *= scale
+    elif model.get("dispersion")=="complex_kirschning":
+        from .materials import _relative_eps
+        er=model["er"]
+        bulk=er*_relative_eps(model,er,model["tan_delta"],f)
+        e0=-(g*c/(2*np.pi*f))**2
+        u,fn=width/h,f*h*1e-9
+        ef=kirsching_er(u,fn,bulk,e0)
+        scale,_=kirsching_zl(u,fn,bulk,e0,ef,1.)
+        g=2j*np.pi*f*np.sqrt(ef)/c
+        zc*=scale
+        if (not np.isfinite(g).all() or not np.isfinite(zc).all()
+                or np.min(g.real)<-1e-9 or np.min(zc.real)<=0):
+            raise ValueError("Complex dispersion outside the passive propagation range.")
     elif model.get("dispersion","static")!="static":
-        raise ValueError("Choose static or kirschning dispersion.")
+        raise ValueError("Choose static, kirschning or complex_kirschning dispersion.")
     return g,zc,float(spread)
 
 
@@ -81,6 +94,34 @@ def step(gamma, ratio, length_m):
     r = (ratio-1)/(ratio+1)
     denom = 1-(r*t)**2
     return r*(1-t*t)/denom,t*(1-r*r)/denom
+
+
+def stepped_network(f,length,g1,z1,g2,z2,width,narrow,model):
+    """Two mirrored T junctions around a uniform narrow section.
+
+    Empirical step terms from Qucs Technical Papers, equations 11.202–206.
+    """
+    ratio=width/narrow
+    er=model["er"]
+    if not 1.5<=ratio<=3.5 or not 1<=er<=10:
+        raise ValueError("Step model requires width ratio 1.5 to 3.5 and Dk 1 to 10.")
+    cap=1e-15*np.sqrt(width*narrow)*((10.1*np.log10(er)+2.33)*ratio-12.6*np.log10(er)-3.17)
+    ind=1e-12*model["height_mm"]*(40.5*(ratio-1)-75*np.log10(ratio)+.2*(ratio-1)**2)
+    def matrix(a,b,c,d):
+        return np.stack(np.broadcast_arrays(a,b,c,d),axis=1).reshape(-1,2,2)
+    # Scale the transfer matrix by exp(-gamma*l) to avoid overflow.
+    t=np.exp(-g2*length)
+    ch,sh=(1+t*t)/2,(1-t*t)/2
+    middle=matrix(ch,z2*sh,sh/z2,ch)
+    fraction=z1.real*g1.imag/(z1.real*g1.imag+z2.real*g2.imag)
+    jw=2j*np.pi*f
+    wide=matrix(1,jw*ind*fraction,0,1)
+    slim=matrix(1,jw*ind*(1-fraction),0,1)
+    shunt=matrix(1,0,jw*cap,1)
+    chain=wide@shunt@slim@middle@slim@shunt@wide
+    a,b,c,d=chain.reshape(-1,4).T
+    denominator=a+b/z1+c*z1+d
+    return (a+b/z1-c*z1-d)/denominator,2*t/denominator
 
 
 def fit_material(model,width,f,measured,band):
@@ -112,8 +153,11 @@ def solve(spec,out):
         raise ValueError("Expected positive stepped section length.")
     results = dict(samples=len(f),band_hz=[float(f[0]),float(f[-1])],
                    reference="Multiline TRL line impedance",models={},source=spec.get("source",""),
-                   warnings=["Single-ended uniform sections. Step fringing, radiation and manufacturing variation are omitted.",
+                   warnings=["Single-ended uniform sections. Step fringing is omitted unless selected. No radiation or manufacturing variation.",
                              "Loss and phase depend on the assumed stack. TRL residuals include calibration error."])
+    # The midpoint minimizes the sum of squared errors for a symmetric model.
+    measured_reflections=s[:,[0,1],[0,1]]
+    results["symmetric_reflection_rms_floor"]=float(np.sqrt(np.mean(abs(s[:,0,0]-s[:,1,1])**2))/2)
     if not spec.get("switch_terms"):
         results["warnings"].append("No switch terms supplied.")
     def curves(g,a,b):
@@ -128,6 +172,9 @@ def solve(spec,out):
             columns[name+"_"+key+"_real"]=y.real
             columns[name+"_"+key+"_imag"]=y.imag
     store("Measured",s[:,0,0],s[:,1,0])
+    columns["Measured_S22_real"]=s[:,1,1].real
+    columns["Measured_S22_imag"]=s[:,1,1].imag
+    phase_errors={}
     if not spec["models"]:
         raise ValueError("Supply at least one model.")
     for name,model in spec["models"].items():
@@ -139,13 +186,23 @@ def solve(spec,out):
             model=fit_material(model,spec["width_mm"],f,meas,band)
         g,z,d = line(model,spec["width_mm"],f)
         gd,zd,dd = line(model,spec["dut"]["width_mm"],f)
-        a,b = step(gd,zd/z,length)
+        if model.get("step_parasitics",False):
+            a,b=stepped_network(f,length,g,z,gd,zd,spec["width_mm"],spec["dut"]["width_mm"],model)
+            results["warnings"].append("Experimental step LC terms in "+name+". Inductance accuracy is unverified away from narrow width / height = 1.")
+        else:
+            a,b = step(gd,zd/z,length)
         traces[name] = curves(g,a,b)
         store(name,a,b)
+        phase_errors[name]=np.angle(b*s[:,1,0].conj(),deg=True)
+        columns[name+"_S21_phase_error_deg"]=phase_errors[name]
         results["models"][name] = dict(
+            both_ends_reflection_rms=float(np.sqrt(np.mean(abs(a[:,None]-measured_reflections)**2))),
+            both_ends_reflection_MAE_dB=float(np.mean(abs(20*np.log10(
+                np.maximum(abs(a[:,None]),1e-12)/np.maximum(abs(measured_reflections),1e-12))))),
             assumptions=model, max_even_odd_split_ohm=max(d,dd),
             mean_absolute_error={k:float(np.mean(abs(y-traces["Measured"][k])))
                                  for k,y in traces[name].items()},
+            S21_phase_MAE_deg=float(np.mean(abs(np.angle(b*s[:,1,0].conj(),deg=True)))),
             rms_complex_S11=float(np.sqrt(np.mean(abs(a-s[:,0,0])**2))),
             rms_complex_S21=float(np.sqrt(np.mean(abs(b-s[:,1,0])**2))))
         if band is not None:
@@ -158,8 +215,11 @@ def solve(spec,out):
     charts=[]
     for key,unit in zip(traces["Measured"],["ps/mm","dB/cm","dB","dB"]):
         lines={name:t[key] for name,t in traces.items()}
+        if key=="S11_dB":
+            lines["Measured far end (S22)"]=20*np.log10(np.maximum(abs(s[:,1,1]),1e-12))
         charts.append(dict(name=key.replace("_"," "),x=f/1e9,xunit="GHz",yunit=unit,lines=lines))
         columns.update({name+"_"+key:y for name,y in lines.items()})
+    charts.append(dict(name="Transmission phase error",x=f/1e9,xunit="GHz",yunit="degrees",lines=phase_errors))
     with (out/"comparison.csv").open("w",newline="",encoding="utf8") as stream:
         writer=csv.writer(stream)
         writer.writerow(columns)

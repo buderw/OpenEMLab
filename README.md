@@ -21,6 +21,11 @@ The first run downloads files from the publishers. Open `runs/mtrl/report.html`
 or `runs/twoline/report.html` to review errors and assumptions. Both analyses
 also accept local inputs through the `mtrl` and `twoline` CLI commands.
 
+Run `python -m benchmarks.alignment` to check calibrated propagation
+above the original frequency band and export a reusable pair model.
+The [calibration guide](docs/HARDWARE.md#checking-calibration-on-other-frequencies)
+separates the measured channel delay adjustment from the field prediction.
+
 ## Check the field solver
 
 The 0.9 preview adds [frequency-dependent vector port profiles](docs/VECTOR_PORTS.md),

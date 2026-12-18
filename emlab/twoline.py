@@ -3,7 +3,7 @@ import csv
 import numpy as np
 from skrf.network import s2t,t2s
 from scipy.constants import c
-from . import network, pair, report
+from . import network, linefit, report
 
 
 def extract(f,short,long,length,estimate):
@@ -14,6 +14,8 @@ def extract(f,short,long,length,estimate):
     expected = 2*np.pi*f*length*np.sqrt(estimate)/c
     if expected[0]>=np.pi/2 or np.max(np.diff(expected))>=np.pi/2:
         raise ValueError("Start lower and use finer frequency steps to resolve the phase branch.")
+    if any(np.shape(s)!=(len(f),2,2) or not np.isfinite(s).all() for s in (short,long)):
+        raise ValueError("Channel arrays must be finite and match the frequency grid.")
     if any(np.min(abs(s[:,1,0]))<1e-6 for s in (short,long)):
         raise ValueError("Transmission null makes chain inversion unreliable.")
     a,b = s2t(short),s2t(long)
@@ -83,8 +85,12 @@ def solve(spec,out):
         model=dict(spec["pair"])
         if {"points","start_hz","stop_hz","frequency_hz"} & model.keys():
             raise ValueError("The pair model inherits the measurement grid.")
-        odd=pair.solve(dict(model,length_mm=delta*1e3,frequency_hz=f.tolist()))["modes"]["odd"]
-        data["Model"]=np.asarray(odd["alpha_np_per_m"])+1j*np.asarray(odd["beta_rad_per_m"])
+        data["Model"],result["nominal_impedance_diff_ohm"]=linefit.simulate(model,f,delta*1e3)
+    if "endpoint_fit" in spec:
+        if "pair" not in spec:
+            raise ValueError("Endpoint calibration requires a pair model.")
+        data["Calibrated"],result["endpoint_fit"]=linefit.calibrate(model,f,g,b,z,spec["endpoint_fit"])
+        result["warnings"].append("Effective parameters depend on assumed foil and plane spacing. They do not uniquely identify laminate or copper properties.")
     columns=dict(frequency_hz=f,root_separation=separation,determinant_error=det_error)
     charts=[]
     for name,unit,convert in [
@@ -93,6 +99,10 @@ def solve(spec,out):
         lines={key:convert(v) for key,v in data.items()}
         if "Model" in lines:
             result[name+" MAE "+unit]=float(np.mean(abs(lines["Model"]-lines["Measured"])))
+        if "Calibrated" in lines:
+            test=f>spec["endpoint_fit"]["band_hz"][1]
+            result["endpoint_fit"]["upper_"+name+"_MAE_"+unit]={
+                k:float(np.mean(abs(y[test]-lines["Measured"][test]))) for k,y in lines.items() if k!="Measured"}
         charts.append(dict(name=name,x=f/1e9,xunit="GHz",yunit=unit,lines=lines))
         columns.update({key+" "+unit:y for key,y in lines.items()})
     charts.append(dict(name="Eigenvalue separation",x=f/1e9,xunit="GHz",yunit="magnitude",
@@ -121,6 +131,13 @@ def solve(spec,out):
         result["Sdd21_phase_MAE_deg"]=float(np.mean(abs(phase_error)))
         charts.append(dict(name="Held-out transmission phase difference",x=f/1e9,
                            xunit="GHz",yunit="degrees",lines={"Wrapped error":phase_error}))
+        if "delay_fit_band_hz" in spec:
+            adjusted,audit=linefit.delay_check(f,h,predicted,spec["delay_fit_band_hz"])
+            result["delay_calibration"]=audit
+            columns["Sdd21_delay_adjusted_error_deg"]=adjusted
+            charts.append(dict(name="Transmission phase after low-band delay calibration",x=f/1e9,
+                               xunit="GHz",yunit="degrees",lines={"Residual":adjusted}))
+            result["warnings"].append("Delay calibration uses the middle channel at low frequencies. Only upper frequencies are reserved for this diagnostic. Raw scores remain unchanged.")
         result["warnings"].append("Holdout curves use the two measured channel lengths. Pair model errors refer only to propagation.")
     with (out/"comparison.csv").open("w",newline="",encoding="utf8") as stream:
         writer=csv.writer(stream)
