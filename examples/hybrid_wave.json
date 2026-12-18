@@ -1,0 +1,62 @@
+{
+  "baud_GBd": 4,
+  "frequency_hz": [
+    1000000000.0,
+    2000000000.0,
+    3000000000.0
+  ],
+  "sections": [
+    {
+      "type": "hybrid",
+      "board": "examples/bank_vias.kicad_pcb",
+      "nets": [
+        [
+          "TX1_P",
+          "TX1_N"
+        ],
+        [
+          "TX2_P",
+          "TX2_N"
+        ],
+        [
+          "TX3_P",
+          "TX3_N"
+        ],
+        [
+          "TX4_P",
+          "TX4_N"
+        ],
+        [
+          "TX5_P",
+          "TX5_N"
+        ],
+        [
+          "TX6_P",
+          "TX6_N"
+        ],
+        [
+          "TX7_P",
+          "TX7_N"
+        ],
+        [
+          "TX8_P",
+          "TX8_N"
+        ]
+      ],
+      "reference_net": "GND",
+      "bounds_mm": [
+        0.5,
+        0.2,
+        3.5,
+        13.7
+      ],
+      "via_margin_mm": 1.0,
+      "window": {
+        "mesh_mm": 0.8,
+        "air_mm": 0.3,
+        "curve_tolerance_mm": 0.018,
+        "port_mode": "wave"
+      }
+    }
+  ]
+}

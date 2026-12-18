@@ -1,7 +1,7 @@
 # Adaptive frequency sampling for PEC cutouts
 
 For a [cutout](CUTOUT.md) with a perfect electric conductor (PEC), add an
-`adaptive_sweep` object to the cutout JSON. Omit the key for a direct solve at
+`adaptive_sweep` object to the cutout JSON. Omit the key to evaluate the field system at
 every requested frequency. The first-order conductor perturbation model is
 unsupported in adaptive mode.
 
@@ -66,3 +66,29 @@ phase rotations can fall between probes. Absolute S error can translate into
 large relative errors in weak crosstalk or deep nulls. Compare against an
 independent dense direct sweep before relying on delay, peaks or threshold
 crossings. Check mesh convergence separately.
+
+## Reusing field solutions
+
+Set `factorization: "recycled"` with one worker. The solver builds an
+orthonormal basis from previously accepted direct field solutions. On
+sweeps longer than six frequencies it visits a spread of grid indices
+first. With adaptive sampling, the adaptive algorithm chooses the order.
+Output stays in increasing frequency order.
+
+The solver projects each new Maxwell system onto the basis, reconstructs
+the full fields and checks every driven terminal against the full sparse
+system. A trial needs a relative residual below 1e-8, reciprocity error
+below 1e-8 and spectral norm at most 1.000001 before surface loss. Failed
+trials trigger a direct solve and basis update. The basis restarts when
+adding another block would exceed 96 columns.
+
+Inspect `recycling.direct_indices` and `recycling.reused_indices` for
+zero-based indices in evaluation order. With adaptive interpolation some
+frequencies belong to neither list. Dense projections and extra memory
+can outweigh saved factorizations, especially for many ports. A small
+residual does not bound the field error near poles. Compare against
+`auto` at critical frequencies.
+
+Run `python -m benchmarks.recycle` and inspect
+`runs/recycle_benchmark/report.html` for time, residual and worst complex
+difference across all S entries on two synthetic fixtures.

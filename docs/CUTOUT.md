@@ -22,6 +22,10 @@ The second synthetic board is a numerical fixture with two outer traces and one 
 
 ## What the solver does
 
+See also [vector port profiles](VECTOR_PORTS.md) and the optional
+[unstructured volume mesher](LOCAL_MESH.md). The following description
+covers the default extruded mesh.
+
 The worker intersects all named copper with the rectangular region. A common polygon arrangement includes signal pads, filled pours, clearance boundaries, trace contours and drilled openings. The mesher extrudes triangles across the KiCad dielectric plies and splits each prism into three tetrahedra using consistent face diagonals. Ideal metal sheets constrain tangential electric field. Matching vertical walls connect the annular lands, with air in the drill. The dielectric model is evaluated per ply at each frequency. The default sheet model omits foil thickness, solder mask, connectors and discrete components. Options include [finite foil with exposed edge loss](FOIL_LOSS.md), [terminal refinement](PORTS.md) and first-order radiation. The default PEC calculation also omits resistive loss. Outer magnetic walls can affect results.
 
 First-order Nédélec edge elements solve the frequency-domain curl-curl equation. Single-return ports use width-averaged voltage integrals. For dual-return stripline the default is a transverse electrostatic projection. The same profile injects current and tests voltage. Feed polarity reverses for the opposite board face. The four solutions share a sparse factorization at each frequency. Exports include single-ended S4P, complex S/Y/Z tables, differential and common-mode response and field.vtu. The VTU coordinates are millimetres. The electric field is the cell average of the first-frequency solution for opposite near-end voltage waves of ±1/√2 V, before any reference shift. It is not normalized to one watt.

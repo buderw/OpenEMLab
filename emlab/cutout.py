@@ -68,6 +68,11 @@ def _geometry(spec):
         for drill in drills:
             if drill.intersects(box) and not any(layer in v.layers and (drill.equals(v.bore) or (v.backdrill and drill.equals(v.backdrill_bore))) for v,_ in holes):
                 raise ValueError("Unplated drill inside full-wave window is unsupported.")
+    unstructured=spec.get("volume_mesher","extruded")=="gmsh"
+    if spec.get("volume_mesher","extruded") not in ("extruded","gmsh"):
+        raise ValueError("Choose extruded or gmsh volume_mesher.")
+    if unstructured and (spec.get("finite_foil") or "edge_refinement_mm" in spec or any(v.backdrill for v,_ in holes)):
+        raise ValueError("Gmsh supports sheet copper without backdrills. Use refine boxes instead of edge_refinement_mm.")
     pieces=[(None,p) for p in [box,*metal.values(),*(b for _,b in holes)]]
     for via,_ in holes:
         if via.backdrill:
@@ -99,11 +104,17 @@ def _geometry(spec):
         step=_positive(region["pitch_mm"],"pitch_mm")
         if not (x0<=a<c<=x1 and y0<=b<d<=y1 and step<pitch):
             raise ValueError("Refinement must be inside the window with finer pitch.")
+        if unstructured:
+            continue
+        if "z_mm" in region:
+            raise ValueError("Local z_mm refinement requires volume_mesher=gmsh.")
         nx,ny=int(np.ceil((c-a)/step)),int(np.ceil((d-b)/step))
         if nx*ny+len(pieces)>1200:
             raise ValueError("Too many refinement tiles for a local solve.")
         xs,ys=np.linspace(a,c,nx+1),np.linspace(b,d,ny+1)
         pieces.extend((None,sh.box(u,v,w,h)) for u,w in zip(xs,xs[1:]) for v,h in zip(ys,ys[1:]))
+    if unstructured:
+        return board,metal,holes,None,None
     xy,tri,_=_planar(pieces,{},pitch)
     if not np.allclose([*xy.min(axis=0),*xy.max(axis=0)],box.bounds,atol=2e-6,rtol=0):
         raise ValueError("Window coordinates failed mesh checks.")
@@ -120,7 +131,7 @@ def _tip(via,depths):
     return depths[stop]+sign*drill["stub_mm"]
 
 
-def _volume(board,spec,xy,tri):
+def _volume(board,spec,xy,tri,metal=None,holes=None):
     # Depth denotes the upper face, or the sheet position for zero thickness.
     air=_positive(spec["air_mm"],"air_mm")
     subdivisions=spec.get("cells_per_ply",1)
@@ -171,6 +182,16 @@ def _volume(board,spec,xy,tri):
     z.append(z[-1]+air)
     tags.append(0)
     limit=34000 if len(spec.get("nets",[]))==16 else 24000
+    if spec.get("volume_mesher")=="gmsh":
+        from .unstructured import generate
+        xyz,cells,regions=generate(spec,z,depths,metal,holes,limit)
+        mesh=MeshTet((xyz*1e-3).T.copy(),cells.T.copy(),sort_t=False)
+        outer=xyz[mesh.facets[:,mesh.boundary_facets()].T]
+        low=np.array([*spec["bounds_mm"][:2],z[0]])
+        high=np.array([*spec["bounds_mm"][2:],z[-1]])
+        if not np.all(np.any(np.all(abs(outer-low)<1e-8,axis=1)|np.all(abs(outer-high)<1e-8,axis=1),axis=1)):
+            raise ValueError("Nonconforming Gmsh interior interface.")
+        return mesh,xyz,cells,depths,media,np.asarray(tags)[regions]
     if len(tags)*len(tri)*3>limit:
         raise ValueError(f"Preview limit of {limit} tetrahedra. Reduce the window or coarsen the mesh.")
     xyz=np.vstack([np.column_stack((xy,np.full(len(xy),h))) for h in z])
@@ -182,6 +203,25 @@ def _volume(board,spec,xy,tri):
     cells=np.vstack(rows)
     mesh=MeshTet((xyz*1e-3).T.copy(),cells.T.copy(),sort_t=False)
     return mesh,xyz,cells,depths,media,np.repeat(tags,3*len(tri))
+
+
+def _quality(xyz,cells,tags):
+    """Scale-free tetrahedron mean ratio, one for a regular tetrahedron."""
+    points=xyz[cells]
+    volume=abs(np.linalg.det(points[:,1:]-points[:,:1]))/6
+    edges=sum(np.sum((points[:,i]-points[:,j])**2,axis=1)
+              for i in range(4) for j in range(i))
+    if not np.isfinite(volume).all() or np.any(volume<=0):
+        raise ValueError("Degenerate volume mesh.")
+    ratio=12*(3*volume)**(2/3)/edges
+    active=np.flatnonzero(tags>=0)
+    if not len(active):
+        raise ValueError("No field cells in the cutout.")
+    worst=active[ratio[active].argmin()]
+    stats=dict(minimum=float(ratio[worst]),percentile_05=float(np.percentile(ratio[active],5)),
+               median=float(np.median(ratio[active])),worst_cell=int(worst),
+               worst_center_mm=points[worst].mean(axis=0).tolist())
+    return ratio,stats
 
 
 def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils):
@@ -234,6 +274,10 @@ def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils):
         wall=(right>=0)&(~planar)&(inside[left]!=inside[right])
         if not wall.any():
             raise ValueError("Missing barrel wall")
+        p,q,r=faces[wall].transpose(1,0,2)
+        measured=np.linalg.norm(np.cross(q-p,r-p),axis=1).sum()/2
+        if not np.isclose(measured,bore.length*(below-above),rtol=1e-4,atol=1e-9):
+            raise ValueError("Incomplete barrel wall. Check bore alignment and mesh.")
         groups['barrel'].extend(np.flatnonzero(wall))
         pec|=wall
         barrels[via.name]=int(wall.sum())
@@ -276,6 +320,7 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
     labels=connected_components(graph,directed=False)[1]
     signals=[]
     returns=[]
+    wave=[]
     columns=[]
     info=[]
     foils=spec.get("_foil",{})
@@ -283,8 +328,8 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
     if type(levels) is not int or not 0<=levels<=3:
         raise ValueError("port_refinements must be an integer from 0 through 3.")
     mode=spec.get("port_mode","auto")
-    if mode not in ("auto","single","split","quasi_tem"):
-        raise ValueError("Choose auto, single, split or quasi_tem port_mode.")
+    if mode not in ("auto","single","split","quasi_tem","wave"):
+        raise ValueError("Choose auto, single, split, quasi_tem or wave port_mode.")
     for x,end in [(x0,"near"),(x1,"far")]:
         layers=spec[end+"_layers"]
         if len(layers) not in (2,3) or len(set(layers))!=len(layers):
@@ -307,8 +352,8 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
         if (mode=="single" and len(grounds)!=1) or (mode=="split" and len(grounds)!=2):
             raise ValueError("Single needs one return and split needs two returns.")
         actual=("quasi_tem" if len(grounds)==2 else "single") if mode=="auto" else mode
-        if levels and actual!="quasi_tem":
-            raise ValueError("port_refinements requires quasi_tem profiles at both ends.")
+        if levels and actual not in ("quasi_tem","wave"):
+            raise ValueError("port_refinements requires quasi_tem or wave profiles at both ends.")
         side=np.all(abs(faces[:,:,0]-x)<2e-6,axis=1)
         electrodes=[]
         end_returns=set()
@@ -343,7 +388,7 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
                     else:
                         end_returns.add(int(groups[0]))
                 count+=len(ids)
-                if actual!="quasi_tem":
+                if actual not in ("quasi_tem","wave"):
                     feed=asm(vertical,FacetBasis(mesh,basis.elem,facets=ids))[free]
                     feeds.append(np.sign(b-a)*feed/(section.length*1e-3))
             if len(np.unique(labels[sig_nodes]))!=1:
@@ -361,8 +406,8 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
         if len(end_returns)>len(grounds):
             raise ValueError("Disconnected returns across port electrodes.")
         returns.append(end_returns)
-        if actual=="quasi_tem":
-            profile,cap,calibration=project(mesh,basis,free,np.flatnonzero(side&~pec),tags,media,electrodes,levels)
+        if actual in ("quasi_tem","wave"):
+            profile,cap,calibration=project(mesh,basis,free,np.flatnonzero(side&~pec),tags,media,electrodes,levels,wave if actual=="wave" else None)
             if calibration:
                 info[-n]["port_refinement"]=calibration
             columns.extend(profile.T)
@@ -370,7 +415,7 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
                 row["port_capacitance_F_per_m"]=values.tolist()
     if returns[0]!=returns[1] or len(set(signals))!=n or signals[:n]!=signals[n:] or returns[0].intersection(signals):
         raise ValueError("Disconnected or shorted signal and return paths within the cutout.")
-    return np.column_stack(columns),info
+    return np.column_stack(columns),info,wave
 
 
 def _surfaces(spec,board,metal,groups,mesh,f):
@@ -476,8 +521,9 @@ def solve(spec,out=None,*,bank=False):
         if any(v.backdrill for v,_ in holes):
             raise ValueError("Use sheet mode for backdrills.")
         spec["_foil"]={layer:_positive(board.thickness.get(layer),"foil thickness") for layer in board.layers}
-    mesh,xyz,cells,depths,media,tags=_volume(board,spec,xy,tri)
+    mesh,xyz,cells,depths,media,tags=_volume(board,spec,xy,tri,metal,holes)
     pec,coverage,barrels,center,faces,groups=_boundaries(spec['reference_net'],mesh,xyz,cells,depths,tags,metal,holes,spec.get("_foil",{}))
+    quality,quality_stats=_quality(xyz,cells,tags)
     basis=Basis(mesh,ElementTetN1())
     free=basis.complement_dofs(basis.get_dofs(facets=np.flatnonzero(pec)))
     edge_limit=36000 if bank else 17000
@@ -486,7 +532,7 @@ def solve(spec,out=None,*,bank=False):
     for end,x in zip(("near","far"),spec["bounds_mm"][::2]):
         if end+"_layers" not in spec:
             spec[end+"_layers"]=_infer_layers(spec,metal,board.layers,x)
-    G,ports=_feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media)
+    G,ports,wave=_feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media)
     K=asm(stiffness,basis)[free][:,free]
     terms=[]
     for i,mat in enumerate(media):
@@ -506,11 +552,18 @@ def solve(spec,out=None,*,bank=False):
     if lossy:
         surfaces,smooth=_surfaces(spec,board,metal,groups,mesh,f)
     backend=spec.get("factorization","auto")
-    if backend not in ("auto","pivoted"):
-        raise ValueError("Use auto or pivoted factorization.")
+    if backend not in ("auto","pivoted","recycled"):
+        raise ValueError("Use auto, recycled or pivoted factorization.")
+    recycle=None
+    if backend=="recycled":
+        if workers>1:
+            raise ValueError("Recycled sweeps require one worker.")
+        from .recycle import Snapshots
+        recycle=Snapshots(nports)
     fallbacks=[]
     nnz={}
     residual={}
+    modal={}
     def evaluate(i):
         freq=f[i]
         k=2*np.pi*freq/299792458.
@@ -518,18 +571,34 @@ def solve(spec,out=None,*,bank=False):
         base=K-k*k*sum(m*eps[i] for m,eps in terms)
         for region,B in sides:
             base=base+1j*k*np.sqrt(terms[region][1][i])*B
-        A=bmat([[base,coupling],[coupling.T,-eye(nports)/drive]],format="csc")
+        profiles,block=G,coupling
+        if wave:
+            from .eigenport import solve as modes
+            profiles=np.zeros_like(G)
+            modal[i]=dict(frequency_hz=float(freq))
+            for end,data,start in zip(("near","far"),wave,(0,nports//2)):
+                rows,values,modal[i][end]=modes(data,k,[e[i].real for _,e in terms])
+                profiles[rows,start:start+nports//2]=values
+            block=csc_matrix(profiles)
+        A=bmat([[base,block],[block.T,-eye(nports)/drive]],format="csc")
         # Try to preserve the symbolic ordering of this complex symmetric
         # system. Require a residual check for *each* driven terminal. Near
         # zero pivots and cavity poles can force standard partial pivoting.
-        scales=np.linalg.norm(2*drive*G,axis=0)
-        for symmetric in ([True,False] if backend=="auto" else [False]):
+        scales=np.linalg.norm(2*drive*profiles,axis=0)
+        trial=recycle.trial(base,profiles,drive,rhs) if recycle else None
+        options_list=[False] if backend=="pivoted" else [True,False]
+        if trial is not None:
+            options_list.insert(0,None)
+        for symmetric in options_list:
             options=dict(diag_pivot_thresh=0.,options={"SymmetricMode":True}) if symmetric else {}
             try:
-                factor=splu(A,permc_spec="MMD_AT_PLUS_A",**options)
-                nnz[i]=factor.nnz
-                solution=factor.solve(rhs)
-                del factor
+                if symmetric is None:
+                    solution=trial
+                else:
+                    factor=splu(A,permc_spec="MMD_AT_PLUS_A",**options)
+                    nnz[i]=factor.nnz
+                    solution=factor.solve(rhs)
+                    del factor
             except RuntimeError as exc:
                 if not symmetric:
                     raise ValueError("Sparse factorization failed. Check the mesh and frequency.") from exc
@@ -537,15 +606,21 @@ def solve(spec,out=None,*,bank=False):
                 continue
             delta=A@solution-rhs
             fields=solution[:-nports]
-            sample=G.T@fields-np.eye(nports)
+            sample=profiles.T@fields-np.eye(nports)
             residual[i]=float(np.maximum(np.linalg.norm(delta[:-nports],axis=0)/scales,
                                          np.linalg.norm(delta[-nports:],axis=0)/2).max())
-            if not symmetric or (residual[i]<1e-8 and np.max(abs(sample-sample.T))<1e-8
+            if symmetric is False or (residual[i]<1e-8 and np.max(abs(sample-sample.T))<1e-8
                                  and np.linalg.norm(sample,ord=2)<=1.000001):
                 break
-            fallbacks.append(i)
+            if symmetric:
+                fallbacks.append(i)
         if not np.isfinite(residual[i]) or residual[i]>1e-6:
             raise ValueError(f"Large residual at {freq:g} Hz. Check low-frequency conditioning and mesh.")
+        if recycle:
+            if symmetric is None:
+                recycle.accepted.append(i)
+            else:
+                recycle.add(i,fields)
         if lossy:
             change,baseline,fraction=_perturb(basis,free,fields,surfaces,smooth,i,freq,z0)
             controls.append(sample+baseline)
@@ -557,12 +632,22 @@ def solve(spec,out=None,*,bank=False):
             vector[free]=(fields[:,0]-fields[:,1])/np.sqrt(2)
             electric=basis.interpolate(vector).mean(axis=-1).T
             meshio.write_points_cells(Path(out)/"field.vtu",xyz,[("tetra",cells)],
-                cell_data={"material_id":[tags],"E_real_V_m":[electric.real],"E_imag_V_m":[electric.imag]})
+                cell_data={"material_id":[tags],"mean_ratio":[quality],"E_real_V_m":[electric.real],"E_imag_V_m":[electric.imag]})
         return sample
     sweep_info=None
     if adaptive is not None:
         from .adaptive import sweep
         samples,sweep_info=sweep(f,evaluate,adaptive)
+    elif recycle and len(f)>6:
+        # Seed the space across the band before attempting intermediate points.
+        seeds=np.unique(np.rint((len(f)-1)*np.array([0,1,.5,.15,.85])).astype(int))
+        order=[*map(int,seeds),*sorted(set(range(len(f)))-set(seeds))]
+        samples=[None]*len(f)
+        for i in order:
+            samples[i]=evaluate(i)
+        if lossy:
+            controls=[controls[i] for i in np.argsort(order)]
+            losses=[losses[i] for i in np.argsort(order)]
     elif workers>1:
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -573,7 +658,7 @@ def solve(spec,out=None,*,bank=False):
     s=shift_reference(np.array(samples),f,delays)
     result=dict(frequency_hz=f.tolist(),s_real=s.real.tolist(),s_imag=s.imag.tolist(),z0_ohm=z0,
                 field_frequency_hz=float(f[0]),window_mm=spec["bounds_mm"],dielectrics=media,
-                mesh=dict(peak_factor_nnz=max(nnz.values()),tetrahedra=len(cells),free_edges=len(free),copper_facets=coverage,barrel_facets=barrels,
+                mesh=dict(mean_ratio=quality_stats,volume_mesher=spec.get("volume_mesher","extruded"),peak_factor_nnz=max(nnz.values()),tetrahedra=len(cells),free_edges=len(free),copper_facets=coverage,barrel_facets=barrels,
                           material_ids={i:m["name"] for i,m in enumerate(media)}),
                 shield=shield_info,ports=ports,removed_delay_ps=delays,max_relative_residual=max(residual.values()),
                 frequency_workers=workers,sidewalls=walls,adaptive_sweep=sweep_info,
@@ -584,6 +669,12 @@ def solve(spec,out=None,*,bank=False):
                           "Port truncation and sidewall choice affect reflection. Sweep window and mesh before relying on results.",
                           "Matched delay removal shifts phase only. It does not correct port mismatch."])
 
+    if spec.get("volume_mesher")=="gmsh":
+        result["warnings"].append("Unstructured mesh. Refine along the full signal path and at transitions. Refining only the port regions can worsen reflection. Check a straight control and compare complex S across meshes.")
+    if recycle:
+        result["recycling"]=dict(direct_indices=recycle.direct,reused_indices=recycle.accepted,
+                                  final_basis_size=recycle.Q.shape[1])
+        result["warnings"].append("Reduced field solutions are checked against the full system. Verify near resonances with direct solves.")
     if finite:
         result["foil_thickness_mm"]=spec["_foil"]
         result["mesh"]["pec_volume_cells"]=int(np.count_nonzero(tags==-1))
@@ -595,6 +686,10 @@ def solve(spec,out=None,*,bank=False):
         result["warnings"].append("Magnetic transverse walls can support artificial cavity resonances.")
     if walls=="radiation":
         result["warnings"].append("First-order local radiation on transverse walls is approximate at grazing incidence.")
+    if wave:
+        for end,row in zip(("near","far"),ports[::nports//2]):
+            row["wave_modes"]=[dict(frequency_hz=modal[i]["frequency_hz"],**modal[i][end]) for i in sorted(modal)]
+        result["warnings"].append("Vector wave profiles use real permittivity and magnetic lateral boundaries. Only the selected terminals are loaded.")
     if any(p["port_mode"]=="quasi_tem" for p in ports):
         result["warnings"].append("Static port profiles at nominal permittivity. No higher-order modal termination.")
     if spec.get("port_refinements"):

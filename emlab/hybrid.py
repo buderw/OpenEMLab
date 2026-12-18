@@ -8,7 +8,7 @@ from .board import Board, GRID, _positive
 
 _LINE = {"cells_per_height", "padding_heights", "rho_ohm_m", "include_fields",
          "trace_roughness", "plane_roughness", "face_roughness", "gap_material"}
-_WINDOW = {"mesh_mm", "air_mm", "curve_tolerance_mm", "edge_refinement_mm", "refine",
+_WINDOW = {"volume_mesher", "mesh_mm", "air_mm", "curve_tolerance_mm", "edge_refinement_mm", "refine",
            "cells_per_ply", "ply_grading", "port_mode", "port_refinements", "near_layers", "far_layers",
            "conductor", "plating_mm", "barrel_roughness", "rho_ohm_m", "trace_roughness",
            "plane_roughness", "face_roughness", "adaptive_sweep", "sidewalls",
@@ -44,7 +44,7 @@ def _join(section, end, line, metal):
             layers[0] != layer or any(ref not in layers[1:] for ref in refs)):
         raise ValueError(f"{key} must match adjoining line layers {[layer, *refs]}.")
     mode = section.get("port_mode", "auto")
-    if mode not in ("auto", "quasi_tem", "single" if len(refs) == 1 else "split"):
+    if mode not in ("auto", "quasi_tem", "wave", "single" if len(refs) == 1 else "split"):
         raise ValueError(f"Incompatible port_mode for {end} return layers.")
     x0, y0, x1, y1 = section["bounds_mm"]
     x = x0 if end == "near" else x1

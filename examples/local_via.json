@@ -1,0 +1,48 @@
+{
+  "board": "examples/transition.kicad_pcb",
+  "nets": [
+    "DP+",
+    "DP-"
+  ],
+  "reference_net": "GND",
+  "bounds_mm": [
+    1.5,
+    0.9,
+    6.5,
+    4.1
+  ],
+  "near_layers": [
+    "F.Cu",
+    "In1.Cu"
+  ],
+  "far_layers": [
+    "B.Cu",
+    "In1.Cu"
+  ],
+  "air_mm": 0.7,
+  "mesh_mm": 0.51,
+  "curve_tolerance_mm": 0.012,
+  "frequency_hz": [
+    2000000000,
+    3200000000,
+    4000000000
+  ],
+  "port_mode": "wave",
+  "port_refinements": 2,
+  "volume_mesher": "gmsh",
+  "refine": [
+    {
+      "bounds_mm": [
+        3.55,
+        1.7,
+        4.45,
+        3.3
+      ],
+      "z_mm": [
+        -0.08,
+        0.38
+      ],
+      "pitch_mm": 0.13
+    }
+  ]
+}

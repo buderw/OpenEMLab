@@ -152,7 +152,21 @@ def run(args):
         if kind=="route":
             result["route"]=details["route_metadata"]
         if kind=="cutout":
-            for key in ("adaptive_sweep","factorization","pivot_fallback_indices","sidewalls","shield","frequency_workers","via_geometry","foil_thickness_mm"):
+            for port in details["ports"]:
+                if "wave_modes" not in port:
+                    continue
+                modes=port["wave_modes"]
+                axis=np.asarray([m["frequency_hz"] for m in modes])/1e9
+                end=port["end"].capitalize()
+                if len({len(m["effective_indices"]) for m in modes})==1:
+                    lines={f"Index rank {j+1}":np.asarray([m["effective_indices"][j] for m in modes])
+                           for j in range(len(modes[0]["effective_indices"]))}
+                    extra.append(dict(name=end+" wave port · effective indices",x=axis,
+                                      xunit="GHz",yunit="index",lines=lines))
+                extra.append(dict(name=end+" wave port · projection mismatch",x=axis,
+                                  xunit="GHz",yunit="fraction",lines={
+                                      "Worst terminal":np.asarray([max(m["projection_error"]) for m in modes])}))
+            for key in ("recycling","adaptive_sweep","factorization","pivot_fallback_indices","sidewalls","shield","frequency_workers","via_geometry","foil_thickness_mm"):
                 if key in details:
                     result[key]=details[key]
             for key in ("window_mm","ports","mesh","removed_delay_ps","max_relative_residual","field_frequency_hz","dielectrics"):

@@ -41,6 +41,7 @@ a geometric short between them inside the computational window. Inspect
 | `auto` (default) | Detect a second adjacent return with the same net, including when only one was named. Use the static profile for two returns and the original width-averaged feed for one. |
 | `single` | Use exactly one adjacent return. Specify it explicitly for ambiguous stripline ports. |
 | `split` | Combine the two signed voltage integrals with normalized inverse-distance weights. This is a geometric approximation. |
+| `wave` | Solve [vector waveguide modes](VECTOR_PORTS.md) at each sampled frequency and project onto the selected terminals. |
 | `quasi_tem` | Solve transverse electrostatics at each end. Use the terminal profiles for both excitation and observation. |
 
 The static solve uses the actual triangular end face. Each selected signal
@@ -79,6 +80,7 @@ No measured S-parameters enter the transform.
 
 ### Boundary and geometry choices
 
+* [Unstructured tetrahedra](LOCAL_MESH.md) allow depth-limited refinement of sheet models.
 * `sidewalls` defaults to `pmc`. Choose `radiation` to add an outgoing
   first-order term to the transverse exterior faces. For exp(+jωt) the
   curl-curl matrix receives +j k₀ √εᵣ times the tangential face mass
@@ -116,6 +118,9 @@ passivity violation before the optional loss correction. See
 `pivot_fallback_indices`. Set `factorization: "pivoted"` for a direct
 cross-check. Low-frequency ill-conditioning and resonances may remain.
 Compare complex responses using both settings for critical studies.
+
+Set `factorization: "recycled"` to [reuse a field basis](ADAPTIVE.md#reusing-field-solutions)
+with a full residual check at each solved frequency.
 
 For direct PEC sweeps, `frequency_workers` can run one to four independent
 factorizations concurrently. More workers increase peak memory. Default

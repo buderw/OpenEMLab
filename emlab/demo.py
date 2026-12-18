@@ -66,6 +66,7 @@ STUDIES = [
     ("rfheat","rfheat","rfheat","RF electrothermal feedback","Per-face conductor loss and dielectric heating under three tones"),
     ("macromodel","macromodel","macromodel","Four-port vector fit","Passivity, state-space pulse replay and SPICE export"),
     ("layered3d","pair3d","layered3d","Layered 3D stripline","Finite-thickness metal with surface impedance and multiple dielectrics"),
+    ("wave_port","cutout","wave_port","Vector wave ports","Frequency-dependent modes and projection error on a coupled microstrip"),
     ("port_refined","cutout","port_refined","Stripline port refinement","Compare transverse impedance estimates at successive mesh levels"),
     ("port_control","cutout","port_control","Stripline port control","Two reference planes with an electrostatic feed profile"),
     ("cutout","cutout","cutout","Imported 3D reference","Straight KiCad pair with four local feeds"),
@@ -190,7 +191,7 @@ h1{font-size:clamp(30px,4vw,46px);margin:12px 0}main{display:grid;grid-template-
 h2{grid-column:1/-1;margin:20px 0 0}h3{margin:10px 0;font-size:19px}article{background:white;padding:22px;border-radius:14px;border:1px solid #d5e1eb;display:flex;flex-direction:column}
 article:hover{border-color:#0d817c}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}p{margin:0 0 18px;color:#49627b}
 strong{margin-top:auto}small,footer{color:#046c66;font-weight:600}footer{margin-top:18px;font-size:14px}footer a{margin-right:12px}
-</style><header><b>OPENEMLAB &nbsp; / &nbsp; 0.8.0</b><h1>Study library</h1>Local engineering preview · Synthetic designs · Select a study title to inspect the results.<br><a style="color:#86e4d1" href="../docs/catalog/coverage.html">Explore vendor feature coverage ↗</a></header>
+</style><header><b>OPENEMLAB &nbsp; / &nbsp; 0.9.0</b><h1>Study library</h1>Local engineering preview · Synthetic designs · Select a study title to inspect the results.<br><a style="color:#86e4d1" href="../docs/catalog/coverage.html">Explore vendor feature coverage ↗</a></header>
 <main>"""+cards+"""</main><p>Losses are positive dB. Timing budgets are illustrative. No DDR5 compliance claim.</p></html>""",encoding="utf-8")
 
 

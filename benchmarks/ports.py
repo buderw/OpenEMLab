@@ -6,7 +6,7 @@ import numpy as np
 from emlab import cutout, network, pair, report
 
 
-def run(out):
+def run(out,include_gmsh=False):
     out.mkdir(parents=True,exist_ok=True)
     cfg=json.loads(Path("examples/port_control.json").read_text())
     cfg["frequency_hz"]=np.linspace(2e9,9e9,15).tolist()
@@ -21,17 +21,33 @@ def run(out):
                  assumptions="Synthetic lossless straight line. Independent 2D model with the same nominal cross section. No launch or hardware correlation.",
                  settings=cfg,control=target,studies={})
     curves={"2D reference":ref}
-    for label,opts in [
+    studies=[
             ("Single return",dict(port_mode="single",near_layers=["In1.Cu","F.Cu"],far_layers=["In1.Cu","F.Cu"])),
             ("Split return",dict(port_mode="split")),
             ("Static profile, coarse",dict(cells_per_ply=1,edge_refinement_mm=[.075])),
             ("Static profile, refined",{}),
-            ("Refined terminal impedance",dict(port_refinements=3))]:
+            ("Refined terminal impedance",dict(port_refinements=3))]
+    if include_gmsh:
+        common=dict(volume_mesher="gmsh",port_mode="wave",port_refinements=3,
+                    mesh_mm=.46,cells_per_ply=2)
+        ends=[dict(bounds_mm=[x,1.65,x+.23,3.35],z_mm=[-.03,.33],pitch_mm=.1)
+              for x in (2.,5.77)]
+        studies.extend([
+            ("Gmsh baseline", common),
+            ("Gmsh ends only", dict(common,refine=ends)),
+            ("Gmsh along both traces", dict(common,refine=[
+                dict(bounds_mm=[2,y-.23,6,y+.23],z_mm=[.06,.24],pitch_mm=.11)
+                for y in (2.1,2.9)]))])
+        results["mesh_warning"]="Check propagation as well as terminal convergence. A finer end face alone can increase error."
+    for label,opts in studies:
         start=perf_counter()
-        r=cutout.solve(dict(cfg,**opts))
+        job=dict(cfg,**opts)
+        if job.get("volume_mesher")=="gmsh":
+            job.pop("edge_refinement_mm")
+        r=cutout.solve(job)
         s=modes(r)
         curves[label]=s
-        results["studies"][label]=dict(settings=opts,elapsed_s=perf_counter()-start,
+        results["studies"][label]=dict(settings=job,quality=r["mesh"]["mean_ratio"],elapsed_s=perf_counter()-start,
             tetrahedra=r["mesh"]["tetrahedra"],max_relative_residual=r["max_relative_residual"],
             peak_complex_reflection_error=float(abs(s[:,0,0]-ref[:,0,0]).max()),
             peak_complex_transmission_error=float(abs(s[:,1,0]-ref[:,1,0]).max()))
@@ -47,4 +63,8 @@ def run(out):
 
 
 if __name__=="__main__":
-    print(json.dumps(run(Path("runs/port_benchmark"))["studies"],indent=2))
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--gmsh", action="store_true", help="include optional unstructured mesh studies")
+    args=parser.parse_args()
+    print(json.dumps(run(Path("runs/port_benchmark"),args.gmsh)["studies"],indent=2))

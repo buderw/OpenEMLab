@@ -5,7 +5,7 @@ power delivery and thermal analysis. Run a study from the command line or
 edit its inputs in a local browser. Each study writes its results to disk
 so you can inspect the assumptions and repeat the calculation.
 
-**0.8.0 · Engineering preview** · [Apache 2.0](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Feature coverage](docs/catalog/README.md) · [Build plan](BUILD_PLAN.md)
+**0.9.0 · Engineering preview** · [Apache 2.0](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Feature coverage](docs/catalog/README.md) · [Build plan](BUILD_PLAN.md)
 
 The examples use synthetic boards and device models. Validation includes
 analytical checks, mesh studies and software comparisons. Independent
@@ -13,6 +13,13 @@ hardware and commercial solver correlation are still pending. Use these
 results for exploration and cross-checks before design sign-off.
 
 ## Check the field solver
+
+The 0.9 preview adds [frequency-dependent vector port profiles](docs/VECTOR_PORTS.md),
+[local tetrahedral refinement](docs/LOCAL_MESH.md) and
+[reduced frequency sweeps](docs/ADAPTIVE.md#reusing-field-solutions).
+These are opt-in. Try the [eight-pair wave port example](examples/hybrid_wave.json)
+with `python -m emlab osfp examples/hybrid_wave.json -o runs/hybrid_wave`.
+Only the local tetrahedral option needs the separate Gmsh package.
 
 The [cutout guide](docs/PORTS.md) covers two-plane stripline feeds,
 first-order radiation boundaries, [via lands and backdrills](docs/PADSTACKS.md),

@@ -19,7 +19,7 @@ def radiation(mesh,basis,free,tags,pec):
     return [(int(k),_surface(mesh,basis,ids[region==k])[free][:,free]) for k in np.unique(region)]
 
 
-def project(mesh,basis,free,ids,tags,media,electrodes,levels=0):
+def project(mesh,basis,free,ids,tags,media,electrodes,levels=0,wave=None):
     """Solve div(eps grad V)=0 on port triangles for each unit terminal.
 
     D maps nodal potentials to Nedelec coefficients for -grad V on the
@@ -33,7 +33,8 @@ def project(mesh,basis,free,ids,tags,media,electrodes,levels=0):
     D=coo_matrix((np.tile([1.,-1.],len(ed)),(np.repeat(np.arange(len(ed)),2),cols)),
                  shape=(len(ed),len(vertices))).tocsc()
     region=tags[mesh.f2t[0,ids]]
-    B=sum(media[k]["er"]*_surface(mesh,basis,ids[region==k])[ed][:,ed] for k in np.unique(region))
+    masses={k:_surface(mesh,basis,ids[region==k])[ed][:,ed] for k in np.unique(region)}
+    B=sum(media[k]["er"]*m for k,m in masses.items())
     K=(D.T@B@D).tocsc()
     potential=np.zeros((len(vertices),len(electrodes)))
     # All non-signal conductors at the port face are held at reference.
@@ -61,4 +62,8 @@ def project(mesh,basis,free,ids,tags,media,electrodes,levels=0):
         er=np.array([media[k]["er"] for k in region])
         T,diagnostics=calibrate(mesh,vertices,ids,ends[:,fixed].T,er,potential,gram,levels)
         profile=profile@T
+    if wave is not None:
+        from .eigenport import prepare
+        rows=np.searchsorted(free,basis.edge_dofs[0,ed[~fixed]])
+        wave.append(prepare(mesh,ids,vertices,ends,fixed,interior,D,fields,region,masses,rows,T if levels else None))
     return profile,gram*8.8541878128e-12,diagnostics
