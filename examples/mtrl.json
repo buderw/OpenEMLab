@@ -1,0 +1,85 @@
+{
+  "source": "https://github.com/ZiadHatab/SMA-PCB-mTRL-kit",
+  "band_hz": [
+    100000000.0,
+    14000000000.0
+  ],
+  "effective_er_estimate": 3.5,
+  "width_mm": 2.941094,
+  "lines": [
+    {
+      "file": "runs/public_mtrl/line_0_0mm.s2p",
+      "length_mm": 0.0
+    },
+    {
+      "file": "runs/public_mtrl/line_2_5mm.s2p",
+      "length_mm": 2.5
+    },
+    {
+      "file": "runs/public_mtrl/line_10_0mm.s2p",
+      "length_mm": 10.0
+    },
+    {
+      "file": "runs/public_mtrl/line_15_0mm.s2p",
+      "length_mm": 15.0
+    },
+    {
+      "file": "runs/public_mtrl/line_50_0mm.s2p",
+      "length_mm": 50.0
+    }
+  ],
+  "short": {
+    "file": "runs/public_mtrl/short_0_0mm.s2p"
+  },
+  "switch_terms": {
+    "forward": {
+      "file": "runs/public_mtrl/Gamma_21.s1p"
+    },
+    "reverse": {
+      "file": "runs/public_mtrl/Gamma_12.s1p"
+    }
+  },
+  "dut": {
+    "file": "runs/public_mtrl/step_line.s2p",
+    "width_mm": 0.88,
+    "length_mm": 20
+  },
+  "models": {
+    "Static": {
+      "height_mm": 1.6,
+      "thickness_mm": 0.035,
+      "er": 4.4,
+      "tan_delta": 0.02,
+      "dielectric_model": "wideband",
+      "reference_hz": 1000000000.0,
+      "rho_ohm_m": 1.724e-08,
+      "cells_per_height": 16
+    },
+    "Dispersive": {
+      "height_mm": 1.6,
+      "thickness_mm": 0.035,
+      "er": 4.4,
+      "tan_delta": 0.02,
+      "dielectric_model": "wideband",
+      "reference_hz": 1000000000.0,
+      "rho_ohm_m": 1.724e-08,
+      "cells_per_height": 16,
+      "dispersion": "kirschning"
+    },
+    "Line fit": {
+      "height_mm": 1.6,
+      "thickness_mm": 0.035,
+      "er": 4.4,
+      "tan_delta": 0.02,
+      "dielectric_model": "wideband",
+      "reference_hz": 1000000000.0,
+      "rho_ohm_m": 1.724e-08,
+      "cells_per_height": 16,
+      "dispersion": "kirschning",
+      "fit_band_hz": [
+        500000000.0,
+        3000000000.0
+      ]
+    }
+  }
+}

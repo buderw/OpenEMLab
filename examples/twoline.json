@@ -1,0 +1,51 @@
+{
+  "source": "https://www.ieee802.org/3/cd/public/channel/index.html",
+  "short": {
+    "file": "runs/te_measured/11p75.s4p",
+    "order": [
+      1,
+      3,
+      2,
+      4
+    ],
+    "length_mm": 44.45
+  },
+  "long": {
+    "file": "runs/te_measured/40.s4p",
+    "order": [
+      1,
+      3,
+      2,
+      4
+    ],
+    "length_mm": 762.0
+  },
+  "holdout": {
+    "file": "runs/te_measured/27.s4p",
+    "order": [
+      1,
+      3,
+      2,
+      4
+    ],
+    "length_mm": 431.8
+  },
+  "effective_er_estimate": 3.5,
+  "band_hz": [
+    10000000.0,
+    20000000000.0
+  ],
+  "pair": {
+    "kind": "stripline",
+    "width_mm": 0.14605,
+    "gap_mm": 0.15875,
+    "height_mm": 0.11,
+    "top_height_mm": 0.11,
+    "thickness_mm": 0.035,
+    "er": 3.5,
+    "tan_delta": 0.004,
+    "rho_ohm_m": 1.724e-08,
+    "dielectric_model": "wideband",
+    "reference_hz": 1000000000.0
+  }
+}

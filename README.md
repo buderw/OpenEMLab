@@ -7,10 +7,19 @@ so you can inspect the assumptions and repeat the calculation.
 
 **0.9.0 · Engineering preview** · [Apache 2.0](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Feature coverage](docs/catalog/README.md) · [Build plan](BUILD_PLAN.md)
 
-The examples use synthetic boards and device models. Validation includes
-analytical checks, mesh studies and software comparisons. Independent
-hardware and commercial solver correlation are still pending. Use these
-results for exploration and cross-checks before design sign-off.
+The demo library uses synthetic boards and device models. Two optional
+[measured PCB benchmarks](docs/HARDWARE.md) compare propagation and
+stepped-line scattering with published VNA data. Use these results for
+exploration and cross-checks. Production launches and connector models
+still require independent validation.
+
+## Compare with measured boards
+
+Run `python -m benchmarks.mtrl` for a calibrated FR-4 stepped microstrip
+or `python -m benchmarks.backplane` for differential backplane measurements.
+The first run downloads files from the publishers. Open `runs/mtrl/report.html`
+or `runs/twoline/report.html` to review errors and assumptions. Both analyses
+also accept local inputs through the `mtrl` and `twoline` CLI commands.
 
 ## Check the field solver
 
