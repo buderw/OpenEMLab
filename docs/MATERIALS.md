@@ -60,7 +60,40 @@ Trace and plane settings are independent. The defaults use smooth copper. Resist
 * **hammerstad** takes rms_um in **micrometres**. The [Hammerstad–Jensen correction, equation 11.83](https://qucs.sourceforge.net/docs/technical/technical.pdf#page=172) adds Rs × (2/π) atan(1.4 (RMS/δ)²) to resistance. This model omits the accompanying phase change. Do not use RMS, mean roughness Ra and peak-to-valley Rz interchangeably.
 * **huray** takes one positive sphere radius radius_um in **micrometres** and a nonnegative dimensionless Hall–Huray surface_ratio = 4πa²N/Aflat. With u = a/δ, the excess impedance divided by Rs is 1.5 × surface_ratio × [u² + j u(u+1)] / [u² + u + 0.5]. Its real component matches the [snowball loss equation](https://www.ieee802.org/3/bj/public/tools/Reference__DkDf_AlegbraicModel_v2.04.pdf#page=15). Its imaginary component supplies the [causal phase correction](https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v252/en/Subsystems/Q3DExtractor/Content/HFSS/HurayModel.htm). Use a measured or fitted radius and area ratio. An RMS value alone does not determine them.
 
-In the 2D model each excess sheet impedance is weighted by the squared normalized surface current from the vacuum field solution. The existing finite trace DC resistance remains unchanged and the ground planes still have zero DC resistance. The 3D solver applies the surface impedance directly and requires sufficiently thick conductors. Neither method resolves microscopic copper features or assigns separate texture parameters to opposing faces of one conductor. Using Df extracted from total measured channel loss can double-count conductor roughness.
+In the 2D model each excess sheet impedance is weighted by the squared normalized surface current from the vacuum field solution. The existing finite trace DC resistance remains unchanged and the ground planes still have zero DC resistance. The 3D solver applies the surface impedance directly and requires sufficiently thick conductors. Both use effective surface models. Use face_roughness to override individual faces. Using Df extracted from total measured channel loss can double-count conductor roughness.
+
+## Additional roughness models
+
+* **modified_hammerstad** takes rms_um and roughness_factor (RF at least 1).
+  The [DesignCon correction, Eq. 4](https://www.simberian.com/AppNotes/14-WA2_Shlepnev_Nwachukwu_DesignCon2012_final.pdf#page=16)
+  multiplies the smooth impedance by 1 + (RF - 1) (2/pi) atan(x), where
+  x = 1.4 (RMS / skin depth) squared. This frequency-dependent real multiplier
+  does not enforce causality.
+* **causal_hammerstad** has the same resistance. Its excess reactance comes
+  from the impedance dispersion integral, assuming the same loss law across
+  all positive frequencies. This continuation is specific to OpenEMLab.
+  It does not guarantee causality of the rest of the channel or a more
+  accurate loss fit.
+* **multi_huray** takes a populations array with 1 to 32 entries. Each
+  entry supplies radius_um and surface_ratio for one population relative
+  to the same flat area. Excess impedances add to one smooth baseline.
+  Avoid counting the same population twice.
+
+See the [wave-port example](../examples/causal_via.json) and
+[broadband measurements](STRIPLINE_MATERIALS.md). For a 2D pair, a
+surface override can be written as follows.
+
+```json
+{
+  "face_roughness": {
+    "trace_bottom": {"model":"causal_hammerstad","rms_um":0.68,"roughness_factor":1.3},
+    "plane_lower": {"model":"multi_huray","populations":[
+      {"radius_um":0.2,"surface_ratio":0.4},
+      {"radius_um":0.5,"surface_ratio":0.1}
+    ]}
+  }
+}
+```
 
 ## Reproducible checks
 

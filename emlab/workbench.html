@@ -69,15 +69,22 @@ function materialControls(obj){
  for(let [key,label] of groups){
    const l=document.createElement('label'),s=document.createElement('select');
    l.textContent=label;l.append(s);parent.append(l);
-   for(let m of ['smooth','hammerstad','huray'])s.add(new Option(m,m));
+   for(let m of ['smooth','hammerstad','modified_hammerstad','causal_hammerstad','huray','multi_huray'])s.add(new Option(m,m));
    s.value=obj[key]?.model||'smooth';
    s.onchange=()=>{try{
      const value={model:s.value};
-     if(s.value==='hammerstad')value.rms_um=0;
+     if(s.value.endsWith('hammerstad'))value.rms_um=0;
+     if(s.value.endsWith('_hammerstad'))value.roughness_factor=2;
+     if(s.value==='multi_huray')value.populations=[{radius_um:0.5,surface_ratio:0},{radius_um:1,surface_ratio:0}];
      if(s.value==='huray')Object.assign(value,{radius_um:0.5,surface_ratio:0});
      materialControls(edit([key],value));
    }catch(e){el('state').textContent=e.message}};
-   if(s.value==='hammerstad')number(parent,'RMS · µm',[key,'rms_um'],obj[key].rms_um);
+   if(s.value.endsWith('_hammerstad'))number(parent,'Roughness factor',[key,'roughness_factor'],obj[key].roughness_factor);
+   if(s.value==='multi_huray')obj[key].populations.forEach((v,i)=>{
+     number(parent,'Radius '+(i+1)+' · µm',[key,'populations',i,'radius_um'],v.radius_um);
+     number(parent,'Surface ratio '+(i+1),[key,'populations',i,'surface_ratio'],v.surface_ratio);
+   });
+   if(s.value.endsWith('hammerstad'))number(parent,'RMS · µm',[key,'rms_um'],obj[key].rms_um);
    if(s.value==='huray'){
      number(parent,'Radius · µm',[key,'radius_um'],obj[key].radius_um);
      number(parent,'Surface ratio',[key,'surface_ratio'],obj[key].surface_ratio);

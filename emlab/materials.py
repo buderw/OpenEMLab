@@ -205,6 +205,19 @@ def stack(spec, t, f, padding):
                  h*1e-3, upper*1e-3 if embedded else 0, spectra)
 
 
+def _causal_atan(x):
+    """Reactive companion to Rs*atan(x), normalized by Rs, for x proportional to f.
+
+    For exp(+jwt), the subtracted impedance dispersion relation gives
+    (2/pi) PV integral sqrt(t)*atan(x*t)/(t**2-1) dt over positive t.
+    Differentiating in x and splitting into partial fractions gives
+    (sqrt(2/x)-1)/(1+x**2). Integrate from zero using u=sqrt(x).
+    atan2 keeps the continuous branch across x=1.
+    """
+    v = np.sqrt(2*x)
+    return .5*np.log1p(2*v/(1+x-v)) + np.arctan2(v, 1-x) - np.arctan(x)
+
+
 def roughness(settings, f, rho):
     """Excess surface impedance divided by smooth sheet resistance, for exp(+jwt)."""
     if not isinstance(settings, dict):
@@ -223,6 +236,24 @@ def roughness(settings, f, rho):
         _keys(settings, {"model", "rms_um"}, "hammerstad")
         rms = _number(settings, "rms_um", maximum=1e3)
         return (2/np.pi)*np.arctan(1.4*(rms*inverse_delta)**2)
+    if model in ("modified_hammerstad", "causal_hammerstad"):
+        _keys(settings, {"model", "rms_um", "roughness_factor"}, model)
+        rms = _number(settings, "rms_um", maximum=1e3)
+        rf = _number(settings, "roughness_factor", minimum=1, maximum=1e4)
+        x = 1.4*(rms*inverse_delta)**2
+        loss = np.arctan(x)
+        reactive = _causal_atan(x) if model == "causal_hammerstad" else loss
+        return (rf-1)*(2/np.pi)*(loss+1j*reactive)
+    if model == "multi_huray":
+        _keys(settings, {"model", "populations"}, model)
+        populations = settings.get("populations")
+        if not isinstance(populations, list) or not 1 <= len(populations) <= 32:
+            raise ValueError("Provide 1 to 32 Huray populations")
+        excess = np.zeros_like(f, dtype=complex)
+        for population in populations:
+            _keys(population, {"radius_um", "surface_ratio"}, "Huray population")
+            excess += roughness(dict(population, model="huray"), f, rho)
+        return excess
     if model == "huray":
         _keys(settings, {"model", "radius_um", "surface_ratio"}, "huray")
         radius = _number(settings, "radius_um", minimum=1e-6, maximum=1e3)
@@ -231,7 +262,7 @@ def roughness(settings, f, rho):
         # The imaginary part gives the causal continuation of that correction.
         u = radius * inverse_delta
         return (1.5*ratio)*u*(u + 1j*(u+1))/(u*u+u+0.5)
-    raise ValueError("Choose smooth, hammerstad or huray for conductor roughness")
+    raise ValueError("Unknown roughness model. Choose smooth, hammerstad, modified_hammerstad, causal_hammerstad, huray or multi_huray")
 
 
 def surface_impedance(settings, f, rho):

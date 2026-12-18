@@ -18,7 +18,7 @@ LINES = [
 ]
 
 
-def simulate(name, w1, w2, t, lower, upper, cells, model):
+def simulate(name, w1, w2, t, lower, upper, cells, model, grid=GHz, law='hammerstad'):
     er, df = (3.0, .003) if name.startswith("1080") else (3.3, .0034)
 
     def ply(h):
@@ -28,10 +28,12 @@ def simulate(name, w1, w2, t, lower, upper, cells, model):
     spec = dict(width_mm=(w1+w2)*.0127, thickness_mm=t*.0254,
                 below_layers=[ply(lower)], cells_per_height=cells,
                 gap_mm=3, padding_heights=10, length_mm=101.6,
-                frequency_hz=[g*1e9 for g in GHz], rho_ohm_m=1.724e-8)
+                frequency_hz=[g*1e9 for g in grid], rho_ohm_m=1.724e-8)
     if upper:
         spec.update(kind="stripline", above_layers=[ply(upper)])
-    rough = dict(model="hammerstad", rms_um=2.6 if "RTF" in name else .68)
+    rough = dict(model=law, rms_um=2.6 if "RTF" in name else .68)
+    if law != "hammerstad":
+        rough["roughness_factor"] = 1.85 if "RTF" in name else 1.3
     if model == "Core-facing":
         faces = ["trace_bottom"]
         if upper:
@@ -40,6 +42,8 @@ def simulate(name, w1, w2, t, lower, upper, cells, model):
         spec["face_roughness"] = dict.fromkeys(faces, rough)
     elif model == "All faces":
         spec.update(trace_roughness=rough, plane_roughness=rough)
+    elif model != "Smooth":
+        spec["face_roughness"] = {model: rough}
     modes = pair.solve(spec)["modes"]
     return np.mean([m["alpha_np_per_m"] for m in modes.values()], axis=0)*.1016*20/np.log(10)
 

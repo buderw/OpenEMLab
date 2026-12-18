@@ -154,6 +154,9 @@ def solve(spec):
         warnings.append("Thick-conductor impedance boundaries model skin loss. No microscopic texture or interior current mesh.")
         if any(v["model"]=="hammerstad" for v in overrides.values()) or any(spec.get(k,{}).get("model")=="hammerstad" for k in ("trace_roughness","plane_roughness")):
             warnings.append("Hammerstad adjusts resistance only. Roughness-induced delay is omitted.")
+        if any(v.get("model") == "modified_hammerstad" for v in
+               [spec.get("trace_roughness", {}), spec.get("plane_roughness", {}), *overrides.values()]):
+            warnings.append("Modified Hammerstad scales resistance and reactance equally. Use causal_hammerstad for broadband timing.")
     if f.max()*np.sqrt(media.er.max())*L/nz/c>1/15:
         warnings.append("Longitudinal mesh is coarser than 15 cells per dielectric wavelength.")
     return dict(frequency_hz=f.tolist(),s_real=s.real.tolist(),s_imag=s.imag.tolist(),z0_ohm=z0,

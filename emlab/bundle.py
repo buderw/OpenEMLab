@@ -185,6 +185,8 @@ def solve(spec):
         warnings.append("Vacuum-weighted conductor loss with ideal DC returns. Skin transition is approximate.")
     if any(x.get("model") == "hammerstad" for x in [trace, plane, *overrides.values()]):
         warnings.append("Hammerstad roughness excludes excess phase delay.")
+    if any(v.get("model") == "modified_hammerstad" for v in [trace, plane, *overrides.values()]):
+        warnings.append("Modified Hammerstad scales resistance and reactance equally. Use causal_hammerstad for broadband timing.")
     if any(p["tan_delta"] and p["dielectric_model"] == "constant" for p in stack.layers):
         warnings.append("Fixed loss tangent and Dk may bias broadband timing.")
     if any(p["dielectric_model"] != "constant" for p in stack.layers):

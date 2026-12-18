@@ -333,6 +333,8 @@ def solve(spec: dict) -> dict:
         warnings.append("Conductor loss uses vacuum field weighting. Ground planes have zero DC resistance.")
     if "hammerstad" in (trace["model"],plane["model"]) or any(v["model"]=="hammerstad" for v in overrides.values()):
         warnings.append("Hammerstad adjusts resistance only. Roughness-induced delay is omitted.")
+    if any(v.get("model") == "modified_hammerstad" for v in [trace, plane, *overrides.values()]):
+        warnings.append("Modified Hammerstad scales resistance and reactance equally. Use causal_hammerstad for broadband timing.")
     if kind == "microstrip" and "above_layers" in spec:
         warnings.append("Planar coating model. Gap fill and full-width plies approximate the mask profile.")
     if any(p["tan_delta"] and p["dielectric_model"] == "constant" for p in stack.layers):

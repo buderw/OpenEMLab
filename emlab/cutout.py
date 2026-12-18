@@ -702,6 +702,8 @@ def solve(spec,out=None,*,bank=False):
                       smooth_real=control.real.tolist(),smooth_imag=control.imag.tolist(),
                       rho_ohm_m=spec.get("rho_ohm_m",1.724e-8),
                       roughness={k:spec.get("face_roughness",{}).get(k,spec.get(k.split("_")[0]+"_roughness",{"model":"smooth"})) for k in surfaces})
+        if any(v.get("model") == "modified_hammerstad" for v in result["roughness"].values()):
+            result["warnings"].append("Modified Hammerstad scales resistance and reactance equally. Use causal_hammerstad for broadband timing.")
         result["warnings"][0]=("First-order metal loss on extruded PEC foil faces and edge walls. No field redistribution or mask. Check mesh sensitivity."
                                if finite else "First-order metal loss from PEC fields on both sheet faces. No foil volume, edge walls, field redistribution or mask. Check mesh sensitivity.")
     return result
