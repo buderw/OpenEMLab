@@ -1,4 +1,4 @@
-# OpenEMLab 0.8.0.dev0 feature coverage
+# OpenEMLab 0.8.0 feature coverage
 
 [Interactive explorer](coverage.html) · [Filterable CSV](coverage.csv) · [Broader product and library index](portfolio.md) · [Build priorities](../ROADMAP.md)
 

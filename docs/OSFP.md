@@ -50,7 +50,7 @@ sections in physical order from transmitter to receiver.
   `summary.json`. The first frequency and first differential excitation
   provide `field.vtu` and lane 1 is used for loss fractions.
 * **hybrid** partitions a common routed bank into uniform sections and local
-  full-wave windows. See the [hybrid example](../examples/hybrid.json)
+  full-wave windows. See the [planner checks](HYBRID.md) and [hybrid example](../examples/hybrid.json)
   and [setup guide](PORTS.md).
 * **touchstone** inserts a single-ended PCB, via bank, connector or other
   characterized section. Use this for complex nonuniform geometry. Include

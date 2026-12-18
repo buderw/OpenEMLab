@@ -25,7 +25,8 @@ def run(out):
             ("Single return",dict(port_mode="single",near_layers=["In1.Cu","F.Cu"],far_layers=["In1.Cu","F.Cu"])),
             ("Split return",dict(port_mode="split")),
             ("Static profile, coarse",dict(cells_per_ply=1,edge_refinement_mm=[.075])),
-            ("Static profile, refined",{})]:
+            ("Static profile, refined",{}),
+            ("Refined terminal impedance",dict(port_refinements=3))]:
         start=perf_counter()
         r=cutout.solve(dict(cfg,**opts))
         s=modes(r)

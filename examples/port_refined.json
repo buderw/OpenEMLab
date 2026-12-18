@@ -1,0 +1,31 @@
+{
+  "board": "examples/port_control.kicad_pcb",
+  "nets": [
+    "DP+",
+    "DP-"
+  ],
+  "reference_net": "GND",
+  "bounds_mm": [
+    2,
+    1.4,
+    6,
+    3.6
+  ],
+  "air_mm": 0.7,
+  "mesh_mm": 0.86,
+  "curve_tolerance_mm": 0.012,
+  "frequency_hz": [
+    2000000000.0,
+    6000000000.0,
+    9000000000.0
+  ],
+  "port_refinements": 3,
+  "port_mode": "quasi_tem",
+  "cells_per_ply": 4,
+  "ply_grading": "cosine",
+  "edge_refinement_mm": [
+    0.025,
+    0.075,
+    0.16
+  ]
+}

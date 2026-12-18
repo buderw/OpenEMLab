@@ -1,66 +1,214 @@
 """Partition a common routed bank at user planes or around clustered drills."""
 import math
+
 import shapely as sh
-from .board import Board, _positive
+
+from .board import Board, GRID, _positive
+
+
+_LINE = {"cells_per_height", "padding_heights", "rho_ohm_m", "include_fields",
+         "trace_roughness", "plane_roughness", "face_roughness", "gap_material"}
+_WINDOW = {"mesh_mm", "air_mm", "curve_tolerance_mm", "edge_refinement_mm", "refine",
+           "cells_per_ply", "ply_grading", "port_mode", "port_refinements", "near_layers", "far_layers",
+           "conductor", "plating_mm", "barrel_roughness", "rho_ohm_m", "trace_roughness",
+           "plane_roughness", "face_roughness", "adaptive_sweep", "sidewalls",
+           "frequency_workers", "finite_foil", "foil_fill", "factorization",
+           "reduce_to_reference_planes"}
+
+
+def _coords(values, n):
+    if (not isinstance(values, list) or len(values) != n or
+            any(type(v) not in (int, float) or not math.isfinite(v) for v in values)):
+        raise ValueError(f"Expected {n} finite hybrid coordinates in mm.")
+    return values
+
+
+def _options(item, key, allowed):
+    options = item.get(key, {})
+    if not isinstance(options, dict):
+        raise ValueError(f"Hybrid {key} settings must be an object.")
+    unknown = set(options) - allowed
+    if unknown:
+        raise ValueError(f"Unsupported hybrid {key} settings {sorted(unknown)}. "
+                         "Sections must share their board, planes and materials.")
+    return options
+
+
+def _join(section, end, line, metal):
+    """Compare a window face to the adjoining extracted line cross section."""
+    meta = line["route_metadata"]
+    layer, refs = meta["layer"], meta["reference_layers"]
+    key = end + "_layers"
+    layers = section.setdefault(key, [layer, *refs])
+    if (not isinstance(layers, list) or len(layers) != 1 + len(refs) or
+            layers[0] != layer or any(ref not in layers[1:] for ref in refs)):
+        raise ValueError(f"{key} must match adjoining line layers {[layer, *refs]}.")
+    mode = section.get("port_mode", "auto")
+    if mode not in ("auto", "quasi_tem", "single" if len(refs) == 1 else "split"):
+        raise ValueError(f"Incompatible port_mode for {end} return layers.")
+    x0, y0, x1, y1 = section["bounds_mm"]
+    x = x0 if end == "near" else x1
+    edge = sh.LineString([(x, y0), (x, y1)])
+    names = [n for pair in section["nets"] for n in pair]
+    ports = meta["ports_xy_mm"]
+    points = ports[len(names):] if end == "near" else ports[:len(names)]
+    half = line["width_mm"] / 2
+    for net, (px, y) in zip(names, points):
+        strip = edge.intersection(metal.get((net, layer), sh.Polygon()))
+        if (strip.geom_type != "LineString" or not strip.length or abs(px-x) > GRID or
+                abs(strip.bounds[1] - (y-half)) > GRID or abs(strip.bounds[3] - (y+half)) > GRID):
+            raise ValueError(f"Hybrid {end} strip mismatch on {net} at x={x:g} mm.")
+    expected = _expected_keys(section, layer, refs)
+    for (net, foil), shape in metal.items():
+        if (net, foil) not in expected and shape.intersects(edge):
+            raise ValueError(f"Extra copper at {end} join on {net} {foil}.")
+    ys = [y for _, y in points]
+    for ref, height in zip(refs, [line["height_mm"], line.get("top_height_mm")]):
+        margin = half + 3 * height
+        span = sh.LineString([(x, min(ys)-margin), (x, max(ys)+margin)])
+        if not metal.get((section["reference_net"], ref), sh.Polygon()).covers(span):
+            raise ValueError(f"Hybrid {end} reference coverage on {ref} needs three heights of clearance.")
+
+
+def _expected_keys(section, layer, refs):
+    return ({(net, layer) for pair in section["nets"] for net in pair} |
+            {(section["reference_net"], ref) for ref in refs})
+
+
+def _check_paths(section, metal, holes, signals):
+    """Follow joined polygon islands and plated lands inside this window only."""
+    x0, y0, x1, y1 = section["bounds_mm"]
+    edges = [sh.LineString([(x, y0), (x, y1)]) for x in (x0, x1)]
+    for net in [*sorted(signals), section["reference_net"]]:
+        islands = [(layer, part) for (n, layer), shape in metal.items() if n == net
+                   for part in sh.get_parts(shape) if part.area]
+        groups = list(range(len(islands)))
+        for via, bore in holes:
+            if via.net != net:
+                continue
+            touching = {groups[i] for i, (layer, part) in enumerate(islands)
+                        if layer in via.land_layers and sh.dwithin(part, bore, GRID)}
+            if touching:
+                root = min(touching)
+                groups = [root if g in touching else g for g in groups]
+        ends = []
+        for end, edge in zip(("near", "far"), edges):
+            layers = section[end + "_layers"]
+            active = layers[:1] if net in signals else layers[1:]
+            ends.append({groups[i] for i, (layer, part) in enumerate(islands)
+                         if layer in active and part.intersection(edge).length})
+        if not ends[0] or ends[0] != ends[1]:
+            raise ValueError(f"Disconnected hybrid path for {net} between {x0:g} and {x1:g} mm.")
+
+
+def _validate_geometry(board, sections, signals):
+    from .cutout import _geometry
+    from .routebank import extract
+
+    lines = [extract(s) for s in sections[::2]]
+    for section, line in zip(sections[::2], lines):
+        meta = line["route_metadata"]
+        if meta["sha256"] != board.digest:
+            raise ValueError("Board changed during hybrid extraction.")
+        region = sh.box(*section["line_bounds_mm"])
+        expected = _expected_keys(section, meta["layer"], meta["reference_layers"])
+        for key, shape in board.copper.items():
+            if key not in expected and shape.intersects(region):
+                raise ValueError(f"Excluded copper on {key[0]} {key[1]} in hybrid line. Enlarge the window.")
+        if any(h.intersects(region) for holes in board.holes.values() for h in holes):
+            raise ValueError("Drill in hybrid line. Enlarge the window.")
+
+    for section, left, right in zip(sections[1::2], lines, lines[1:]):
+        region = sh.box(*section["bounds_mm"])
+        raw = {key: shape.intersection(region) for key, shape in board.copper.items()
+               if shape.intersects(region)}
+        raw = {key: sh.union_all([p for p in sh.get_parts(shape) if p.area])
+               for key, shape in raw.items() if shape.area}
+        for end, line in (("near", left), ("far", right)):
+            _join(section, end, line, raw)
+        # Check the exact polygon simplification used by the full-wave mesher too.
+        coupon, metal, holes, _, _ = _geometry(dict(section, nets=sorted(signals)))
+        if coupon.digest != board.digest:
+            raise ValueError("Board changed during hybrid extraction.")
+        for end, line in (("near", left), ("far", right)):
+            _join(section, end, line, metal)
+        _check_paths(section, raw, [(via, via.bore) for via, _ in holes], signals)
+        _check_paths(section, metal, holes, signals)
 
 
 def expand(item):
-    common={k:item[k] for k in ("board","nets","reference_net")}
-    if len(common["nets"])!=8 or any(len(pair)!=2 for pair in common["nets"]):
-        raise ValueError("Hybrid requires eight ordered pairs.")
-    signals={n for pair in common["nets"] for n in pair}
-    if len(signals)!=16 or common["reference_net"] in signals:
-        raise ValueError("Hybrid requires distinct signals and reference.")
-    for key in ("via_padstacks","thickness_mm_by_layer","er","tan_delta","dielectric_model"):
-        if key in item:
-            common[key]=item[key]
-    allowed={"type","name","bounds_mm","windows_mm","via_margin_mm","line","window"}
-    if set(item)-allowed-set(common):
+    required = {"board", "nets", "reference_net", "bounds_mm"}
+    if not isinstance(item, dict) or required - set(item) or item.get("type", "hybrid") != "hybrid":
+        raise ValueError("Hybrid requires board, nets, reference_net and bounds_mm.")
+    shared = {"board", "nets", "reference_net", "via_padstacks", "thickness_mm_by_layer",
+              "er", "tan_delta", "dielectric_model", "reference_hz", "relaxation_low_hz",
+              "relaxation_high_hz"}
+    common = {k: item[k] for k in shared if k in item}
+    allowed = {"type", "name", "bounds_mm", "windows_mm", "via_margin_mm", "line", "window"}
+    if set(item) - allowed - shared:
         raise ValueError("Unsupported hybrid settings. Put model options in line or window.")
-    x0,y0,x1,y1=item["bounds_mm"]
-    if not all(math.isfinite(v) for v in (x0,y0,x1,y1)) or x1<=x0 or y1<=y0:
+    pairs = item["nets"]
+    if (not isinstance(pairs, list) or len(pairs) != 8 or
+            any(not isinstance(pair, list) or len(pair) != 2 for pair in pairs)):
+        raise ValueError("Hybrid requires eight ordered pairs.")
+    names = [n for pair in pairs for n in pair]
+    ref = item["reference_net"]
+    if (not all(isinstance(n, str) and n.strip() for n in [*names, ref]) or
+            len(set([*names, ref])) != 17):
+        raise ValueError("Hybrid requires distinct signals and reference.")
+    signals = set(names)
+    line = _options(item, "line", _LINE)
+    window = _options(item, "window", _WINDOW)
+    for key in ("mesh_mm", "air_mm"):
+        _positive(window.get(key), key)
+    x0, y0, x1, y1 = _coords(item["bounds_mm"], 4)
+    if x1 <= x0 or y1 <= y0:
         raise ValueError("Expected finite increasing hybrid bounds.")
-    board=Board(common).build(signals|{common["reference_net"]})
-    area=sh.box(x0,y0,x1,y1)
-    vias=[v for v in board.barrels if v.net in signals and v.bore.intersects(area)]
+    if ("windows_mm" in item) == ("via_margin_mm" in item):
+        raise ValueError("Choose automatic via margins or explicit windows.")
+
+    board = Board(common)
+    inventory = board.inventory()
+    if inventory["unmodeled"]:
+        raise ValueError(f"Unmodeled coupon features {inventory['unmodeled']}")
+    board.build(set(inventory["named_nets"]) | signals | {ref})
+    area = sh.box(x0, y0, x1, y1)
+    vias = [v for v in board.barrels if v.net in signals and v.bore.intersects(area)]
     if "windows_mm" in item:
-        if "via_margin_mm" in item:
-            raise ValueError("Choose automatic via margins or explicit windows.")
-        spans=item["windows_mm"]
+        spans = item["windows_mm"]
     else:
-        margin=_positive(item["via_margin_mm"],"via_margin_mm")
-        spans=[]
+        margin = _positive(item["via_margin_mm"], "via_margin_mm")
+        spans = []
         for x in sorted(v.center[0] for v in vias):
-            if spans and x-margin<=spans[-1][1]:
-                spans[-1][1]=x+margin
+            if spans and x-margin <= spans[-1][1]:
+                spans[-1][1] = x+margin
             else:
-                spans.append([x-margin,x+margin])
-    if not spans:
+                spans.append([x-margin, x+margin])
+    if not isinstance(spans, list) or not spans:
         raise ValueError("No hybrid transitions. Use a kicad section for uniform traces.")
-    line=item.get("line",{})
-    window=item.get("window",{})
-    reserved={"er","tan_delta","dielectric_model","thickness_mm_by_layer"}|set(common)|{"type","bounds_mm","line_bounds_mm","name","nets","via_padstacks"}
-    if reserved.intersection(line) or reserved.intersection(window):
-        raise ValueError("Hybrid sections must share their board, planes and materials.")
-    sections=[]
-    name=item.get("name","PCB")
-    def uniform(left,right):
-        sections.append(dict(**common,**line,type="kicad",name=f"{name} line at {left:g} mm",
-                             line_bounds_mm=[left,y0,right,y1]))
-    start=x0
-    for left,right in spans:
-        if not start<left<right<x1:
+    sections = []
+    name = item.get("name", "PCB")
+
+    def uniform(left, right):
+        sections.append(dict(**common, **line, type="kicad", name=f"{name} line at {left:g} mm",
+                             line_bounds_mm=[left, y0, right, y1]))
+
+    start = x0
+    for span in spans:
+        left, right = _coords(span, 2)
+        if not start < left < right < x1:
             raise ValueError("Hybrid windows must be ordered, disjoint and strictly inside the routed span.")
-        uniform(start,left)
-        sections.append(dict(**common,**window,type="cutout",name=f"{name} window at {left:g} mm",
-                             bounds_mm=[left,y0,right,y1]))
-        start=right
-    uniform(start,x1)
+        uniform(start, left)
+        sections.append(dict(**common, **window, type="cutout", name=f"{name} window at {left:g} mm",
+                             bounds_mm=[left, y0, right, y1]))
+        start = right
+    uniform(start, x1)
     for via in vias:
-        if not any(sh.box(*s["bounds_mm"]).contains(via.bore) for s in sections if s["type"]=="cutout"):
+        if not any(sh.contains_properly(sh.box(*s["bounds_mm"]), via.bore) for s in sections[1::2]):
             raise ValueError("Hybrid window misses a signal drill.")
-    # Reject nonuniform remainders before any expensive Maxwell solve.
-    from .routebank import extract
-    for section in sections[::2]:
-        extract(section)
+    sides = sh.MultiLineString([[(x0, y), (x1, y)] for y in (y0, y1)])
+    for (net, layer), shape in board.copper.items():
+        if net != ref and shape.intersects(sides):
+            raise ValueError(f"Hybrid side boundary clips {net} on {layer}. Widen bounds_mm.")
+    _validate_geometry(board, sections, signals)
     return sections

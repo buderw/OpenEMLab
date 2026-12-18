@@ -192,6 +192,8 @@ def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils):
     coverage={}
     groups={'trace':[], 'plane':[], 'barrel':[]}
     centers=xyz[cells].mean(axis=1)
+    if foils:
+        groups["foil_cells"]=np.zeros(len(cells),np.int8)
     for (net,layer),p in metal.items():
         ix=np.flatnonzero(planar & np.isclose(center[:,2],depths[layer],atol=1e-9,rtol=0))
         hit=ix[sh.contains_xy(p,*center[ix,:2].T)]
@@ -209,6 +211,7 @@ def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils):
             # Eliminate every edge of every solid PEC cell, including walls.
             pec[hit]=True
             tags[copper]=-1
+            groups["foil_cells"][copper]=1 if net==reference else 2
         coverage[f"{layer} {net}"]=int(len(hit))
     barrels={}
     for via,bore in holes:
@@ -234,6 +237,8 @@ def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils):
         groups['barrel'].extend(np.flatnonzero(wall))
         pec|=wall
         barrels[via.name]=int(wall.sum())
+    if foils:
+        groups["foil_cells"][tags!=-1]=0
     return pec,coverage,barrels,center,faces,groups
 
 
@@ -274,6 +279,9 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
     columns=[]
     info=[]
     foils=spec.get("_foil",{})
+    levels=spec.get("port_refinements",0)
+    if type(levels) is not int or not 0<=levels<=3:
+        raise ValueError("port_refinements must be an integer from 0 through 3.")
     mode=spec.get("port_mode","auto")
     if mode not in ("auto","single","split","quasi_tem"):
         raise ValueError("Choose auto, single, split or quasi_tem port_mode.")
@@ -299,6 +307,8 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
         if (mode=="single" and len(grounds)!=1) or (mode=="split" and len(grounds)!=2):
             raise ValueError("Single needs one return and split needs two returns.")
         actual=("quasi_tem" if len(grounds)==2 else "single") if mode=="auto" else mode
+        if levels and actual!="quasi_tem":
+            raise ValueError("port_refinements requires quasi_tem profiles at both ends.")
         side=np.all(abs(faces[:,:,0]-x)<2e-6,axis=1)
         electrodes=[]
         end_returns=set()
@@ -352,7 +362,9 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
             raise ValueError("Disconnected returns across port electrodes.")
         returns.append(end_returns)
         if actual=="quasi_tem":
-            profile,cap=project(mesh,basis,free,np.flatnonzero(side&~pec),tags,media,electrodes)
+            profile,cap,calibration=project(mesh,basis,free,np.flatnonzero(side&~pec),tags,media,electrodes,levels)
+            if calibration:
+                info[-n]["port_refinement"]=calibration
             columns.extend(profile.T)
             for row,values in zip(info[-n:],cap):
                 row["port_capacitance_F_per_m"]=values.tolist()
@@ -362,7 +374,7 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
 
 
 def _surfaces(spec,board,metal,groups,mesh,f):
-    """Quadrature for each side of a zero-thickness sheet, including bore walls."""
+    """Quadrature for exposed foil or sheet surfaces, including bore walls."""
     rho=_positive(spec.get("rho_ohm_m",1.724e-8),"rho_ohm_m")
     depth=np.sqrt(rho/(np.pi*f[0]*4e-7*np.pi))
     thickness=[_positive(board.thickness.get(layer),layer+" thickness") for _,layer in metal]
@@ -372,6 +384,9 @@ def _surfaces(spec,board,metal,groups,mesh,f):
         raise ValueError("Foil and plating must be at least three skin depths at the lowest frequency.")
     surfaces={}
     overrides=spec.get("face_roughness",{})
+    if "foil_cells" in groups:
+        from .foil_loss import foil_surfaces
+        return foil_surfaces(spec,groups,mesh,f,rho)
     if not isinstance(overrides,dict) or set(overrides)-{"trace_top","trace_bottom","plane_top","plane_bottom"}:
         raise ValueError("Use trace_top, trace_bottom, plane_top or plane_bottom on routed sheets.")
     for label,ids in groups.items():
@@ -454,8 +469,6 @@ def solve(spec,out=None,*,bank=False):
         raise ValueError("Use finite_foil=true with foil_fill.")
     if finite and not isinstance(spec.get("foil_fill",{}),dict):
         raise ValueError("foil_fill must map copper layer names to dielectric properties.")
-    if finite and lossy:
-        raise ValueError("Finite foil currently supports PEC only.")
     board,metal,holes,xy,tri=_geometry(spec)
     from .shield import reduce
     board,metal,holes,shield_info=reduce(board,metal,holes,spec)
@@ -584,6 +597,8 @@ def solve(spec,out=None,*,bank=False):
         result["warnings"].append("First-order local radiation on transverse walls is approximate at grazing incidence.")
     if any(p["port_mode"]=="quasi_tem" for p in ports):
         result["warnings"].append("Static port profiles at nominal permittivity. No higher-order modal termination.")
+    if spec.get("port_refinements"):
+        result["warnings"].append("Experimental reciprocal terminal scaling from transverse mesh refinement. Verify against volume refinement.")
     if sweep_info:
         result["warnings"].append("Interpolated samples can miss narrow resonances. Confirm critical frequencies directly.")
     if lossy:
@@ -592,5 +607,6 @@ def solve(spec,out=None,*,bank=False):
                       smooth_real=control.real.tolist(),smooth_imag=control.imag.tolist(),
                       rho_ohm_m=spec.get("rho_ohm_m",1.724e-8),
                       roughness={k:spec.get("face_roughness",{}).get(k,spec.get(k.split("_")[0]+"_roughness",{"model":"smooth"})) for k in surfaces})
-        result["warnings"][0]="First-order metal loss from PEC fields on both sheet faces. No foil volume, edge walls, field redistribution or mask. Check mesh sensitivity."
+        result["warnings"][0]=("First-order metal loss on extruded PEC foil faces and edge walls. No field redistribution or mask. Check mesh sensitivity."
+                               if finite else "First-order metal loss from PEC fields on both sheet faces. No foil volume, edge walls, field redistribution or mask. Check mesh sensitivity.")
     return result

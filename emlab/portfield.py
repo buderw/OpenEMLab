@@ -19,7 +19,7 @@ def radiation(mesh,basis,free,tags,pec):
     return [(int(k),_surface(mesh,basis,ids[region==k])[free][:,free]) for k in np.unique(region)]
 
 
-def project(mesh,basis,free,ids,tags,media,electrodes):
+def project(mesh,basis,free,ids,tags,media,electrodes,levels=0):
     """Solve div(eps grad V)=0 on port triangles for each unit terminal.
 
     D maps nodal potentials to Nedelec coefficients for -grad V on the
@@ -54,4 +54,11 @@ def project(mesh,basis,free,ids,tags,media,electrodes):
         raise ValueError("Degenerate transverse port geometry.")
     current=np.zeros((basis.N,len(electrodes)))
     current[basis.edge_dofs[0,ed]]=np.linalg.solve(gram,weighted.T).T
-    return current[free],gram*8.8541878128e-12
+    profile=current[free]
+    diagnostics=None
+    if levels:
+        from .port_refine import calibrate
+        er=np.array([media[k]["er"] for k in region])
+        T,diagnostics=calibrate(mesh,vertices,ids,ends[:,fixed].T,er,potential,gram,levels)
+        profile=profile@T
+    return profile,gram*8.8541878128e-12,diagnostics

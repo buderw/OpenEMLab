@@ -66,8 +66,9 @@ def solve(spec,out):
     history=[]
     if base is not None:
         for option in [dict(name="Base"),*variants]:
-            if set(option)-{"name","mesh_mm","cells_per_ply","air_mm","curve_tolerance_mm","refine"}:
-                raise ValueError("Only mesh, curve tolerance and air may vary.")
+            if set(option)-{"name","mesh_mm","cells_per_ply","air_mm","curve_tolerance_mm","refine",
+                            "edge_refinement_mm","ply_grading","port_refinements","port_mode","sidewalls"}:
+                raise ValueError("Only mesh, curve tolerance, air, feed and boundary settings may vary.")
             settings={k:v for k,v in option.items() if k!="name"}
             start=perf_counter()
             r=cutout.solve(dict(base,**settings))

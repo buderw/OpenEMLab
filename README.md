@@ -5,7 +5,7 @@ power delivery and thermal analysis. Run a study from the command line or
 edit its inputs in a local browser. Each study writes its results to disk
 so you can inspect the assumptions and repeat the calculation.
 
-**0.8.0.dev0 · Engineering preview** · [Apache 2.0](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Feature coverage](docs/catalog/README.md) · [Build plan](BUILD_PLAN.md)
+**0.8.0 · Engineering preview** · [Apache 2.0](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Feature coverage](docs/catalog/README.md) · [Build plan](BUILD_PLAN.md)
 
 The examples use synthetic boards and device models. Validation includes
 analytical checks, mesh studies and software comparisons. Independent
@@ -16,11 +16,14 @@ results for exploration and cross-checks before design sign-off.
 
 The [cutout guide](docs/PORTS.md) covers two-plane stripline feeds,
 first-order radiation boundaries, [via lands and backdrills](docs/PADSTACKS.md),
-finite PEC foil, [shielded stack reduction](docs/SHIELD.md) and
+[finite foil with face and edge loss](docs/FOIL_LOSS.md), [shielded stack reduction](docs/SHIELD.md) and
 [adaptive sampling](docs/ADAPTIVE.md). Run `python -m benchmarks.ports`
 to compare a synthetic straight line against a separate cross-section
 calculation. Open `runs/port_benchmark/report.html` to inspect complex errors.
-The [hybrid example](examples/hybrid.json) combines uniform eight-pair
+The [refined port example](examples/port_refined.json) estimates the effect
+of finer transverse meshes on terminal impedance without growing the 3D mesh.
+The [hybrid planner](docs/HYBRID.md) checks copper continuity and return
+coverage before solving. The [hybrid example](examples/hybrid.json) combines uniform eight-pair
 sections with a local full-wave via transition.
 
 ## From Cadence to a simulation

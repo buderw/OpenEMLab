@@ -54,6 +54,29 @@ dependence. The formulation omits higher-order modal loads, radiation
 through the end planes and eigenmode tracking. No calibration of a
 physical launch is implied.
 
+### Experimental terminal impedance refinement
+
+Run `python -m emlab cutout examples/port_refined.json -o runs/port_refined`.
+With quasi-TEM feeds at both ends, `port_refinements` selects zero (default)
+through three subdivisions. Each step splits every end triangle into four,
+up to 60,000 triangles per end. The first port entry at each end stores
+`port_refinement` with the raw and refined capacitance and impedance
+matrices, triangle counts and current transform. The original
+`port_capacitance_F_per_m` remains the volume mesh estimate.
+
+Each level solves the transverse problem with nominal dielectric and again
+in vacuum. The external inductance is L = μ₀ ε₀ Cvac⁻¹. The symmetric
+positive impedance solves Z C Z = L. The solver inserts an ideal reciprocal
+transformer T satisfying Tᵀ Zraw T = Zrefined by replacing G with G T
+in both the excitation and observation operators. This changes the terminal
+definition and can mix coupled conductors. It leaves the interior fields'
+discretization, propagation error and missing higher modes unresolved.
+
+The benchmark includes this option alongside unscaled runs. Check both
+complex transmission and reflection against independent volume refinement.
+Use extra care for asymmetric or dispersive channels and discontinuities.
+No measured S-parameters enter the transform.
+
 ### Boundary and geometry choices
 
 * `sidewalls` defaults to `pmc`. Choose `radiation` to add an outgoing
@@ -73,8 +96,8 @@ physical launch is implied.
   default to air. Dielectric ply thicknesses refer to the space between
   foil faces. The solver eliminates all edges in the metal volumes and
   labels these cells with material ID −1. This models geometric thickness
-  and sidewall capacitance. Resistive sidewall loss is still absent.
-  Use sheet mode for conductor perturbation or backdrill studies.
+  and sidewall capacitance. Use [first-order loss](FOIL_LOSS.md) for rough
+  faces and edges. Backdrills still require sheet geometry.
 * [Per-layer lands and drilling](PADSTACKS.md) affect the actual
   geometry. The optional enlarged backdrill is an air volume. A residual
   wall runs from the stop layer to a separate mesh plane at the specified

@@ -31,6 +31,21 @@ def test_two_plane_control():
     assert np.max(abs(s[:,0,0]-target[:,0,0]))<.08
     np.testing.assert_allclose(s.transpose(0,2,1),s,atol=1e-9)
     np.testing.assert_allclose(s.conj().transpose(0,2,1)@s,np.broadcast_to(np.eye(4),s.shape),atol=1e-8)
+    refined=cutout.solve(example("port_refined"))
+    assert refined["mesh"]["tetrahedra"]==actual["mesh"]["tetrahedra"]
+    tuned=modal(refined)
+    for idx in [0,1]:
+        assert np.max(abs(tuned[:,idx,0]-target[:,idx,0])) < .007
+    np.testing.assert_allclose(tuned.transpose(0,2,1),tuned,atol=1e-9)
+    np.testing.assert_allclose(tuned.conj().transpose(0,2,1)@tuned,np.broadcast_to(np.eye(4),s.shape),atol=1e-8)
+    for end in refined["ports"][::2]:
+        info=end["port_refinement"]
+        levels=info["levels"]
+        assert len(levels)==4 and levels[-1]["triangles"]==64*levels[0]["triangles"]
+        T=np.array(info["current_transform"])
+        np.testing.assert_allclose(T.T@levels[0]["impedance_ohm"]@T,levels[-1]["impedance_ohm"])
+        for left,right in zip(levels,levels[1:]):
+            assert left["differential_ohm"]<right["differential_ohm"]
     coarse=cutout.solve(dict(job,cells_per_ply=1,edge_refinement_mm=[.075]))
     assert np.max(abs(s[:,0,0]-target[:,0,0]))<np.max(abs(modal(coarse)[:,0,0]-target[:,0,0]))
 
@@ -142,3 +157,18 @@ def test_sparse_fallback(monkeypatch):
     assert actual["pivot_fallback_indices"]==[0,1]
     expected=cutout.solve(dict(job,factorization="pivoted"))
     np.testing.assert_allclose(matrix(actual),matrix(expected),atol=1e-10)
+
+
+@pytest.mark.parametrize("levels,mode",[(True,"auto"),(1.5,"auto"),(-1,"auto"),(4,"auto"),(1,"split")])
+def test_invalid_port_refinements(levels,mode):
+    with pytest.raises(ValueError,match="port_refinements"):
+        cutout.solve(dict(example("port_control"),cells_per_ply=1,port_mode=mode,port_refinements=levels))
+
+
+def test_coupled_transform_permutation():
+    from emlab.port_refine import _congruence
+    a=np.array([[50.,6.,2.],[6.,40.,4.],[2.,4.,37.]])
+    b=np.array([[55.,4.,1.],[4.,44.,1.],[1.,1.,42.]])
+    t=_congruence(a,b)
+    np.testing.assert_allclose(t.T@a@t,b)
+    np.testing.assert_allclose(_congruence(a[::-1,::-1],b[::-1,::-1]),t[::-1,::-1])
