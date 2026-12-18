@@ -34,8 +34,8 @@ explicitly uses simulated material data. Exclude it from hardware scoring.
   `runs/coupon_transfer/report.html`. The score covers frequencies above
   3 GHz to 10 GHz. Launch cancellation assumes repeatable fixtures.
 * [Ring resonator with and without mask](https://github.com/daskals/Substrate-Permittivity-Extraction-Using-Ring-Resonator)
-  supplies KiCad geometry and measured resonances. Useful for coating and
-  dielectric studies with a dedicated resonator model.
+  supplies KiCad geometry and measured resonances. Run the [3D ring benchmark](RING.md) to compare nominal-stack
+  predictions, feed loading and mask sensitivity with measured peaks.
 * [Signal Microwave P370](https://signalmicrowave.com/plug-and-play-de-embedding-kit)
   offers geometry for via, Beatty and fixture standards. The matching raw
   measurement package was not confirmed.
