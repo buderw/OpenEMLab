@@ -5,6 +5,8 @@ different kinds of checks. A four-port file can represent one aggressor path,
 a fixture extraction or a repeated sweep. File counts do not count boards.
 Publisher-controlled measurements stay outside Git.
 
+See [PCB material correlation](STRIPLINE_MATERIALS.md) for runnable I-Tera, FR408HR and Nelco checks.
+
 ## Highest priority for differential channels
 
 | Source and data | What is available | Simulation use and limitations |
