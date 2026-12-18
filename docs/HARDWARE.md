@@ -1,5 +1,7 @@
 # Correlation with measured PCBs
 
+See the [public coupon inventory](COUPONS.md) for additional measured channels, foil comparisons and geometry sources.
+
 Run these optional benchmarks in the Python environment from the project root.
 They download measurements from the publishers only on the first run, verify
 SHA-256 hashes and store files under the ignored `runs` directory. The code
