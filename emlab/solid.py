@@ -270,11 +270,27 @@ def solve(spec: dict, out: Path | None = None) -> dict:
         raise ValueError("Remove source and loads from a mesh-only study.")
     if mesh_only and "thermal" in spec:
         raise ValueError("Heat transfer requires an electrical solve.")
-    names = set() if mesh_only else {entry[k] for entry in [spec["source"], *spec["loads"]] for k in ("positive","negative")}
+    thermal_only=spec.get("thermal_only",False)
+    if not isinstance(thermal_only,bool):
+        raise ValueError("thermal_only must be boolean.")
+    if thermal_only:
+        settings=spec.get("thermal",{})
+        if mesh_only or {"source","loads","contact_ohm"} & set(spec) or "feedback" in settings:
+            raise ValueError("Remove electrical and mesh-only settings for thermal_only.")
+        if "laminate" not in settings or not settings.get("sources"):
+            raise ValueError("thermal_only needs a laminate and component sources.")
+        names=set(settings.get("ambient_terminals",[]))
+    else:
+        names = set() if mesh_only else {entry[k] for entry in [spec["source"], *spec["loads"]] for k in ("positive","negative")}
     board = Board(spec)
     inventory=board.inventory()
     selected={board.pad_net(name) for name in names}
-    if all_nets:
+    laminate = "laminate" in spec.get("thermal",{})
+    if "sources" in spec.get("thermal",{}) and not laminate:
+        raise ValueError("Component sources require a laminate domain.")
+    if laminate and (inventory["unmodeled"] or spec.get("all_nets") is False):
+        raise ValueError("Laminate heat transfer needs all named copper and no unmodeled features.")
+    if all_nets or laminate:
         selected.update(inventory["named_nets"])
     if not selected:
         raise ValueError("No named copper selected. Enable all_nets for a mesh-only study.")
@@ -293,7 +309,13 @@ def solve(spec: dict, out: Path | None = None) -> dict:
     if mode not in ("face","through"):
         raise ValueError("contact_mode must be face or through")
     pieces, layers = _regions(board, spec)
-    xyz, tets, tags, regions, terminals = _mesh(pieces, pads, pitch, mode, board.layers[-1])
+    domain = None
+    if laminate:
+        from .laminate import build
+        electrical,domain = build(board,pieces,pads,pitch,mode,spec)
+        xyz,tets,tags,regions,terminals = electrical
+    else:
+        xyz, tets, tags, regions, terminals = _mesh(pieces, pads, pitch, mode, board.layers[-1])
     surface = _surface(xyz, tets, pieces)
     grad, volume = _basis(xyz, tets)
     measured = np.bincount(tags, volume)*1e9
@@ -315,11 +337,23 @@ def solve(spec: dict, out: Path | None = None) -> dict:
             out.mkdir(parents=True,exist_ok=True)
             meshio.write_points_cells(out/"solid.vtu",xyz,[("tetra",tets)],cell_data={"region_id":[tags]})
         return result
+    if thermal_only:
+        from .thermal import CopperHeat
+        heat=CopperHeat(xyz,tets,terminals,rho,spec["thermal"],domain)
+        heat.converged(None,np.zeros(len(tets)))
+        result=dict(model="Prescribed component heat on a laminated board",thermal_only=True,
+                    inventory=inventory,warnings=notes,board=dict(path=str(board.path),sha256=board.digest,mesh_mm=pitch),
+                    mesh=dict(nodes=len(domain["xyz"]),tetrahedra=len(domain["tets"]),regions=domain["regions"]),
+                    checks=dict(relative_volume=coverage,relative_surface=surface["relative_surface_error"]))
+        if out is not None:
+            Path(out).mkdir(parents=True,exist_ok=True)
+        heat.report(result,out)
+        return result
     dofs, electrode_ids = _reduce_contacts(terminals, len(xyz))
     heat = None
     if "thermal" in spec:
         from .thermal import CopperHeat
-        heat = CopperHeat(xyz,tets,terminals,rho,spec["thermal"])
+        heat = CopperHeat(xyz,tets,terminals,rho,spec["thermal"],domain)
     while True:
         # _matrix adds external resistor nodes. Always start at the original electrodes.
         ids = electrode_ids.copy()
@@ -382,4 +416,6 @@ def solve(spec: dict, out: Path | None = None) -> dict:
         if heat.coupled:
             result["model"]="3D steady electrothermal copper conduction"
             result["rho_range_ohm_m"]=[float(resistivity.min()),float(resistivity.max())]
+        if domain is not None:
+            result["model"]="3D copper and laminate heat transfer with DC conduction"
     return result

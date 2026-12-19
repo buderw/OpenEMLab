@@ -9,6 +9,8 @@ STUDIES = [
     ("allegro","allegro","allegro","Allegro route bridge","Synthetic CSV with explicit stack and reference assumptions"),
     ("odb","odb","odb","ODB++ copper import","Single-step planar archive and explicit stack"),
     ("ipc_vias","ipc","ipc_vias","IPC-2581 connectors and vias","Check pins, drill spans and copper areas"),
+    ("laminate","solid","laminate","Board temperature","Copper, resin and dielectric heat flow with component power"),
+    ("component_heat","solid","component_heat","Component heating","Steady temperature and transient energy from prescribed component power"),
     ("ipc_heat","solid","ipc_heat","IPC-2581 electrothermal","Import materials and plated vias, solve voltage drop and copper temperature"),
     ("ipc_dc","board","ipc_vias_dc","DC on imported IPC-2581","Five ampere load between connector pins"),
     ("osfp","osfp","osfp","Eight pairs to a connector","Coupled KiCad traces and a synthetic connector"),
@@ -96,6 +98,8 @@ def command(folder,kind,src):
 
 
 def metric(result):
+    if result.get("thermal_only"):
+        return f'{result["thermal"]["steady_peak_C"]:.2f} °C peak board temperature'
     if "pair_candidates" in result:
         return f'{result["net_count"]} nets and {len(result["pair_candidates"])} possible pairs'
     if "signal_count" in result and "source_units" in result:

@@ -40,7 +40,7 @@ def run(args):
     inputs=set([source,*dependencies(spec)])
     if getattr(args,"mask",None):
         inputs.add(Path(args.mask))
-    names=("import_report.html","connectivity.json","import_summary.json","report.pdf","ports.csv","channel.s32p","crosstalk.csv",*(f"lane{i}.s4p" for i in range(1,9)),"model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
+    names=("laminate.html","laminate.vtu","import_report.html","connectivity.json","import_summary.json","report.pdf","ports.csv","channel.s32p","crosstalk.csv",*(f"lane{i}.s4p" for i in range(1,9)),"model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
            "tdr.json","manifest.json","report.html","channel.s4p","channel.ts","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv","comparison.csv","populations.csv","cases.csv","violations.csv","rails.cir","tree.svg","stackup.csv","plane.vtu","findings.csv","transient.csv","circuit.cir","fields.csv","variants.csv","imported.kicad_pcb","memory.csv","paths.csv","model.cir","state.json","heatnet.json","interconnects.csv","active.cir","passive.cir","matching.cir","switched.cir","digital.json")
     targets={(out/name).resolve() for name in names}
     if any(p.resolve() in targets for p in inputs):

@@ -23,8 +23,11 @@ def surface(mesh):
     faces,parent=boundary(tets,regions)
     ids,local=np.unique(faces.ravel(),return_inverse=True)
     if "voltage_V" not in mesh.point_data:
-        return dict(p=mesh.points[ids].round(9).tolist(),f=local.reshape(-1,3).tolist(),
-                    region=regions[parent].tolist(),mesh_only=True,elements=len(tets))
+        ret=dict(p=mesh.points[ids].round(9).tolist(),f=local.reshape(-1,3).tolist(),
+                 region=regions[parent].tolist(),mesh_only=True,elements=len(tets))
+        if "steady_C" in mesh.point_data:
+            ret["temperature"]=mesh.point_data["steady_C"].reshape(-1)[faces].mean(axis=1).round(6).tolist()
+        return ret
     voltage=mesh.point_data["voltage_V"].reshape(-1)
     active=data["active"].reshape(-1)[parent].astype(bool)
     volts=np.where(active,np.mean(voltage[faces],axis=1),0)
@@ -41,11 +44,17 @@ def surface(mesh):
 
 
 def render(result,out):
-    data=surface(meshio.read(out/"solid.vtu"))
+    standalone=result.get("thermal_only",False)
+    data=surface(meshio.read(out/("laminate.vtu" if standalone else "solid.vtu")))
     result["mesh"]["viewer_triangles"]=len(data["f"])
     data["regions"]=result["mesh"]["regions"]
     data["summary"]={k:v for k,v in result.items() if k in
-                     ("load_V","loss_W","drop_V","checks","warnings","vias","loads","inventory","model","thermal")}
+                     ("thermal_only","load_V","loss_W","drop_V","checks","warnings","vias","loads","inventory","model","thermal")}
     template=Path(__file__).with_name("solid_view.html").read_text(encoding="utf-8")
     encoded=json.dumps(data,separators=(",",":"),allow_nan=False).replace("<","\\u003c")
+    if not standalone and "thermal_tetrahedra" in result.get("thermal",{}):
+        layers=surface(meshio.read(out/"laminate.vtu"))
+        layers.update(regions=result["thermal"]["regions"],summary=data["summary"])
+        view=json.dumps(layers,separators=(",",":"),allow_nan=False).replace("<","\\u003c")
+        (out/"laminate.html").write_text(template.replace("__MESH__",view),encoding="utf8")
     (out/"report.html").write_text(template.replace("__MESH__",encoded),encoding="utf-8")

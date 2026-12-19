@@ -1,0 +1,45 @@
+{
+  "board": {
+    "format": "ipc",
+    "file": "examples/ipc_materials.xml"
+  },
+  "mesh_mm": 0.5,
+  "plating_mm": 0.025,
+  "thermal": {
+    "conductivity_W_mK": 390,
+    "ambient_C": 25,
+    "laminate": {
+      "resin_W_mK": 0.3,
+      "gaps_W_mK": [
+        0.4
+      ],
+      "top_h_W_m2K": 15,
+      "bottom_h_W_m2K": 10,
+      "volumetric_heat_capacity_J_m3K": 1700000
+    },
+    "sources": [
+      {
+        "name": "U2",
+        "side": "top",
+        "bounds_mm": [
+          9,
+          2,
+          13,
+          8
+        ],
+        "power_W": 0.06
+      },
+      {
+        "name": "J2",
+        "pin": "J2.1",
+        "power_W": 0.02
+      }
+    ],
+    "transient": {
+      "dt_s": 0.5,
+      "steps": 120,
+      "volumetric_heat_capacity_J_m3K": 3450000
+    }
+  },
+  "thermal_only": true
+}

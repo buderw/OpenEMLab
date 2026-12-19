@@ -72,6 +72,11 @@ voltage drop with temperature-dependent copper resistivity. The
 [connectivity inventory](docs/LAYOUT.md#connectivity-and-physical-quantities)
 records copper groups, terminals, barrels and per-layer quantities.
 
+[Board temperature studies](docs/THERMAL.md) include dielectric conduction,
+plated vias and component power. Run `python -m emlab solid examples/laminate.json -o runs/laminate`
+for electrical feedback or `python -m emlab solid examples/component_heat.json -o runs/component_heat`
+for a thermal-only transient.
+
 ## Quick start on Windows
 
 Use Git, PowerShell and Python 3.14. The [dependency versions](requirements.txt)

@@ -29,6 +29,34 @@ const names=new Map(data.regions.map(r=>[r.id,[r.name||r.layer||r.kind,'#'+r.id]
 for(let [i,name] of names)sel.add(new Option(name,i));
 $('stats').textContent=data.elements.toLocaleString()+' tetrahedra · '+data.f.length.toLocaleString()+' region boundary triangles · '+names.size+' conductor regions';
 const thermal=data.summary.thermal;
+if(thermal?.thermal_tetrahedra){
+ const laminate=data.mesh_only;
+ const link=document.createElement('a');
+ link.href=laminate?'report.html':'laminate.html';
+ link.textContent=laminate?'Inspect copper current and voltage':'Inspect the full thermal stack';
+ if(!data.summary.thermal_only)document.querySelector('section').before(link);
+ const heat=document.createElement('p');
+ heat.textContent='Heat balance · '+(1000*thermal.total_heat_W).toFixed(2)+' mW in · '+
+ (1000*thermal.film_heat_W).toFixed(2)+' mW to ambient air · '+
+ (1000*thermal.anchor_heat_W).toFixed(2)+' mW to terminal clamps';
+ document.querySelector('section').after(heat);
+ for(const [name,item] of Object.entries(thermal.components)){
+  const source=document.createElement('p');
+  source.textContent=name+' · '+(1000*item.power_W).toFixed(2)+' mW · Footprint mean '+item.mean_C.toFixed(2)+' °C · Peak '+item.peak_C.toFixed(2)+' °C';
+  heat.after(source);
+ }
+ if(laminate){
+  document.title=document.querySelector('h1').textContent='Board temperature';
+  document.querySelector('b').textContent='OPENEMLAB  /  THERMAL VOLUME';
+  $('mode').options.length=1;
+  $('mode').options[0].textContent='Material regions';
+  $('mode').add(new Option('Steady temperature · °C','temperature'));
+  $('mode').value='temperature';$('mode').disabled=false;
+  $('edges').checked=false;
+  $('stats').textContent=$('stats').textContent.replace('conductor regions','material regions');
+ }
+ $('stats').textContent+=' · '+thermal.component_heat_W.toFixed(4)+' W components';
+}
 if(thermal){
  $('stats').textContent+=' · Peak '+thermal.steady_peak_C.toFixed(2)+' °C · '+thermal.copper_heat_W.toFixed(4)+' W copper';
  if(thermal.feedback){

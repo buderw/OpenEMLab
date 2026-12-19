@@ -10,7 +10,7 @@ from .solid_view import boundary
 from .board import _positive
 
 
-def _operator(points,tets,settings,anchors):
+def _operator(points,tets,settings,anchors,domain=None):
     """Factor the fixed thermal stiffness once per mesh."""
     xyz=np.asarray(points,float)
     cells=np.asarray(tets).copy()
@@ -21,10 +21,19 @@ def _operator(points,tets,settings,anchors):
     if not np.isfinite([ambient,h]).all() or ambient<=-273.15 or h<0:
         raise ValueError("Check ambient temperature and effective film coefficient.")
     grad,vol=_basis(xyz,cells)
+    source = np.zeros(n)
+    if domain is not None:
+        k = np.array([r.get("conductivity_W_mK", k) for r in domain["regions"]])[domain["tags"]-1]
+        measured = np.bincount(domain["tags"],vol)*1e9
+        for row in domain["regions"]:
+            if abs(measured[row["id"]]/row["reference_volume_mm3"]-1)>1e-4:
+                raise ValueError("Thermal region volume mismatch.")
+        for ids,weights,watts in domain["loads"].values():
+            source[ids] += weights*watts
     K,_=_matrix(np.arange(n),{},cells,grad,vol,1/k,{})
     def lump(q):
         return np.bincount(cells.ravel(),np.repeat(q/4,4),minlength=n)
-    film=np.zeros(n)
+    film=np.zeros(n) if domain is None else domain["film"]
     if h:
         exterior,_=boundary(cells,np.zeros(len(cells),dtype=int))
         a,b,c=xyz[exterior].transpose(1,0,2)
@@ -45,18 +54,24 @@ def _operator(points,tets,settings,anchors):
         power=np.asarray(power,float)
         if power.shape!=(len(cells),) or not np.isfinite(power).all() or np.any(power<0):
             raise ValueError("Need nonnegative loss in watts per tetrahedron.")
-        heat=lump(power)
+        heat=lump(power)+source
         rise=np.zeros(n)
         rise[free]=steady.solve(heat[free])
         film_W=float(film@rise)
         clamp_W=float((heat-A@rise)[fixed].sum())
-        error=abs(power.sum()-film_W-clamp_W)/max(float(power.sum()),1e-15)
+        error=abs(heat.sum()-film_W-clamp_W)/max(float(heat.sum()),1e-15)
         if not np.isfinite(rise).all() or error>1e-5:
             raise ValueError("Thermal balance failed. Check mesh conditioning and cooling paths.")
         peak=int(rise.argmax())
         result=dict(steady_peak_C=float(ambient+rise[peak]),peak_xyz_mm=xyz[peak].tolist(),
                     copper_heat_W=float(power.sum()),film_heat_W=film_W,anchor_heat_W=clamp_W,
                     relative_heat_balance=float(error),settings=settings)
+        if domain is not None:
+            result.update(component_heat_W=float(source.sum()),total_heat_W=float(heat.sum()),
+                          thermal_nodes=n, thermal_tetrahedra=len(cells),outer_area_mm2=domain["areas"],
+                          components={name:dict(power_W=watts,mean_C=float(ambient+weights@rise[ids]),
+                                                peak_C=float(ambient+rise[ids].max()))
+                                      for name,(ids,weights,watts) in domain["loads"].items()})
         history=[]
         if "transient" in settings:
             time=settings["transient"]
@@ -64,13 +79,29 @@ def _operator(points,tets,settings,anchors):
             steps=time["steps"]
             if type(steps)!=int or not 1<=steps<=2000:
                 raise ValueError("Use 1 to 2000 thermal steps.")
-            cap=lump(vol*_positive(time["volumetric_heat_capacity_J_m3K"],"volumetric heat capacity"))
+            capacity = _positive(time["volumetric_heat_capacity_J_m3K"],"volumetric heat capacity")
+            if domain is not None:
+                dielectric = _positive(settings["laminate"].get("volumetric_heat_capacity_J_m3K"),
+                                       "laminate heat capacity")
+                capacity = np.where(np.arange(len(vol))<domain["nc"],capacity,dielectric)
+            cap=lump(vol*capacity)
             factor=splu((base+diags(cap[free]/dt)).tocsc())
             u=np.zeros(n)
             history=[(0.,ambient,ambient)]
+            film_J=clamp_J=0.
             for i in range(steps):
                 u[free]=factor.solve(heat[free]+cap[free]*u[free]/dt)
+                film_J += dt*float(film@u)
+                if fixed.any():
+                    clamp_J += dt*float((heat-A@u)[fixed].sum())
                 history.append(((i+1)*dt,ambient+float(u.max()),ambient+float(u[peak])))
+            input_J=float(heat.sum())*dt*steps
+            stored_J=float(cap@u)
+            balance=abs(input_J-stored_J-film_J-clamp_J)/max(input_J,1e-15)
+            if not np.isfinite(balance) or balance>1e-5:
+                raise ValueError("Transient energy balance failed.")
+            result["energy"]=dict(input_J=input_J,stored_J=stored_J,film_J=film_J,
+                                  anchor_J=clamp_J,relative_error=balance)
             result.update(end_time_s=history[-1][0],end_peak_C=history[-1][1])
         return ambient+rise,result,history
     return evaluate
@@ -86,7 +117,7 @@ def conduct(points,tets,power,settings,anchors):
 class CopperHeat:
     """Steady thermal solve and optional Picard updates on the electrical mesh."""
 
-    def __init__(self, xyz, tets, terminals, rho, settings):
+    def __init__(self, xyz, tets, terminals, rho, settings, domain=None):
         fixed=settings.get("ambient_terminals",[])
         if not set(fixed)<=set(terminals):
             raise ValueError("Unknown ambient terminal.")
@@ -114,7 +145,22 @@ class CopperHeat:
             self.steps=[]
             self.previous_v=None
             self.guess=np.full(len(xyz),float(settings["ambient_C"]))
-        self.evaluate=_operator(xyz,tets,settings,anchors)
+        self.domain=domain
+        if domain is None:
+            self.evaluate=_operator(xyz,tets,settings,anchors)
+        else:
+            fixed=np.zeros(len(domain["xyz"]),bool)
+            fixed[domain["nodes"]]=anchors
+            for name,(ids,weights,_) in domain["loads"].items():
+                if fixed[ids].all():
+                    raise ValueError(f"Source {name} lies entirely on an ambient clamp.")
+            evaluate=_operator(domain["xyz"],domain["tets"],settings,fixed,domain)
+            def mapped(loss):
+                power=np.zeros(len(domain["tets"]))
+                power[:domain["nc"]]=loss
+                self.full_temperature,summary,history=evaluate(power)
+                return self.full_temperature[domain["nodes"]],summary,history
+            self.evaluate=mapped
 
     def resistivity(self):
         if not self.coupled:
@@ -152,7 +198,17 @@ class CopperHeat:
         result["checks"]["relative_heat_balance"]=self.summary["relative_heat_balance"]
         scope=("Steady copper-only feedback with linear resistivity." if self.coupled else
                "One-way copper-only heat model with fixed electrical loss.")
-        result["warnings"].append(scope+" Effective film applies on every exterior copper face including buried surfaces. No laminate, package, contact heating or airflow.")
+        if self.domain is not None:
+            result["warnings"].append("Isotropic laminate with filled foil gaps, perfect interfaces and outer face films. Edges and bore walls insulated. Component power is prescribed. No package body, contact heating or airflow.")
+            d=self.domain
+            self.summary["regions"]=d["regions"]
+            if out is not None:
+                import meshio
+                meshio.write_points_cells(Path(out)/"laminate.vtu",d["xyz"],[("tetra",d["tets"])],
+                                          point_data={"steady_C":self.full_temperature},
+                                          cell_data={"region_id":[d["tags"]]})
+        else:
+            result["warnings"].append(scope+" Effective film applies on every exterior copper face including buried surfaces. No laminate, package, contact heating or airflow.")
         if out is not None and self.history:
             with (Path(out)/"thermal.csv").open("w",newline="") as stream:
                 writer=csv.writer(stream)
