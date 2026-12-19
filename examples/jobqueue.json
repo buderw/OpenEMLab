@@ -1,0 +1,68 @@
+{
+  "study": "busbar",
+  "settings": {
+    "length_mm": 150,
+    "width_mm": 60,
+    "current_rms_A": 40,
+    "feed": "Supply",
+    "return_count": 2,
+    "plates": [
+      {
+        "name": "Upper",
+        "thickness_mm": 0.8
+      },
+      {
+        "name": "Supply",
+        "thickness_mm": 1.0
+      },
+      {
+        "name": "Lower",
+        "thickness_mm": 0.8
+      },
+      {
+        "name": "Outer",
+        "thickness_mm": 1.2
+      }
+    ],
+    "gaps_mm": [
+      0.25,
+      0.25,
+      0.4
+    ],
+    "frequency_hz": [
+      10,
+      100,
+      1000,
+      5000,
+      10000,
+      20000,
+      40000,
+      60000,
+      80000,
+      100000
+    ]
+  },
+  "grid": {
+    "width_mm": [
+      40,
+      50,
+      60
+    ],
+    "current_rms_A": [
+      25,
+      50
+    ]
+  },
+  "metrics": [
+    "peak_drop_V"
+  ],
+  "priority": [
+    0,
+    2,
+    0,
+    1,
+    0,
+    1
+  ],
+  "workers": 2
+}

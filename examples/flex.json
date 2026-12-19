@@ -1,0 +1,12 @@
+{
+  "tip_force_N":[0,0.025],"tip_moment_Nmm":0.05,
+  "regions":[
+    {"name":"Rigid","length_mm":12,"width_mm":10,"segments":8,
+     "layers":[{"name":"Core","E_GPa":20,"thickness_mm":1.2,"limit_percent":0.3}]},
+    {"name":"Flex","length_mm":15,"width_mm":8,"segments":48,
+     "layers":[{"name":"Polymer","E_GPa":3,"thickness_mm":0.08,"limit_percent":1.5},
+               {"name":"Copper","E_GPa":110,"thickness_mm":0.018,"limit_percent":0.2}]},
+    {"name":"End","length_mm":6,"width_mm":8,"segments":8,
+     "layers":[{"name":"Core","E_GPa":20,"thickness_mm":0.8,"limit_percent":0.3}]}
+  ]
+}

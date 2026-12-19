@@ -1,0 +1,117 @@
+{
+  "steps": [
+    {
+      "name": "core",
+      "study": "magnetics",
+      "settings": {
+        "primary_turns": 12,
+        "secondary_turns": 4,
+        "primary_ohm": 0.06,
+        "secondary_ohm": 0.012,
+        "load_ohm": 3,
+        "area_mm2": 48,
+        "path_mm": 65,
+        "gap_mm": 0.05,
+        "BH_T_A_per_m": [
+          [
+            0,
+            0
+          ],
+          [
+            0.08,
+            36
+          ],
+          [
+            0.16,
+            90
+          ],
+          [
+            0.23,
+            250
+          ],
+          [
+            0.32,
+            1800
+          ]
+        ],
+        "drive_us_V": [
+          [
+            5,
+            48
+          ],
+          [
+            5,
+            -48
+          ]
+        ]
+      }
+    },
+    {
+      "name": "temp",
+      "study": "heatnet",
+      "settings": {
+        "ambient_C": 30,
+        "nodes": {
+          "Winding": {
+            "capacity_J_K": 2,
+            "area_m2": 0.008,
+            "h_W_m2K": 10
+          }
+        },
+        "links": [],
+        "modes": [
+          {
+            "name": "Steady",
+            "power_W": {
+              "Winding": 1
+            }
+          }
+        ]
+      },
+      "links": {
+        "modes.0.power_W.Winding": {
+          "from": "core.copper_W"
+        }
+      }
+    }
+  ],
+  "sweep": {
+    "target": "core.load_ohm",
+    "values": [
+      1,
+      1.5,
+      2,
+      2.5,
+      3,
+      4,
+      5
+    ],
+    "unit": "ohm"
+  },
+  "outputs": {
+    "loss_W": "core.copper_W",
+    "peak_C": "temp.peak_C"
+  },
+  "views": [
+    {
+      "name": "rise_K",
+      "column": "peak_C",
+      "unit": "K",
+      "filters": [
+        {
+          "offset": -30
+        }
+      ]
+    },
+    {
+      "name": "loss_mW",
+      "column": "loss_W",
+      "unit": "mW",
+      "filters": [
+        {
+          "scale": 1000
+        }
+      ]
+    }
+  ]
+}

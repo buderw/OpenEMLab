@@ -1,0 +1,18 @@
+{
+  "cells":[4,3], "pitch_mm":1,
+  "layers":[
+    {"thickness_mm":0.4,"k_W_mK":200,"capacity_J_m3K":3200000},
+    {"thickness_mm":0.2,"k_W_mK":80,"capacity_J_m3K":1600000}
+  ],
+  "ambient_C":25, "base_h_W_m2K":2500,
+  "sensors":[[1,1,1],[2,1,0]],
+  "maps":[
+    [{"cell":[2,1,1],"watts":0.1}],
+    [{"cell":[1,1,1],"watts":0.8}],
+    [{"cell":[1,1,1],"watts":1.1},{"cell":[2,1,1],"watts":0.7}],
+    [{"cell":[1,1,1],"watts":2.3},{"cell":[2,1,1],"watts":0.9}]
+  ],
+  "target_C":70, "trip_C":82, "reset_C":73,
+  "kp_per_K":0.03, "ki_per_K_s":0.025, "kd_s_K":0.0005,
+  "dt_s":0.01, "steps":500
+}

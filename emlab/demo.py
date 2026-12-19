@@ -101,6 +101,21 @@ STUDIES = [
     ("magnetics","magnetics","magnetics","Transformer design","Check flux and winding losses over a switching cycle"),
     ("harmonic","harmonic","harmonic","Harmonic balance","Mix a small signal with a nonlinear periodic drive through a two-port"),
     ("wave","wave","wave","3D TEM verification","Tetrahedral FEM compared with analytic phase"),
+    ("workflow","workflow","workflow","Linked model sweep","Pass winding loss to a thermal model and filter the results"),
+    ("charging","charging","charging","Insulation charging","Track stored charge and threshold discharge events"),
+    ("rfscene","rfscene","rfscene","Platform radio channels","Sample moving radio links and reflected paths"),
+    ("assembly3d","assembly3d","assembly3d","Populated board assembly","Check interference and heat flow through fitted solids"),
+    ("jobqueue","jobqueue","jobqueue","Parameter queue","Run prioritized busbar cases and collect ordered results"),
+    ("pdnedit","pdnedit","pdnedit","Power layout edits","Inspect and repair copper then compare voltage drop"),
+    ("rom","rom","rom","Reduced RC network","Compare a full network and a reduced circuit model"),
+    ("electromotor","electromotor","electromotor","Motor transient","Track winding current and rotor motion"),
+    ("scatter","scatter","scatter","Scattering and wire modes","Compare physical optics and thin-wire current modes"),
+    ("foil","foil","foil","Surface impedance","Compare graded conductivity and empirical foil loss"),
+    ("package3d","package3d","package3d","Package interconnects","Extract a wire model and simulate the annotated circuit"),
+    ("powerfault","powerfault","powerfault","Power tree changes","Check voltage and dependency effects of single faults"),
+    ("flex","flex","flex","Rigid-flex bending","Track layer strain through changing stack regions"),
+    ("heatcontrol","heatcontrol","heatcontrol","Thermal control","Switch power maps using feedback from thermal sensors"),
+    ("planarfilter","planarfilter","planarfilter","Distributed low-pass filter","Synthesize stepped-impedance routing and inspect its response"),
     ("wavecell","wavecell","wavecell","Periodic wave cell","Resolve reflected and transmitted power with absorbing layers"),
     ("fieldwire","fieldwire","fieldwire","Wire emissions and pickup","Inspect cable susceptibility and far-field radiation"),
     ('rfarray', 'rfarray', 'rfarray', 'Finite arrays and link budgets', 'Import element patterns, steer arrays and evaluate interference'),
@@ -234,7 +249,7 @@ def dashboard():
         if folder in sections:
             cards+="<h2>"+sections[folder]+"</h2>"
         cards+=f'<article><small>{i+1:02} &nbsp; / &nbsp; {kind.upper()}</small><h3><a href="{folder}/report.html">{title} ↗</a></h3><p>{desc}</p><strong>{html.escape(metric(result))}</strong><footer>'
-        for name,label in [("summary.json","Summary"),("fabrication.kicad_dru","KiCad rules"),("sidebands.csv","Sidebands"),("planar.geojson","Polygons"),("rails.json","Rail model"),("checks.csv","Checks"),("pattern.csv","Pattern"),("edited.kicad_pcb","Edited PCB"),
+        for name,label in [("summary.json","Summary"),("filter.kicad_pcb","Filter board"),("filter.s2p","Filter network"),("impedance.json","Surface impedance"),("channel.s2p","Two-port"),("windows.csv","Local windows"),("rom.json","Reduced RC"),("rom.mat","MATLAB data"),("assembly.vtu","Assembly VTU"),("fabrication.kicad_dru","KiCad rules"),("sidebands.csv","Sidebands"),("planar.geojson","Polygons"),("rails.json","Rail model"),("checks.csv","Checks"),("pattern.csv","Pattern"),("edited.kicad_pcb","Edited PCB"),
                            ("buildup.kicad_pcb","Stackup PCB"),("review.docx","Word"),("review.csv","Checks"),
                            ("review.sqlite","SQLite"),("selected.json","Selected studies"),("solver.jsonl","Solver log"),("die.cir","Die RC"),("driven.cir","Transient deck"),("assembly.cir","SPICE"),("progress.json","Convergence"),("channel.s32p","S32P"),("ports.csv","Ports"),("crosstalk.csv","Crosstalk"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations"),("cases.csv","Cases"),("violations.csv","Violations"),("stackup.csv","Plies"),("rails.cir","SPICE"),("tree.svg","Power paths"),("findings.csv","Findings"),("plane.vtu","Plane VTU"),("modes.vtu","Mode VTU"),("flow.vtu","Flow VTU"),("connections.svg","Loop schematic"),("transient.csv","Transient"),("circuit.cir","SPICE"),("fields.csv","Fields"),("variants.csv","Variants"),("imported.kicad_pcb","KiCad"),("memory.csv","Timing"),("paths.csv","Paths"),("model.cir","SPICE"),("state.json","State space"),("heatnet.json","Thermal model"),("interconnects.csv","Interconnects"),("digital.json","Digital"),("active.cir","Active"),("passive.cir","Passive"),("switched.cir","Switched"),("matching.cir","Match")]:
             if (root/name).exists():

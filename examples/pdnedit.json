@@ -1,0 +1,15 @@
+{
+  "board":"examples/board_vias.kicad_pcb",
+  "clearance_mm":0.12,"window_mm":4,"limit_A_mm2":110,
+  "dc":{
+    "mesh_mm":0.5,"plating_mm":0.025,
+    "source":{"positive":"J1.1","negative":"J1.2","voltage_V":1},
+    "loads":[{"name":"U1","positive":"J2.1","negative":"J2.2","current_A":5}]
+  },
+  "operations":[
+    {"op":"remove_isolated","ids":[4]},
+    {"op":"plane","net":"VDD","layer":"B.Cu","bounds_mm":[21,7,100,13]},
+    {"op":"segment","id":4,"width_mm":2.5},
+    {"op":"via","net":"VDD","at_mm":[23,10],"size_mm":1.2,"drill_mm":0.4}
+  ]
+}

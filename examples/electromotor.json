@@ -1,0 +1,14 @@
+{
+  "switch_samples": [[25,1,0.01],[25,20,0.20],[25,40,0.40],[85,1,0.016],[85,20,0.32],[85,40,0.64]],
+  "switch_C": 55,
+  "radius_mm": 25, "length_mm": 50, "peak_gap_T": 0.6,
+  "active_turns": 80, "pole_pairs": 3,
+  "inductance_H": 0.002, "winding_ohm": 0.45,
+  "inertia_kg_m2": 0.0004, "viscous_Nm_s": 0.001,
+  "step_s": 0.0001,
+  "drive": [
+    {"steps": 1200, "voltage_V": 12, "load_Nm": 0},
+    {"steps": 1000, "voltage_V": 12, "load_Nm": 0.25},
+    {"steps": 800, "voltage_V": 4, "load_Nm": 0.25}
+  ]
+}

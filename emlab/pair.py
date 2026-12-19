@@ -331,6 +331,8 @@ def solve(spec: dict) -> dict:
         warnings.extend(spec["route_metadata"].get("warnings", []))
     if rho:
         warnings.append("Conductor loss uses vacuum field weighting. Ground planes have zero DC resistance.")
+    if any(v.get("model") in ("gradient","groiss") for v in [trace,plane,*overrides.values()]):
+        warnings.append("Thick foil boundary approximation. Check gradient resolution and use Groiss for frequency-domain screening only.")
     if "hammerstad" in (trace["model"],plane["model"]) or any(v["model"]=="hammerstad" for v in overrides.values()):
         warnings.append("Hammerstad adjusts resistance only. Roughness-induced delay is omitted.")
     if any(v.get("model") == "modified_hammerstad" for v in [trace, plane, *overrides.values()]):

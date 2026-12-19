@@ -148,3 +148,17 @@ def test_single_debye():
     d["poles"][0]["delta_er"]=-1
     with pytest.raises(ValueError):
         materials._dispersion(d,np.array([0]))
+
+
+@pytest.mark.parametrize("model",["groiss","gradient"])
+def test_foil_on_differential_pair(model):
+    spec=dict(example("pair"),points=21,cells_per_height=8)
+    smooth=pair.solve(spec)
+    settings=dict(model=model,rms_um=.7)
+    rough=pair.solve(dict(spec,trace_roughness=settings,plane_roughness=settings))
+    def transmission(r):
+        s=np.array(r["s_real"])+1j*np.array(r["s_imag"])
+        return s[:,2,0]-s[:,2,1]
+    assert transmission(rough)[0]==pytest.approx(transmission(smooth)[0])
+    assert abs(transmission(rough)[-1])<abs(transmission(smooth)[-1])
+    assert materials.surface_impedance(settings,0.,1.724e-8)==0j

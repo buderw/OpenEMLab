@@ -88,7 +88,7 @@ def generate():
 
 **{stats['Tested']} tested ({stats['Tested']/n:.1%}), {stats['Limited']} limited ({stats['Limited']/n:.1%}), {stats['Gap']} gaps ({stats['Gap']/n:.1%})** across {n} distinct engineering tasks. {stats['Tested']+stats['Limited']} have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
 
-The 90% threshold is {target} tasks. The remaining distance is {max(0,target-stats['Tested']-stats['Limited'])} implementations for breadth or {max(0,target-stats['Tested'])} for tested scope. See the individual evidence before relying on a specific operation.
+The 90% threshold is {target} tasks. Current breadth is {(stats['Tested']+stats['Limited'])/len(rows):.1%}. Reaching the threshold in tested scope requires {max(0,target-stats['Tested'])} further tested tasks. See the individual evidence before relying on a specific operation.
 
 ## By engineering area
 

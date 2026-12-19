@@ -1,0 +1,24 @@
+{
+  "temperature_C": 55,
+  "step_s": 1e-6,
+  "steps": 2000,
+  "nodes": [
+    {"name":"Face","region":"surface"},
+    {"name":"Bulk","region":"internal"}
+  ],
+  "paths": [
+    {"name":"External","medium":"air","between":["Face","0"],"capacitance_F":1e-9,
+     "leakage_ohm":1e7,"arc_ohm":5e4,"hold_fraction":0.45,
+     "gap_mm":0.5,"strength_V_mm":150,"strength_per_K":0},
+    {"name":"Coating","medium":"solid","between":["Face","Bulk"],"capacitance_F":4e-10,
+     "leakage_ohm":2e7,"arc_ohm":1e5,
+     "gap_mm":0.1,"strength_V_mm":1500,"strength_per_K":-0.002},
+    {"name":"Base","medium":"solid","between":["Bulk","0"],"capacitance_F":1e-9,
+     "leakage_ohm":1e7,"arc_ohm":1e5,
+     "gap_mm":0.1,"strength_V_mm":500,"strength_per_K":-0.002}
+  ],
+  "injection":[
+    {"step":0,"current_A":{"Face":0.00025,"Bulk":0.00008}},
+    {"step":1500,"current_A":{}}
+  ]
+}

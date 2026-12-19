@@ -11,6 +11,15 @@ See the [coupled studies guide](docs/COUPLED_STUDIES.md) for multi-board DC, reg
 
 The [field and receiver guide](docs/FIELD_SYSTEMS.md) covers cavity modes, RLC sheets, broadband plane impedance, board-to-die capacitor selection, statistical receivers and 3D creeping-flow cooling.
 
+### Study guides
+
+| Area | Studies |
+|---|---|
+| PCB and package | [Power layout repairs](docs/PDNEDIT.md), [package back-annotation](docs/PACKAGE3D.md), [rigid-flex bending](docs/FLEX.md) |
+| RF and signal integrity | [Foil roughness](docs/FOIL.md), [microstrip filter synthesis](docs/PLANARFILTER.md), [scattering](docs/SCATTER.md), [moving radio links](docs/RFSCENE.md) |
+| Thermal and power | [Assembly conduction](docs/ASSEMBLY3D.md), [thermal PID control](docs/HEATCONTROL.md), [charging](docs/CHARGING.md), [power-tree faults](docs/POWERFAULT.md), [motor transients](docs/ELECTROMOTOR.md) |
+| Automation and reuse | [Linked models and Python extensions](docs/WORKFLOW.md), [shared job queue](docs/JOBQUEUE.md), [reduced RC models](docs/ROM.md) |
+
 Check [fabrication rules](docs/FABCHECK.md), simulate [regulator feedback](docs/COSIM.md), analyze [harmonics and sidebands](docs/HARMONIC.md) or model a [periodic dielectric cell](docs/WAVECELL.md).
 
 Import [planar CAD](docs/CADBRIDGE.md), map a [regulator tree](docs/POWERCHAIN.md), compare [busbar returns](docs/BUSBAR.md), check [transformer magnetics](docs/MAGNETICS.md) and estimate [cable emissions and pickup](docs/FIELDWIRE.md).

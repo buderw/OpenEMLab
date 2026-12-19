@@ -232,6 +232,27 @@ def roughness(settings, f, rho):
         raise ValueError("Unphysical resistivity for roughness model. Use zero for perfect conductors.")
     # Inverse skin depth in inverse micrometres. This is finite at DC.
     inverse_delta = 1e-6*np.sqrt(np.pi*_MU*f/rho)
+    if model in ("gradient","groiss"):
+        _keys(settings, {"model","rms_um"} | ({"layers"} if model=="gradient" else set()), model)
+        rms = _number(settings, "rms_um", maximum=1e3)
+        # Normalize by smooth sheet resistance. q is height / skin depth,
+        # so both corrections have a well-defined DC limit.
+        q = rms*inverse_delta
+        if model=="groiss":
+            ratio=np.divide(.5,q,out=np.full_like(q,np.inf),where=q>0)
+            return (1+1j)*np.exp(-ratio**1.6)
+        from scipy.special import ndtr
+        layers=settings.get("layers",128)
+        if type(layers)!=int or not 4<=layers<=2048:
+            raise ValueError("Use 4 to 2048 gradient slices")
+        z=np.full_like(q,1+1j,dtype=complex)
+        # Transform the bulk termination toward air through a Gaussian
+        # conductivity profile. Shift the magnetic reference to mean height.
+        for root in np.sqrt(ndtr(4-(np.arange(layers)+.5)*8/layers)):
+            local=(1+1j)/root
+            t=np.tanh((1+1j)*root*8*q/layers)
+            z=local*(z+local*t)/(local+z*t)
+        return np.where(q==0,0j,z-8j*q-(1+1j))
     if model == "hammerstad":
         _keys(settings, {"model", "rms_um"}, "hammerstad")
         rms = _number(settings, "rms_um", maximum=1e3)
@@ -262,7 +283,7 @@ def roughness(settings, f, rho):
         # The imaginary part gives the causal continuation of that correction.
         u = radius * inverse_delta
         return (1.5*ratio)*u*(u + 1j*(u+1))/(u*u+u+0.5)
-    raise ValueError("Unknown roughness model. Choose smooth, hammerstad, modified_hammerstad, causal_hammerstad, huray or multi_huray")
+    raise ValueError("Unknown roughness model. Choose smooth, gradient, groiss, hammerstad, modified_hammerstad, causal_hammerstad, huray or multi_huray")
 
 
 def surface_impedance(settings, f, rho):

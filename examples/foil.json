@@ -1,0 +1,7 @@
+{
+  "frequency_hz":[1e8,2e8,5e8,1e9,2e9,3e9,4e9,5e9,6e9,7e9,8e9,9e9,1e10],
+  "length_mm":80, "width_mm":2, "gap_mm":0.1,
+  "reference_ohm":10, "er":3.6, "tan_delta":0.004,
+  "upper":{"model":"gradient","rms_um":0.6,"layers":128},
+  "lower":{"model":"groiss","rms_um":0.6}
+}

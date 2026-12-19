@@ -1,0 +1,13 @@
+{
+  "er":3.5,"conductivity_S_m":0.00001,
+  "devices":["V1 src 0 DC 1 AC 1","R1 src die 30","C1 land 0 0.2p","R2 board 0 50"],
+  "probe":["board","0"],
+  "ac":{"start_hz":10000,"stop_hz":2000000000,"points":101},
+  "links":{
+    "Wire":{"kind":"wire","nodes":["die","land"],"diameter_mm":0.025,"rho_ohm_m":2.44e-8,
+      "points_mm":[[0,0,0.8],[0.4,0,1.1],[1.5,0,0.6]]},
+    "Ball":{"kind":"ball","nodes":["land","board"],"diameter_mm":0.4,"rho_ohm_m":1.4e-7,
+      "center_mm":[1.5,0,0.45],"height_mm":0.3}
+  },
+  "edits":{"Wire":{"diameter_mm":0.03}}
+}

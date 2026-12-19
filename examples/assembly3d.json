@@ -1,0 +1,11 @@
+{
+  "board":"examples/board_vias.kicad_pcb",
+  "substrate":{"k_W_mK":1.5},
+  "pitch_mm":4,"film_W_m2K":12,"ambient_C":24,
+  "components":{
+    "J1":{"size_mm":[4,8,4],"k_W_mK":3,"power_W":0.3,"pitch_mm":2},
+    "J2":{"size_mm":[4,8,4],"k_W_mK":3,"power_W":0.2}
+  },
+  "solids":[{"name":"Sink","origin_mm":[5,6,5.6],"size_mm":[12,12,3],"k_W_mK":150}],
+  "edits":{"Sink":{"move_mm":[1,0,0],"size_mm":[18,12,3]}}
+}

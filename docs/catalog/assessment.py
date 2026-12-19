@@ -420,6 +420,54 @@ P11|Tested|pair|Define frequency grids programmatically.
 P12|Tested|channels|Calculate derived network properties in Python.
 P20|Limited|workbench|Reuse sample configurations. Add named versioned templates.
 P23|Tested|workbench|Reproduce a study with JSON, input hashes and fixed dependencies.
+C27|Limited|assembly3d|Place rectangular component bodies from KiCad footprints and Fab rectangles. Add nonrectangular parts.
+C35|Limited|assembly3d|Combine a populated PCB with mechanical blocks and solve conduction. Add imported mechanical solids.
+C37|Limited|assembly3d|Resize and move body solids and detect overlaps. Add sketch and Boolean operations.
+C48|Limited|assembly3d|Apply pitch limits per component. Refinement planes currently extend across adjacent solids.
+A14|Limited|assembly3d|Fit tetrahedra to axis-aligned solid faces. Add curved and arbitrary outlines.
+X3|Tested|charging|Integrate a coupled charge and leakage network and audit balance at each node.
+X4|Limited|charging|Accumulate charge on surface and internal capacitor nodes. Add spatial transport.
+X5|Limited|charging|Switch air paths at supplied thresholds with hysteresis. Add plasma and chemistry models.
+X6|Limited|charging|Latch a resistive breakdown path through solid insulation. Add arc channel growth.
+A185|Limited|charging|Use a thermal summary to adjust insulation stress margins. Add lifetime and field concentration models.
+A51|Limited|rfscene|Model antenna orientation and panel blockage. Add installed full-wave patterns.
+A34|Limited|rfscene|Include one coherent specular reflection per panel. Add general multibounce ray launching.
+X27|Limited|rfscene|Evaluate multiple moving transmitter and receiver tracks. Add moving obstructions and polarization.
+X28|Tested|rfscene|Generate a synthetic complex channel dataset with endpoint positions, path counts and first arrivals.
+P45|Limited|rfscene|Report scalar equivalent density statistics over sampled receivers. Add spatial averaging over surfaces.
+H111|Tested|workflow|Run a local Python terminal with a live study session and registered models.
+P2|Limited|workflow|Manage local sessions and resume saved run histories. Add live desktop attachment.
+P38|Tested|workflow|Register reusable Python analysis callables and link them to built-in studies.
+P39|Limited|workflow|Connect model inputs and outputs in ordered parameter sweeps. Add feedback and vendor adapters.
+P35|Limited|workflow|Apply reusable numeric filter pipelines to result columns. Add spatial field operators.
+H113|Limited|jobqueue|Claim prioritized parameter jobs using a trusted shared directory. Add scheduler submission and recovery.
+C111|Limited|jobqueue|Run self-contained studies through local threads or shared-folder workers. Add distributed single-system solves.
+P32|Limited|jobqueue|Stage study inputs and collect selected results over shared storage. Add remote file service adapters.
+P24|Tested|pdnedit|Build and edit serializable PDN configuration and operation sections from Python.
+P28|Limited|pdnedit|Inspect and remove isolated unlocked tracks in simulation copies. Add repair of complex islands.
+H121|Limited|pdnedit|Edit fixed rectangular plane fills, traces and vias and repeat DC analysis. Add dynamic repours.
+A54|Limited|pdnedit|Partition DC current hotspots into local review windows. Add AC and parasitic error criteria.
+X17|Tested|rom|Project extracted passive RC grids onto a low-frequency Krylov basis and compare waveforms.
+X33|Limited|rom|Replay reduced RC matrices with external shunt loads. Add FMI and general state-space systems.
+X32|Limited|rom|Exchange reduced matrices, waveforms and restart states using MATLAB files. Add synchronized co-simulation.
+X14|Limited|electromotor|Integrate a prescribed sinusoidal air-gap field against a rotor winding sheet. Add field feedback.
+X15|Limited|electromotor|Couple rotor motion, winding current and back EMF. Add motion of general conductive bodies.
+X29|Limited|electromotor|Fit switch on-resistance and temperature slope from I-V data. Add switching and dynamic parameters.
+A33|Limited|scatter|Integrate physical optics currents over rectangular PEC facets. Add shadowing and general meshes.
+A32|Limited|scatter|Solve a thin-wire electric field integral equation. Add mutual coupling to adjacent facets.
+A27|Limited|scatter|Extract projected characteristic currents, weights and significance. Add modal quality factors.
+A39|Limited|foil|Solve a graded surface conductivity profile for thick parallel plates. Add arbitrary foil cross sections.
+A38|Limited|foil|Transfer complex surface impedance to another parallel-plate model. Add general field boundaries.
+A18|Tested|foil|Apply the empirical Groiss frequency correction to a smooth conductor surface.
+H95|Limited|package3d|Edit wire, lead, bump and ball dimensions and coordinates. Add joint and clearance checks.
+H100|Limited|package3d|Approximate lumped RLGC from three-dimensional package paths over ground. Add coupled field extraction.
+H27|Limited|package3d|Insert extracted package sections in split circuit nodes and replay AC. Add automatic board node mapping.
+C102|Limited|powerfault|Replay named power-tree changes with stale-value checks and compare DC operating points. Add schematic synchronization.
+X31|Limited|powerfault|Trace single supply outages and increased resistance to device impacts. Add protection and redundant feeds.
+C36|Limited|flex|Use region-specific layer stacks in a rigid-flex strip mesh. Add area meshes and regional DC extraction.
+C94|Limited|flex|Solve finite-rotation planar bending with layer strain. Add three-dimensional nonlinear mechanics.
+C109|Limited|heatcontrol|Drive layered thermal grids with a Python PID power-map controller. Add external thermal solver adapters.
+X20|Tested|planarfilter|Synthesize a stepped microstrip low-pass layout and export a lossless two-port.
 A41|Limited|wavecell|Link transverse faces by oblique Bloch phase in a 2D TE dielectric cell. Add 3D periodic faces.
 A43|Limited|wavecell|Absorb outgoing waves with a graded complex stretch in 2D. Add vector PCB cutout PML.
 H22|Limited|cosim|Couple sampled ADC, digital PI and PWM to a switched plant. Add HDL and SPICE interchange.

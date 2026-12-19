@@ -183,6 +183,8 @@ def solve(spec):
     ]
     if rho:
         warnings.append("Vacuum-weighted conductor loss with ideal DC returns. Skin transition is approximate.")
+    if any(v.get("model") in ("gradient","groiss") for v in [trace,plane,*overrides.values()]):
+        warnings.append("Thick foil boundary approximation. Check gradient resolution and use Groiss for frequency-domain screening only.")
     if any(x.get("model") == "hammerstad" for x in [trace, plane, *overrides.values()]):
         warnings.append("Hammerstad roughness excludes excess phase delay.")
     if any(v.get("model") == "modified_hammerstad" for v in [trace, plane, *overrides.values()]):

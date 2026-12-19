@@ -1,0 +1,193 @@
+{
+  "tree": {
+    "input_V": 12,
+    "file": "examples/powerchain.csv",
+    "packages": [
+      {
+        "name": "U1",
+        "stages": [
+          {
+            "name": "Bus",
+            "kind": "buck",
+            "set_V": 3.3,
+            "efficiency": 0.9,
+            "loads": [
+              {
+                "name": "Logic",
+                "current_A": 2,
+                "min_V": 3.2
+              }
+            ]
+          },
+          {
+            "name": "Quiet",
+            "from": "Bus",
+            "kind": "ldo",
+            "set_V": 1.8,
+            "idle_A": 0.01,
+            "dropout_V": 0.25,
+            "loads": [
+              {
+                "name": "Clock",
+                "current_A": 0.5,
+                "min_V": 1.75
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "U2",
+        "stages": [
+          {
+            "name": "Core",
+            "from": "Bus",
+            "kind": "buck",
+            "set_V": 1,
+            "efficiency": 0.85,
+            "loads": [
+              {
+                "name": "CPU",
+                "current_A": 3,
+                "min_V": 0.95
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "layout": {
+      "Bus": {
+        "sense": [
+          "bus",
+          "0"
+        ],
+        "pins": {
+          "Logic": [
+            "bus",
+            "0"
+          ],
+          "Quiet": [
+            "aux",
+            "0"
+          ],
+          "Core": [
+            "vin",
+            "0"
+          ]
+        },
+        "branches": [
+          {
+            "name": "L1",
+            "nodes": [
+              "sw1",
+              "bus"
+            ],
+            "kind": "inductor",
+            "r_ohm": 0.01
+          },
+          {
+            "name": "L2",
+            "nodes": [
+              "sw2",
+              "bus"
+            ],
+            "kind": "inductor",
+            "r_ohm": 0.02
+          },
+          {
+            "name": "Aux path",
+            "nodes": [
+              "bus",
+              "aux"
+            ],
+            "kind": "trace",
+            "r_ohm": 0.01
+          },
+          {
+            "name": "Input path",
+            "nodes": [
+              "bus",
+              "vin"
+            ],
+            "kind": "trace",
+            "r_ohm": 0.05
+          }
+        ]
+      },
+      "Quiet": {
+        "sense": [
+          "out",
+          "0"
+        ],
+        "pins": {
+          "Clock": [
+            "load",
+            "0"
+          ]
+        },
+        "branches": [
+          {
+            "name": "Trace",
+            "nodes": [
+              "out",
+              "load"
+            ],
+            "r_ohm": 0.02
+          }
+        ]
+      },
+      "Core": {
+        "sense": [
+          "out",
+          "0"
+        ],
+        "pins": {
+          "CPU": [
+            "load",
+            "0"
+          ]
+        },
+        "branches": [
+          {
+            "name": "Trace",
+            "nodes": [
+              "out",
+              "load"
+            ],
+            "r_ohm": 0.01
+          }
+        ]
+      }
+    }
+  },
+  "changes": [
+    {
+      "stage": "Core",
+      "item": "Trace",
+      "field": "r_ohm",
+      "before": 0.01,
+      "after": 0.005
+    }
+  ],
+  "faults": [
+    {
+      "name": "Damaged trace",
+      "kind": "resistance",
+      "stage": "Core",
+      "item": "Trace",
+      "before": 0.005,
+      "after": 0.03
+    },
+    {
+      "name": "Bus off",
+      "kind": "outage",
+      "stage": "Bus"
+    },
+    {
+      "name": "Quiet off",
+      "kind": "outage",
+      "stage": "Quiet"
+    }
+  ]
+}

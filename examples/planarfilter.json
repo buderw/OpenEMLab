@@ -1,0 +1,5 @@
+{
+  "order": 5, "reference_ohm": 50, "high_ohm": 100, "low_ohm": 20,
+  "cutoff_hz": 1500000000, "height_mm": 0.5, "foil_mm": 0.018, "er": 3.4,
+  "min_width_mm": 0.08, "max_width_mm": 6
+}
