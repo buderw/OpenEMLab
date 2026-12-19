@@ -9,6 +9,8 @@ so you can inspect the assumptions and repeat the calculation.
 
 See the [coupled studies guide](docs/COUPLED_STUDIES.md) for multi-board DC, regulator impedance, weave skew, memory timing, waveform regression, wave-port convergence, enclosure cooling and assembly warpage.
 
+The [field and receiver guide](docs/FIELD_SYSTEMS.md) covers cavity modes, RLC sheets, broadband plane impedance, board-to-die capacitor selection, statistical receivers and 3D creeping-flow cooling.
+
 The demo library uses synthetic boards and device models. Two optional
 [measured PCB benchmarks](docs/HARDWARE.md) compare propagation and
 stepped-line scattering with published VNA data. Use these results for

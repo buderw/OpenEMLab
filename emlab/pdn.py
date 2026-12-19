@@ -203,7 +203,7 @@ def _target(f, magnitude, target):
             "margin_ohm": float(np.min(limit-magnitude)), "failing_sample_ranges": intervals},limit
 
 
-def _decaps(spec, baseline):
+def _decaps(spec, baseline, *, terminal_nodes=None, evaluate=None):
     """Enumerate legal populations. Re-solve the complete coupled network for each."""
     f, initial, _ = baseline
     ports = spec["ports"]
@@ -240,7 +240,7 @@ def _decaps(spec, baseline):
                        _number(part["c_f"], "c_f"),
                        _number(part.get("r_ohm",0), "r_ohm", zero=True),
                        _number(part.get("l_h",0), "l_h", zero=True))
-    nodes = {branch[k] for branch in spec["branches"] for k in ("from", "to")}
+    nodes = terminal_nodes if terminal_nodes is not None else {branch[k] for branch in spec["branches"] for k in ("from", "to")}
     used = {branch["name"] for branch in spec["branches"]}
     options = []
     for site in cfg["sites"]:
@@ -300,7 +300,9 @@ def _decaps(spec, baseline):
     passing = 0
     for selected, cost in trials:
         branches = spec["branches"] + [choice["branch"] for choice in selected]
-        response = sweep(dict(spec, branches=branches)) if selected else baseline
+        response = baseline
+        if selected:
+            response = evaluate(branches) if evaluate else sweep(dict(spec, branches=branches))
         ratio, port, hz = score(response[1])
         passed = ratio <= 1
         passing += int(passed)

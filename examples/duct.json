@@ -1,0 +1,65 @@
+{
+  "cells": [
+    16,
+    8,
+    6
+  ],
+  "pitch_mm": 2,
+  "pressure_Pa": 0.0001,
+  "duct_Pa_s_m3": 1000,
+  "inlet_C": 24,
+  "solids": [
+    {
+      "name": "Substrate",
+      "bounds": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          16,
+          8,
+          1
+        ]
+      ],
+      "k_W_mK": 8,
+      "capacity_J_m3K": 1800000.0
+    },
+    {
+      "name": "Sensor",
+      "bounds": [
+        [
+          6,
+          2,
+          1
+        ],
+        [
+          10,
+          6,
+          3
+        ]
+      ],
+      "k_W_mK": 15,
+      "W": 0.0003,
+      "capacity_J_m3K": 1800000.0
+    }
+  ],
+  "transient": {
+    "dt_s": 120,
+    "stages": [
+      {
+        "steps": 100,
+        "power_W": {
+          "Sensor": 0.0006
+        }
+      },
+      {
+        "steps": 80,
+        "power_W": {
+          "Sensor": 0
+        }
+      }
+    ]
+  }
+}

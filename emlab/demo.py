@@ -10,10 +10,12 @@ STUDIES = [
     ("odb","odb","odb","ODB++ copper import","Single-step planar archive and explicit stack"),
     ('gerber', 'gerber', 'gerber', 'Gerber X2 artwork', 'Named planar copper, flashes, traces and clearances'),
     ("ipc_vias","ipc","ipc_vias","IPC-2581 connectors and vias","Check pins, drill spans and copper areas"),
+    ('antipads', 'ipc', 'antipads', 'Inner antipad import', 'Inspect land removal and circular plane clearances on a four-layer IPC board'),
     ("laminate","solid","laminate","Board temperature","Copper, resin and dielectric heat flow with component power"),
     ('warpage', 'warpage', 'warpage', 'Assembly bow', 'Track layer stress through bonding and cooling'),
     ('enclosure', 'enclosure', 'enclosure', 'Enclosure air streams', 'Compare heater locations under prescribed flow'),
     ('airflow', 'airflow', 'airflow', 'Pressure-driven cooling', 'Shallow lateral flow, buoyancy and localized restrictions'),
+    ('duct', 'duct', 'duct', '3D duct and chip cooling', 'Staggered Stokes flow coupled to solid and fluid heat transport'),
     ("assembly_heat","solid","assembly_heat","Junctions and shared heatsink","Apply a power map, cooling zones and thermal interfaces to an IPC board"),
     ("component_heat","solid","component_heat","Component heating","Steady temperature and transient energy from prescribed component power"),
     ("ipc_heat","solid","ipc_heat","IPC-2581 electrothermal","Import materials and plated vias, solve voltage drop and copper temperature"),
@@ -48,7 +50,9 @@ STUDIES = [
     ('burst', 'burst', 'burst', 'Memory command schedule', 'Rank turnarounds, bank timing and data bus occupancy'),
     ('memorycheck', 'memorycheck', 'memorycheck', 'Memory routing and supply noise', 'Compare planned and routed timings with a supply guardband'),
     ('scope', 'scope', 'scope', 'Golden waveform checks', 'Screen multiple CSV traces against a reference'),
+    ("serialrx","serial","serialrx","Serial screen and receiver","Run the same lane maps through channel and statistical checks"),
     ("receiver","receiver","receiver","Receiver equalization","Decision feedback selected on PRBS7 and checked on PRBS10"),
+    ('statistical', 'statistical', 'statistical', 'Statistical PAM4 receiver', 'Compare single-pulse ISI, jitter, equalization and Gaussian noise'),
     ("buffer","ibis","buffer","IBIS output screening","Model pin matching, static I/V and three lumped-load corners"),
     ("eye","timing","eye","Eye masks and error estimates","Sampled pattern, Gaussian noise and jitter"),
     ("schematic","schematic","schematic","Schematic checks","Component pin and bus verification"),
@@ -65,6 +69,8 @@ STUDIES = [
     ("rails","rails","rails","Multi-rail DC delivery","Remote sense, phase sharing and bounded load stress"),
     ("circuit","circuit","circuit","Circuit response","Operating point, AC, noise and time domain"),
     ("planes","planes","planes","Power plane resonances","Impedance and modes extracted from KiCad pours"),
+    ('broadplane', 'planes', 'broadplane', 'Broadband power planes', 'Map current spreading, skin effect, roughness and mounting inductance'),
+    ('interposer', 'interposer', 'interposer', 'PCB to package PDN', 'Select capacitors against die impedance using coupled terminal networks'),
     ("reliability","reliability","reliability","Mission profile","Illustrative stress, thermal cycling and current-density damage"),
     ("mission","mission","mission","Transient rail and package","Coupled temperature, voltage and power under changing loads"),
     ("package","package","package","Package heat extraction","Two dies, solder bumps, thermal wires and a tiled board"),
@@ -79,6 +85,8 @@ STUDIES = [
     ("decaps","pdn","decaps","Decoupling selection","Search capacitor locations and parts against cost and impedance limits"),
     ('regulator', 'pdn', 'regulator', 'Regulator output and passive data', 'Small-signal phase inductance and tabulated capacitor impedance'),
     ("wave","wave","wave","3D TEM verification","Tetrahedral FEM compared with analytic phase"),
+    ('cavity', 'cavity', 'cavity', '3D cavity spectrum', 'Solve PEC resonances and inspect modal field shapes'),
+    ('shunt', 'wave', 'shunt', 'Embedded RLC surface', 'Check a loaded TEM guide against analytic scattering and absorption'),
     ("fdtd","fdtd","fdtd","Time-domain shielding","Normal incidence through layered media with field playback"),
     ("pair3d","pair3d","pair3d","3D four-port coupon","Experimental 5 mm microstrip with lumped feeds"),
     ("rfheat","rfheat","rfheat","RF electrothermal feedback","Per-face conductor loss and dielectric heating under three tones"),
@@ -207,7 +215,7 @@ def dashboard():
         if folder in sections:
             cards+="<h2>"+sections[folder]+"</h2>"
         cards+=f'<article><small>{i+1:02} &nbsp; / &nbsp; {kind.upper()}</small><h3><a href="{folder}/report.html">{title} ↗</a></h3><p>{desc}</p><strong>{html.escape(metric(result))}</strong><footer>'
-        for name,label in [("summary.json","Summary"),("die.cir","Die RC"),("driven.cir","Transient deck"),("assembly.cir","SPICE"),("progress.json","Convergence"),("channel.s32p","S32P"),("ports.csv","Ports"),("crosstalk.csv","Crosstalk"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations"),("cases.csv","Cases"),("violations.csv","Violations"),("stackup.csv","Plies"),("rails.cir","SPICE"),("tree.svg","Power paths"),("findings.csv","Findings"),("plane.vtu","Plane VTU"),("transient.csv","Transient"),("circuit.cir","SPICE"),("fields.csv","Fields"),("variants.csv","Variants"),("imported.kicad_pcb","KiCad"),("memory.csv","Timing"),("paths.csv","Paths"),("model.cir","SPICE"),("state.json","State space"),("heatnet.json","Thermal model"),("interconnects.csv","Interconnects"),("digital.json","Digital"),("active.cir","Active"),("passive.cir","Passive"),("switched.cir","Switched"),("matching.cir","Match")]:
+        for name,label in [("summary.json","Summary"),("die.cir","Die RC"),("driven.cir","Transient deck"),("assembly.cir","SPICE"),("progress.json","Convergence"),("channel.s32p","S32P"),("ports.csv","Ports"),("crosstalk.csv","Crosstalk"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations"),("cases.csv","Cases"),("violations.csv","Violations"),("stackup.csv","Plies"),("rails.cir","SPICE"),("tree.svg","Power paths"),("findings.csv","Findings"),("plane.vtu","Plane VTU"),("modes.vtu","Mode VTU"),("flow.vtu","Flow VTU"),("connections.svg","Loop schematic"),("transient.csv","Transient"),("circuit.cir","SPICE"),("fields.csv","Fields"),("variants.csv","Variants"),("imported.kicad_pcb","KiCad"),("memory.csv","Timing"),("paths.csv","Paths"),("model.cir","SPICE"),("state.json","State space"),("heatnet.json","Thermal model"),("interconnects.csv","Interconnects"),("digital.json","Digital"),("active.cir","Active"),("passive.cir","Passive"),("switched.cir","Switched"),("matching.cir","Match")]:
             if (root/name).exists():
                 cards+=f'<a href="{folder}/{name}" download>{label}</a> '
         cards+="</footer></article>"

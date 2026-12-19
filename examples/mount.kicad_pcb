@@ -1,0 +1,12 @@
+(kicad_pcb (version 20240108) (generator "OpenEMLab")
+  (general (thickness 0.885))
+  (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (44 "Edge.Cuts" user))
+  (setup (stackup
+    (layer "F.Cu" (type "copper") (thickness 0.035))
+    (layer "dielectric 1" (type "core") (thickness 0.815) (epsilon_r 4.2) (loss_tangent 0.018))
+    (layer "B.Cu" (type "copper") (thickness 0.035))))
+  (net 0 "") (net 1 "VDD") (net 2 "GND")
+  (gr_rect (start 0 0) (end 80 50) (stroke (width 0.05) (type default)) (fill none) (layer "Edge.Cuts"))
+  (via (at 59.5 25) (size 0.55) (drill 0.27) (layers "F.Cu" "B.Cu") (net 1))
+  (via (at 60.5 25) (size 0.55) (drill 0.27) (layers "F.Cu" "B.Cu") (net 2))
+)

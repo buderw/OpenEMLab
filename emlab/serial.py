@@ -65,6 +65,19 @@ def solve(spec,out=None):
             directions[direction] = dict(checks=checks,nyquist=summary["nyquist"])
         lanes[name] = dict(directions=directions,ports=info,passed=all(c["passed"] for row in directions.values()
                                                                        for c in row["checks"].values()))
+        if "receiver" in spec:
+            from . import statistical
+            rx=spec["receiver"]
+            if set(rx)&{"path","modulation","line_Gbps"}:
+                raise ValueError("Receiver inherits lane file, modulation and rate")
+            path=dict(file=lane["file"],mode="differential",z0_ohm=z)
+            if "order" in lane:
+                path["order"]=lane["order"]
+            model=statistical.solve(dict(rx,path=path,line_Gbps=rate,modulation=mod))
+            lanes[name]["receiver"]=model
+            warnings.update(model["warnings"])
+            charts.append(dict(name=f"{name} / receiver estimate",x=model["phases_ps"],xunit="ps",
+                               yunit="log10 BER",lines=model["log10_ber"]))
         for k in keys:
             charts.append(dict(name=f"{name} / {k}",x=(grid/1e9).tolist(),xunit="GHz",yunit=k.split("_")[-1],
                                lines=dict(limit=[limits[k]]*len(grid),**{d:c[k].tolist() for d,c in traces.items()})))
@@ -74,7 +87,7 @@ def solve(spec,out=None):
     result = dict(headline=f"{failed} of {len(lanes)} lanes outside limits",failed=failed,lanes=lanes,
                   line_Gbps=rate,modulation=mod,encoding=encoding,symbol_GBd=baud/1e9,UI_ps=1e12/baud,
                   nyquist_Hz=ny,limits=limits,warnings=sorted(warnings)+[
-                  "Project limits on sampled channel data. Encoding is metadata. No equalization or compliance verdict."])
+                  "Project limits on sampled channel data. Encoding is metadata. Channel limits apply before equalization. No compliance verdict."])
     if out:
         report.render(out/"report.html","Serial channel screens",result,charts)
     return result

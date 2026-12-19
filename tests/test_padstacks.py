@@ -108,5 +108,9 @@ def test_dc_guard(tmp_path,worker):
     spec.update(board=target,z_mm_by_layer={'F.Cu':0.,'In1.Cu':.75,'B.Cu':1.565},
                 thickness_mm_by_layer={'In1.Cu':.035},
                 via_padstacks={'via1':{'pad_diameters_mm':{'In1.Cu':0}}})
-    with pytest.raises(ValueError,match='removed lands'):
-        worker(spec)
+    if worker is solid.solve:
+        with pytest.raises(ValueError,match='removed lands'):
+            worker(spec)
+    else:
+        r=worker(spec)
+        assert r["board"]["barrels"][0]["depth_mm"]==pytest.approx(1.565)

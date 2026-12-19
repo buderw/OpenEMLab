@@ -526,7 +526,7 @@ def _mesh(board, names, pitch):
         thickness = _positive(board.thickness.get(layer),f"{layer} thickness (mm)")
         electrode = {name:pad for name,(k,pad) in board.contacts.items() if name in names and k==key}
         for via in board.barrels:
-            if via.net==net and layer in via.layers:
+            if via.net==net and layer in via.land_layers:
                 tag = via.name if layer==via.layers[0] else via.name+'@'+layer
                 electrode[tag] = via.bore.boundary
         regions = []
@@ -569,11 +569,13 @@ def _sheet(spec, names):
     pitch = _positive(spec.get('mesh_mm',0.5),'mesh_mm')
     vias, barrels = [], []
     for barrel in board.barrels:
-        barrel.require_all_lands("Sheet DC")
+        lands = barrel.land_layers
+        if len(lands)<2:
+            raise ValueError("Sheet DC requires at least two retained lands per barrel")
         p = _positive(spec.get('plating_mm'),'plating_mm')
         ring_mm2 = math.pi*p*(barrel.drill+p)
-        a = barrel.name
-        for left,right in zip(barrel.layers,barrel.layers[1:]):
+        a = barrel.name if lands[0]==barrel.layers[0] else barrel.name+'@'+lands[0]
+        for left,right in zip(lands,lands[1:]):
             if left not in board.z or right not in board.z:
                 raise ValueError("Explicit z_mm_by_layer or complete layer stackup required for vias")
             depth = _positive(board.z[right]-board.z[left], 'barrel depth')

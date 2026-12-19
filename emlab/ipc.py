@@ -314,6 +314,7 @@ def _convert(spec):
             return "rect",dimension("width"),dimension("height")
         raise ValueError(f"Unsupported Pad shape {primitive.tag}")
 
+    pours=[]
     pads=defaultdict(dict)
     holes={}
     for block in step.findall("LayerFeature"):
@@ -418,21 +419,21 @@ def _convert(spec):
                     output.append(f'({path} (width {w}) (layer "{layer}") (net {nets[net]}))')
                 else:
                     geom=contour(obj,location)
-                    # Triangles preserve holes in the filled-polygon representation.
-                    patches=sh.get_parts(sh.constrained_delaunay_triangles(geom)) if geom.interiors else [geom]
-                    for patch in patches:
-                        points=" ".join(f"(xy {x} {y})" for x,y in patch.exterior.coords[:-1])
-                        output.append(f'(zone (net {nets[net]}) (net_name {quoted}) (layer "{layer}") (hatch edge 0.5) '
-                                      f'(polygon (pts {points})) (filled_polygon (layer "{layer}") (pts {points})))')
+                    if not profile.covers(geom):
+                        raise ValueError("Copper outside board profile")
+                    pours.append((net,layer,geom))
+                    continue
                 if not profile.covers(geom):
                     raise ValueError("Copper outside board profile")
                 regions[net,layer].append(geom)
-    if not regions:
+    if not regions and not pours:
         raise ValueError("No copper features")
     footprints=defaultdict(list)
     placed=set()
     contacts={}
     bores=defaultdict(list)
+    clearances=defaultdict(list)
+    removed=[]
     counts=dict(via_count=0,nonplated_count=0,through_pad_count=0,smd_count=0)
     for center,(status,net,d,span,bore) in holes.items():
         for layer in span:
@@ -445,7 +446,42 @@ def _convert(spec):
             output.append(f'(footprint "NPTH" (layer "F.Cu") (at {x} {y}) '
                           f'(pad "" np_thru_hole circle (at 0 0) (size {d} {d}) (drill {d}) (layers "*.Cu")))')
         elif set(pads.get(center,{}))!=set(span):
-            raise ValueError("Plated hole requires explicit Pad on every layer of drill span")
+            lands=pads.get(center,{})
+            missing=set(span)-set(lands)
+            refs={v[6] for v in lands.values()}
+            if (not missing or not set(lands)<=set(span) or not missing<=set(span[1:-1])
+                    or len(refs)!=1 or None in refs or any(v[1] is not None for v in lands.values())):
+                raise ValueError("Plated hole requires explicit Pad or internal via antipad within drill span")
+            defs=unique(stacks[next(iter(refs))],"PadstackPadDef","layerRef")
+            for layer in sorted(missing):
+                source=next(k for k,v in layers.items() if v==layer)
+                anti=defs.get(source)
+                if anti is None or anti.get("padUse")!="ANTIPAD":
+                    raise ValueError("Missing Pad without explicit ANTIPAD on drill span")
+                kind,width,height=shape(anti)
+                if (kind!="circle" or width<=d or rotation(anti)
+                        or xy(_one(anti,"Location"))!=(0.,0.)):
+                    raise ValueError("Expected centered circular antipad larger than drill")
+                clearances[layer].append(sh.Point(center).buffer(width/2,quad_segs=64))
+                removed.append(dict(layer=layer,xy_mm=list(center),diameter_mm=width))
+    masks={layer:sh.union_all(parts) for layer,parts in clearances.items()}
+    for (net,layer),items in regions.items():
+        if layer in masks and any(g.intersects(masks[layer]) for g in items):
+            raise ValueError("Antipad intersects explicit pad or trace")
+    for net,layer,polygon in pours:
+        quoted=json.dumps(net,ensure_ascii=False)
+        if layer in masks:
+            polygon=polygon.difference(masks[layer])
+        if polygon.is_empty:
+            raise ValueError("Antipads consume entire pour")
+        for geom in sh.get_parts(polygon):
+            regions[net,layer].append(geom)
+            # Triangles preserve holes in the filled-polygon representation.
+            patches=sh.get_parts(sh.constrained_delaunay_triangles(geom)) if geom.interiors else [geom]
+            for patch in patches:
+                points=" ".join(f"(xy {x} {y})" for x,y in patch.exterior.coords[:-1])
+                output.append(f'(zone (net {nets[net]}) (net_name {quoted}) (layer "{layer}") (hatch edge 0.5) '
+                              f'(polygon (pts {points})) (filled_polygon (layer "{layer}") (pts {points})))')
     for layer,items in bores.items():
         if len(sh.get_parts(sh.union_all(items)))!=len(items):
             raise ValueError("Overlapping drills")
@@ -453,13 +489,14 @@ def _convert(spec):
         x,y=center
         hole=holes.get(center)
         via_stack=""
-        if hole and len(set(lands.values()))!=1:
+        if hole and (len(set(lands.values()))!=1 or set(lands)!=set(hole[3])):
             attrs={(v[0],v[1],v[2],v[6],v[7]) for v in lands.values()}
             if len(attrs)!=1 or any(v[1] is not None or v[2]!="circle" for v in lands.values()):
                 raise ValueError("Nonuniform plated Pad stack requires circular via lands on one net")
             if any(v[3]<=hole[2] for v in lands.values()):
                 raise ValueError("Drill violates annulus")
             sizes=" ".join(f'(layer "{layer}" (size {v[3]}))' for layer,v in lands.items())
+            sizes+="".join(f' (layer "{layer}" (size 0))' for layer in hole[3] if layer not in lands)
             via_stack=f" (padstack (mode custom) {sizes})"
         for layer,(net,key,kind,w,h,angle,stack,usage) in lands.items():
             if stack:
@@ -512,7 +549,7 @@ def _convert(spec):
     for key,items in regions.items():
         if key[1] in cut:
             regions[key]=[sh.union_all(items).difference(cut[key[1]])]
-    inventory=dict(ignored_layers=ignored,components=components,pins=contacts,component_count=len(components),**counts)
+    inventory=dict(antipads=removed,ignored_layers=ignored,components=components,pins=contacts,component_count=len(components),**counts)
     return "\n".join(output+[')','']),rows,regions,inventory
 
 

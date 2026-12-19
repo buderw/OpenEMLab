@@ -1,0 +1,17 @@
+{
+  "file": "examples/antipads.xml",
+  "dielectrics": {
+    "CORE": {
+      "er": 4,
+      "tan_delta": 0.015
+    },
+    "D1": {
+      "er": 4,
+      "tan_delta": 0.015
+    },
+    "D2": {
+      "er": 4,
+      "tan_delta": 0.015
+    }
+  }
+}

@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<IPC-2581 xmlns="http://webstds.ipc.org/2581" revision="C">
+  <Content roleRef="author">
+    <FunctionMode mode="FABRICATION"/>
+    <StepRef name="ViaBoard"/>
+    <LayerRef name="TOP"/>
+    <LayerRef name="CORE"/>
+    <LayerRef name="BOTTOM"/>
+    <LayerRef name="DRILL"/>
+    <DictionaryLineDesc units="MILLIMETER">
+      <EntryLineDesc id="trace"><LineDesc lineEnd="ROUND" lineWidth="0.5"/></EntryLineDesc>
+    </DictionaryLineDesc>
+  <DictionaryStandard units="MICRON">
+      <EntryStandard id="via"><Circle diameter="900"/></EntryStandard>
+      <EntryStandard id="contact"><RectCenter width="1600" height="1200"/></EntryStandard>
+    </DictionaryStandard>
+  </Content>
+  <LogisticHeader>
+    <Role id="author" roleFunction="DESIGNER"/>
+    <Enterprise id="demo" code="DEMO"/>
+    <Person name="Demo" enterpriseRef="demo" roleRef="author"/>
+  </LogisticHeader>
+  <HistoryRecord number="1" origination="2026-01-01T00:00:00Z" software="OpenEMLab" lastChange="2026-01-01T00:00:00Z">
+    <FileRevision fileRevisionId="1" comment="Synthetic geometry">
+      <SoftwarePackage name="OpenEMLab" vendor="Demo" revision="1">
+        <Certification certificationStatus="ALPHA"/>
+      </SoftwarePackage>
+    </FileRevision>
+  </HistoryRecord>
+  <Bom name="TerminalAssembly">
+    <BomHeader assembly="TerminalAssembly" revision="1"><StepRef name="ViaBoard"/></BomHeader>
+    <BomItem OEMDesignNumberRef="Terminal" quantity="2" category="ELECTRICAL" pinCount="2">
+      <RefDes name="J1" layerRef="TOP"/>
+      <RefDes name="J2" layerRef="BOTTOM"/>
+      <Characteristics category="ELECTRICAL"/>
+    </BomItem>
+  </Bom>
+  <Ecad name="ViaBoard">
+    <CadHeader units="MILLIMETER"/>
+    <CadData>
+      <Layer name="TOP" layerFunction="CONDUCTOR" side="TOP" polarity="POSITIVE"/>
+      <Layer name="CORE" layerFunction="DIELCORE" side="INTERNAL" polarity="POSITIVE"/>
+      <Layer name="P1" layerFunction="PLANE" side="INTERNAL" polarity="POSITIVE"/>
+      <Layer name="D1" layerFunction="DIELPREG" side="INTERNAL" polarity="POSITIVE"/>
+      <Layer name="P2" layerFunction="PLANE" side="INTERNAL" polarity="POSITIVE"/>
+      <Layer name="D2" layerFunction="DIELPREG" side="INTERNAL" polarity="POSITIVE"/>
+      <Layer name="BOTTOM" layerFunction="PLANE" side="BOTTOM" polarity="POSITIVE"/>
+      <Layer name="DRILL" layerFunction="DRILL" side="ALL" polarity="POSITIVE">
+        <Span fromLayer="TOP" toLayer="BOTTOM"/>
+      </Layer>
+      <Stackup name="Stack" overallThickness="0.44" tolPlus="0" tolMinus="0" whereMeasured="METAL" stackupStatus="SPECIFIED">
+        <StackupGroup name="All" thickness="0.44" tolPlus="0" tolMinus="0">
+          <StackupLayer layerOrGroupRef="TOP" thickness="0.035" tolPlus="0" tolMinus="0" sequence="1"/>
+          <StackupLayer layerOrGroupRef="CORE" thickness="0.1" tolPlus="0" tolMinus="0" sequence="2"/>
+          <StackupLayer layerOrGroupRef="P1" thickness="0.035" sequence="3"/>
+          <StackupLayer layerOrGroupRef="D1" thickness="0.1" sequence="4"/>
+          <StackupLayer layerOrGroupRef="P2" thickness="0.035" sequence="5"/>
+          <StackupLayer layerOrGroupRef="D2" thickness="0.1" sequence="6"/>
+          <StackupLayer layerOrGroupRef="BOTTOM" thickness="0.035" tolPlus="0" tolMinus="0" sequence="7"/>
+        </StackupGroup>
+      </Stackup>
+      <Step name="ViaBoard" type="BOARD" stackupRef="Stack">
+        <PadStackDef name="throughVia">
+          <PadstackHoleDef name="bore" diameter="0.4" platingStatus="VIA" plusTol="0" minusTol="0" x="0" y="0"/>
+          <PadstackPadDef layerRef="TOP" padUse="REGULAR"><Location x="0" y="0"/><StandardPrimitiveRef id="via"/></PadstackPadDef>
+          <PadstackPadDef layerRef="BOTTOM" padUse="REGULAR"><Location x="0" y="0"/><StandardPrimitiveRef id="via"/></PadstackPadDef>
+          <PadstackPadDef layerRef="P1" padUse="ANTIPAD"><Location x="0" y="0"/><Circle diameter="1.3"/></PadstackPadDef>
+          <PadstackPadDef layerRef="P2" padUse="ANTIPAD"><Location x="0" y="0"/><Circle diameter="1.3"/></PadstackPadDef>
+        </PadStackDef>
+        <Datum x="0" y="0"/>
+        <Profile><Polygon>
+          <PolyBegin x="0" y="0"/><PolyStepSegment x="30" y="0"/><PolyStepSegment x="30" y="-10"/>
+          <PolyStepSegment x="0" y="-10"/><PolyStepSegment x="0" y="0"/>
+        </Polygon></Profile>
+        <Component refDes="J1" part="Terminal" layerRef="TOP" mountType="SMT"><Location x="2" y="-5"/></Component>
+        <Component refDes="J2" part="Terminal" layerRef="BOTTOM" mountType="SMT"><Location x="28" y="-5"/></Component>
+        <LogicalNet name="VDD"><PinRef componentRef="J1" pin="1"/><PinRef componentRef="J2" pin="1"/></LogicalNet>
+        <LogicalNet name="GND"><PinRef componentRef="J1" pin="2"/><PinRef componentRef="J2" pin="2"/></LogicalNet>
+        <LayerFeature layerRef="TOP">
+          <Set net="VDD"><Features><Line startX="2" startY="-3" endX="15" endY="-3"><LineDescRef id="trace"/></Line></Features></Set>
+          <Set net="VDD" padUsage="TERMINATION">
+            <Pad><Xform rotation="90"/><Location x="2" y="-3"/><StandardPrimitiveRef id="contact"/><PinRef componentRef="J1" pin="1"/></Pad>
+          </Set>
+          <Set net="VDD" padUsage="VIA">
+            <Pad padstackDefRef="throughVia"><Location x="15" y="-3"/><StandardPrimitiveRef id="via"/></Pad>
+          </Set>
+          <Set net="GND"><Features><Line startX="2" startY="-7" endX="15" endY="-7"><LineDescRef id="trace"/></Line></Features></Set>
+          <Set net="GND" padUsage="TERMINATION">
+            <Pad><Xform rotation="90"/><Location x="2" y="-7"/><StandardPrimitiveRef id="contact"/><PinRef componentRef="J1" pin="2"/></Pad>
+          </Set>
+          <Set net="GND" padUsage="VIA">
+            <Pad padstackDefRef="throughVia"><Location x="15" y="-7"/><StandardPrimitiveRef id="via"/></Pad>
+          </Set>
+        </LayerFeature>
+        <LayerFeature layerRef="P1">
+          <Set net="GND"><Features><Contour><Polygon>
+            <PolyBegin x="1" y="-1"/><PolyStepSegment x="29" y="-1"/><PolyStepSegment x="29" y="-9"/>
+            <PolyStepSegment x="1" y="-9"/><PolyStepSegment x="1" y="-1"/>
+          </Polygon></Contour></Features></Set>
+        </LayerFeature>
+        <LayerFeature layerRef="P2">
+          <Set net="VDD"><Features><Contour><Polygon>
+            <PolyBegin x="1" y="-1"/><PolyStepSegment x="29" y="-1"/><PolyStepSegment x="29" y="-9"/>
+            <PolyStepSegment x="1" y="-9"/><PolyStepSegment x="1" y="-1"/>
+          </Polygon></Contour></Features></Set>
+        </LayerFeature>
+        <LayerFeature layerRef="BOTTOM">
+          <Set net="VDD"><Features><Line startX="28" startY="-3" endX="15" endY="-3"><LineDescRef id="trace"/></Line></Features></Set>
+          <Set net="VDD" padUsage="TERMINATION">
+            <Pad><Xform rotation="90"/><Location x="28" y="-3"/><StandardPrimitiveRef id="contact"/><PinRef componentRef="J2" pin="1"/></Pad>
+          </Set>
+          <Set net="VDD" padUsage="VIA">
+            <Pad padstackDefRef="throughVia"><Location x="15" y="-3"/><StandardPrimitiveRef id="via"/></Pad>
+          </Set>
+          <Set net="GND"><Features><Line startX="28" startY="-7" endX="15" endY="-7"><LineDescRef id="trace"/></Line></Features></Set>
+          <Set net="GND" padUsage="TERMINATION">
+            <Pad><Xform rotation="90"/><Location x="28" y="-7"/><StandardPrimitiveRef id="contact"/><PinRef componentRef="J2" pin="2"/></Pad>
+          </Set>
+          <Set net="GND" padUsage="VIA">
+            <Pad padstackDefRef="throughVia"><Location x="15" y="-7"/><StandardPrimitiveRef id="via"/></Pad>
+          </Set>
+        </LayerFeature>
+        <LayerFeature layerRef="DRILL">
+          <Set net="VDD"><Hole name="V1" diameter="0.4" platingStatus="VIA" plusTol="0" minusTol="0" x="15" y="-3"/></Set>
+          <Set net="GND"><Hole name="V2" diameter="0.4" platingStatus="VIA" plusTol="0" minusTol="0" x="15" y="-7"/></Set>
+          <Set><Hole name="Mount" diameter="1" platingStatus="NONPLATED" plusTol="0" minusTol="0" x="6" y="-5"/></Set>
+        </LayerFeature>
+      </Step>
+    </CadData>
+  </Ecad>
+</IPC-2581>

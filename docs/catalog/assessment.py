@@ -68,6 +68,19 @@ A195 P34|Multiphysics orchestration
 # A tested operation is narrower than a product. A limited row records the actual boundary.
 # status, evidence module, present behavior and missing scope.
 EVIDENCE="""
+A26|Tested|field_systems|Solve constrained 3D edge-element PEC box modes with dielectric inserts. Export electric and magnetic mode shapes.
+A37|Tested|field_systems|Combine conducting foil layers into a frequency-dependent one-sided surface impedance. Verify against a homogeneous split slab.
+A40|Tested|field_systems|Stamp a parallel RLC surface inside a TEM guide. Check scattering and absorbed power against analytic values.
+H96|Limited|field_systems|Embed a passive shunt on a guide cross section. Add arbitrary PCB pad-to-pad placements.
+A48|Limited|field_systems|Use an SMD pin to excite the adjacent-plane field solver. Extend to arbitrary return pins and 3D ports.
+C51|Limited|field_systems|Mesh axis-aligned fluid and solid blocks with conforming uniform hexahedra. Add fitted CAD surfaces.
+A161|Limited|field_systems|Combine frequency-dependent plane fields and package and die networks through terminal impedances. Add 3D inter-block coupling.
+H128|Limited|field_systems|Estimate loop inductance from selected layout vias in the shunt model. Add automatic via assignment and return-field extraction.
+A156|Limited|field_systems|Plot point spreading resistance and external inductance over plane pairs. Add per-bump maps across full package stacks.
+A160|Limited|field_systems|Generate labeled equivalent RLC link schematics including selected capacitors and solved current magnitudes. Add internal block detail.
+H70|Limited|field_systems|Reuse serial screen port maps and signaling rates in configurable single-pulse receiver models. Add vendor device libraries.
+A117|Tested|field_systems|Estimate NRZ and Gray PAM4 error rates from a filtered pulse, discrete ISI, Gaussian noise and jitter.
+C66|Limited|field_systems|Connect a scalar duct resistance to a 3D Stokes volume with time-dependent heat sources. Add branched duct networks.
 A153|Tested|board_systems|Solve a distributed two-rail die RC grid with unequal directional segment resistances, multiple bumps and current histories.
 C21|Limited|board_systems|Assign cell currents from CSV to weighted supply and return pin pairs. Add native BPA parsing.
 C56|Limited|board_systems|Iterate connected board copper loss and resistance with a shared plate and airflow solution. Resolve temperature within each board next.
@@ -75,7 +88,7 @@ A157|Limited|board_systems|Export passive die RC and driven PWL switching SPICE 
 H50|Limited|board_systems|Check bank commands, refresh, registered delay and bus turnarounds with user timing limits. Add generation-specific standards tables and LPDDR.
 H64|Limited|board_systems|Select PCIe and Ethernet line-rate and modulation presets. Add protocol-specific tests and additional families.
 H65|Tested|board_systems|Override rate and encoding or define a custom NRZ or PAM4 profile with measurement bands and bidirectional limits.
-C58|Limited|board_systems|Solve laminar pressure and lateral flow in a shallow enclosure with local gap restrictions. Add volumetric velocity fields and turbulence.
+C58|Limited|field_systems|Solve volumetric creeping flow around solid components. Add inertia and turbulence for higher flow rates.
 C60|Limited|board_systems|Iterate buoyancy and heat transport in a vertical open gap. Add arbitrary orientations and closed recirculation.
 C87|Limited|board_systems|Return plate temperatures at named source cells. Add back-annotation to RF layout coordinates and device models.
 X40|Limited|board_systems|Recover named X2 traces, flashes and regions with clear polarity from ordered copper files. Supply the material stack and outline separately.
@@ -295,7 +308,7 @@ H30|Tested|multiphysics|Check waveform peak error against absolute limits on mer
 H59|Tested|multiphysics|Match planned and routed command, read and write margins per rank, lane and signal.
 H84|Limited|multiphysics|Auto-refresh port and mesh error plots after each solve. Add iteration-level field residuals.
 H74|Limited|board_workflows|Partition selected routed pairs into uniform and local windows for stitching. Add automatic return-path adequacy checks.
-C59|Limited|multiphysics|Couple plate conduction to advected air temperatures. Add volumetric solids and three-dimensional flow.
+C59|Limited|field_systems|Solve conjugate solid and fluid energy transport with prescribed pressure and steady 3D creeping flow. Add temperature feedback into momentum.
 C82|Limited|multiphysics|Optimize one movable heat source across candidate plate cells. Add multiple die footprints and placement rules.
 C93|Limited|multiphysics|Track stress and bow through sequential bonding and temperature steps on a free uniform plate. Add nonuniform assemblies.
 C100|Tested|multiphysics|Split outlet mass flow above and at or below a temperature threshold.

@@ -1,0 +1,42 @@
+{
+  "modulation": "PAM4",
+  "line_Gbps": 16,
+  "rise_ps": 38,
+  "noise_rms": 0.05,
+  "jitter_rms_ps": 1.5,
+  "exact_taps": 3,
+  "path": {
+    "file": "examples/multiport.s8p",
+    "order": [
+      1,
+      3,
+      5,
+      7
+    ],
+    "mode": "differential"
+  },
+  "receivers": [
+    {
+      "name": "Passive"
+    },
+    {
+      "name": "DFE",
+      "dfe_taps": 3
+    },
+    {
+      "name": "TX and RX",
+      "tx_ffe": [
+        -0.05,
+        0.87,
+        -0.08
+      ],
+      "precursors": 1,
+      "dfe_taps": 2,
+      "ctle": {
+        "zero_hz": 3000000000.0,
+        "pole_hz": 6000000000.0,
+        "rolloff_hz": 12000000000.0
+      }
+    }
+  ]
+}
