@@ -68,6 +68,34 @@ A195 P34|Multiphysics orchestration
 # A tested operation is narrower than a product. A limited row records the actual boundary.
 # status, evidence module, present behavior and missing scope.
 EVIDENCE="""
+P29|Tested|boardedit|Create and modify straight copper tracks and vias in a KiCad simulation copy with geometric checks.
+P25|Tested|boardedit|Edit drill and individual circular land sizes and remove inner pads by via ID.
+P7|Limited|boardedit|Position features through named planar coordinate frames. Add 3D and nested transforms.
+A9|Limited|boardedit|Author rectangular coupons, straight signals, foils and dielectric settings. Add arbitrary polygons and material assignments per conductor.
+C40|Limited|boardedit|Select endpoints and via centers to measure planar distance and offsets. Add edge snapping and 3D measurement.
+H35|Limited|buildup|Plan bonded cores and drill spans to minimize press rounds. Add fabrication-specific process constraints.
+H33|Limited|buildup|Transfer a neutral CSV stack with dielectric data to a simulation board or route coupon. Add native vendor formats.
+X36|Tested|vibration|Evaluate modal plate vibration, support shock and board stress with attached component masses.
+X35|Limited|vibration|Estimate component loads using a prescribed impact pulse and plate response. Add contact dynamics.
+X38|Tested|vibration|Reuse named package dimensions, mass and acceleration limits across a board assembly.
+C81|Limited|thermobow|Transfer spatial cooling temperatures into a layered strip with die heating and bending. Add twist and two-way coupling.
+X26|Tested|rfarray|Load angular scalar power patterns from CSV and interpolate across the azimuth seam.
+A30|Limited|rfarray|Sum weighted finite arrays with steering and phase quantization. Add mutual coupling and hybrid fields.
+P44|Limited|rfarray|Generate rectangular or explicitly placed arrays and steering weights. Add full antenna geometry and vendor integration.
+X25|Limited|rfarray|Compute free-space propagation and single knife-edge diffraction. Add multipath environments.
+A52|Tested|rfarray|Evaluate narrowband interference budgets and SINR margins with incoherent interferers.
+H92|Limited|cable|Solve 2D electrostatics on conductor boundaries with constant-charge panels. Add accelerated full-wave kernels.
+A73|Tested|cable|Extract coupled capacitance, inductance and terminal scattering for parallel round wires over ground.
+X11|Limited|cable|Compute NEXT and FEXT between parallel wires with distinct terminations. Add routed harness bundles and shields.
+X34|Limited|cable|Assign near and far connector pins to uniform conductors. Add branching, splices and routing.
+C104|Limited|automation|Optimize shared design variables across solver models using constrained Gaussian process sampling. Add continuous optimization.
+P43|Limited|automation|Train a local surrogate, forecast metrics and verify candidate designs with physical solvers. Add persistent reusable models.
+P14|Tested|automation|Capture study events, warnings, exceptions and elapsed time in JSON lines with severity and substring filters.
+P36|Limited|automation|Index named run summaries, metrics and warnings in a portable SQLite database. Add shared lifecycle and vendor interfaces.
+C122|Tested|automation|Export editable Word tables selected from measurements, deltas and warnings.
+H1|Limited|automation|Trigger channel simulations from selected geometry findings and check project limits. Add standards and vendor model stages.
+H73|Limited|automation|Set extraction bandwidth and frequency spacing from line profiles. Limit volume mesh pitch by wavelength. Add automatic convergence control.
+H46|Limited|automation|Probe plotted waveform samples with two markers and interval statistics. Add triggering and acquisition controls.
 A26|Tested|field_systems|Solve constrained 3D edge-element PEC box modes with dielectric inserts. Export electric and magnetic mode shapes.
 A37|Tested|field_systems|Combine conducting foil layers into a frequency-dependent one-sided surface impedance. Verify against a homogeneous split slab.
 A40|Tested|field_systems|Stamp a parallel RLC surface inside a TEM guide. Check scattering and absorbed power against analytic values.

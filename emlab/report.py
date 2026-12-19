@@ -28,11 +28,41 @@ const charts="""+payload+""";
 const colors=['#037973','#cb5121','#2859b6','#8635a6','#368234','#ba2970','#897329','#435162'];
 const views=charts.map(({name,x,xunit,yunit,lines,eye,xlog,mask})=>{
  const scale=xlog?Math.log10:a=>a,inv=xlog?a=>10**a:a=>a;
- const start=scale(x[0]),span=scale(x.at(-1))-start;
+ const start=scale(x[0]),span=scale(x.at(-1))-start||1;
  let el=document.createElement('section'); document.querySelector('main').append(el);
  let h=document.createElement('h3');h.textContent=name+'  ·  '+yunit;el.append(h);
  let c=document.createElement('canvas'),o=document.createElement('output');el.append(c,o);
  const entries=Object.entries(lines);
+ let pins=[],probe=null;
+ const controls=document.createElement('div'),clear=document.createElement('button');
+ clear.textContent='Clear markers';clear.type='button';clear.disabled=true;
+ controls.append(clear,'  Click the plot to place A and B. A third click starts again.');
+ const readout=document.createElement('output');
+ el.append(controls,readout);
+ const nearest=v=>x.reduce((p,a,i)=>Math.abs(a-v)<Math.abs(x[p]-v)?i:p,0);
+ const fmt=v=>Number(v.toPrecision(6));
+ function measure(){
+   readout.replaceChildren();clear.disabled=!pins.length;
+   if(!pins.length)return;
+   let [i,j]=pins;
+   let title='A = '+fmt(x[i])+' '+xunit;
+   if(j!=null)title+='   B = '+fmt(x[j])+' '+xunit+'   Delta = '+fmt(x[j]-x[i])+' '+xunit;
+   readout.append(title);
+   for(let [label,a] of entries){
+     let line=document.createElement('div');
+     line.textContent=label+'   A '+fmt(a[i]);
+     if(j!=null){
+       let low=Infinity,high=-Infinity,squares=0;
+       for(let k=Math.min(i,j);k<=Math.max(i,j);k++){
+         low=Math.min(low,a[k]);high=Math.max(high,a[k]);squares+=a[k]*a[k];
+       }
+       line.textContent+='   B '+fmt(a[j])+'   Delta '+fmt(a[j]-a[i])+
+         '   Peak to peak '+fmt(high-low)+'   Sample RMS '+fmt(Math.sqrt(squares/(Math.abs(i-j)+1)));
+     }
+     line.textContent+=' '+yunit;readout.append(line);
+   }
+ }
+
  let lo=Infinity,hi=-Infinity;
  for(let a of [...Object.values(lines),...(eye||[])])for(let y of a){lo=Math.min(y,lo);hi=Math.max(y,hi)}
  let pad=Math.max((hi-lo)*.09,0.01);lo-=pad;hi+=pad;
@@ -53,13 +83,23 @@ const views=charts.map(({name,x,xunit,yunit,lines,eye,xlog,mask})=>{
   ctx.fillStyle='#d1452522';ctx.fillRect(l,top,r-l,bottom-top);
   ctx.strokeStyle='#b13b21';ctx.strokeRect(l,top,r-l,bottom-top)
  }
- entries.forEach(([,a],i)=>curve(a,colors[i],2));
- let k=x.reduce((p,a,i)=>Math.abs(a-v)<Math.abs(x[p]-v)?i:p,0);
+ entries.forEach(([,a],i)=>curve(a,colors[i%colors.length],2));
+ let k=nearest(v);probe=v;
+ pins.forEach((index,i)=>{
+   const px=X(x[index]),color=i?'#9c306c':'#126783';
+   line(px,14,px,H-36,color);ctx.fillStyle=color;ctx.fillText(i?'B':'A',px,11);
+ });
  line(X(x[k]),14,X(x[k]),H-36,'#8195a9');
  o.textContent=(+x[k].toPrecision(6))+' '+xunit+'    ';
- entries.forEach(([label,a],i)=>{let s=document.createElement('span');s.style.color=colors[i];
+ entries.forEach(([label,a],i)=>{let s=document.createElement('span');s.style.color=colors[i%colors.length];
  s.textContent='  •  '+label+' '+(+a[k].toPrecision(5))+' '+yunit+'   ';o.append(s)})}
- c.onpointermove=e=>{let v=inv(start+span*(e.offsetX-66)/(c.clientWidth-95));
+ const fromPointer=e=>inv(start+span*(e.offsetX-66)/(c.clientWidth-95));
+ c.onclick=e=>{
+   if(pins.length===2)pins=[];
+   pins.push(nearest(fromPointer(e)));measure();draw(fromPointer(e));
+ };
+ clear.onclick=()=>{pins=[];measure();draw(probe)};
+ c.onpointermove=e=>{let v=fromPointer(e);
  views.forEach(q=>{if(q.xunit==xunit)q.draw(v)})};
  const reset=()=>draw(inv(start+span/2));reset();window.addEventListener('resize',reset);
  return {draw,xunit};

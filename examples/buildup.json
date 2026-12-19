@@ -1,0 +1,9 @@
+{
+  "file":"examples/buildup.csv",
+  "max_inputs":3,
+  "drills":[
+    {"span":["L2","L3"],"diameter_mm":0.16,"max_aspect":4},
+    {"span":["L2","L5"],"diameter_mm":0.22,"max_aspect":5},
+    {"span":["L1","L6"],"diameter_mm":0.25,"max_aspect":6}
+  ]
+}

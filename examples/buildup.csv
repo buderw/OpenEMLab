@@ -1,0 +1,12 @@
+source,kind,thickness_mm,er,tan_delta,reference_hz
+L1,copper,0.035,,,
+Bond12,prepreg,0.11,4.0,0.013,1000000000
+L2,copper,0.018,,,
+Core23,core,0.24,4.3,0.014,1000000000
+L3,copper,0.018,,,
+Bond34,prepreg,0.30,4.1,0.012,1000000000
+L4,copper,0.018,,,
+Core45,core,0.24,4.3,0.014,1000000000
+L5,copper,0.018,,,
+Bond56,prepreg,0.11,4.0,0.013,1000000000
+L6,copper,0.035,,,

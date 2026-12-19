@@ -1,0 +1,17 @@
+{
+  "size_mm":[110,78], "thickness_mm":1.6,
+  "E_GPa":21, "poisson":0.22, "rho_kg_m3":1850,
+  "orders":[4,4], "damping_ratio":0.035, "stress_limit_MPa":18,
+  "packages":{
+    "processor":{"size_mm":[22,22],"mass_g":6,"limit_g":180},
+    "memory":{"size_mm":[12,9],"mass_g":1.5,"limit_g":130}
+  },
+  "components":[
+    {"name":"U1","package":"processor","xy_mm":[50,36]},
+    {"name":"U2","package":"memory","xy_mm":[80,27]},
+    {"name":"U3","package":"memory","xy_mm":[80,48]}
+  ],
+  "probes_mm":{"Near support":[4,4]},
+  "sweep":{"band_Hz":[25,3500],"points":350,"peak_g":1.5},
+  "shock":{"height_m":0.15,"duration_ms":3,"restitution":0.1,"ringdown_cycles":3}
+}

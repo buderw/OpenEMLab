@@ -1,0 +1,103 @@
+{
+  "board": "examples/transition.kicad_pcb",
+  "groups": {
+    "link": [
+      "DP+",
+      "DP-"
+    ]
+  },
+  "rules": [
+    {
+      "name": "Pair clearance",
+      "kind": "clearance",
+      "group": "link",
+      "min_mm": 0.35
+    },
+    {
+      "name": "Route width",
+      "kind": "width",
+      "group": "link",
+      "min_mm": 0.22
+    },
+    {
+      "name": "Parallel exposure",
+      "kind": "parallel",
+      "group": "link",
+      "gap_mm": 0.6,
+      "max_mm": 2.5
+    },
+    {
+      "name": "Top return",
+      "kind": "reference",
+      "group": "link",
+      "layer": "F.Cu",
+      "return_net": "GND",
+      "plane": "In1.Cu"
+    },
+    {
+      "name": "Bottom return",
+      "kind": "reference",
+      "group": "link",
+      "layer": "B.Cu",
+      "return_net": "GND",
+      "plane": "In1.Cu"
+    }
+  ],
+  "channels": [
+    {
+      "name": "Link",
+      "nets": [
+        "DP+",
+        "DP-"
+      ],
+      "on_rules": [
+        "Pair clearance",
+        "Route width",
+        "Parallel exposure"
+      ],
+      "method": "autopair",
+      "settings": {
+        "reference_net": "GND",
+        "bounds_mm": [
+          1.5,
+          0.9,
+          6.5,
+          4.1
+        ],
+        "feature_margin_mm": 0.55,
+        "line": {
+          "cells_per_height": 18
+        },
+        "window": {
+          "mesh_mm": 0.34,
+          "air_mm": 0.7,
+          "curve_tolerance_mm": 0.012,
+          "port_mode": "wave",
+          "port_refinements": 2,
+          "conductor": "perturbation",
+          "plating_mm": 0.02
+        }
+      },
+      "limits": {
+        "min_return_loss_dB": {
+          "min": 15
+        },
+        "nyquist.insertion_loss_dB": {
+          "max": 1
+        },
+        "peak_Scd21_dB": {
+          "max": -30
+        }
+      },
+      "protocol": {
+        "profile": {
+          "preset": "pcie3"
+        },
+        "samples_per_nyquist": 3,
+        "nyquist_multiple": 2,
+        "max_er": 4.5,
+        "cells_per_wavelength": 20
+      }
+    }
+  ]
+}

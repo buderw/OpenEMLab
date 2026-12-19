@@ -11,8 +11,7 @@ PROFILES = {
 }
 
 
-def solve(spec,out=None):
-    profile = spec["profile"]
+def signaling(profile):
     if set(profile)-{"preset","line_Gbps","modulation","encoding"}:
         raise ValueError("Unknown profile parameter")
     preset = profile.get("preset","custom")
@@ -25,6 +24,11 @@ def solve(spec,out=None):
     if mod not in ("NRZ","PAM4") or not isinstance(encoding,str) or not encoding:
         raise ValueError("Specify NRZ or PAM4 and an encoding label")
     baud = rate*1e9/(2 if mod=="PAM4" else 1)
+    return rate,mod,encoding,baud
+
+
+def solve(spec,out=None):
+    rate,mod,encoding,baud=signaling(spec["profile"])
     ny = baud/2
     band = np.asarray(spec["band_nyquist"],float)
     if band.shape!=(2,) or not np.isfinite(band).all() or not 0<=band[0]<1<=band[1]:

@@ -170,7 +170,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200,Path(__file__).with_name("workbench.html").read_bytes(),"text/html; charset=utf-8")
         if path=="/presets":
             return self.send(200,{"token":self.server.token,"options":self.server.options})
-        if re.fullmatch(r"/jobs/[a-f0-9]{16}/[a-z0-9_]+[.](html|pdf|csv|cir|svg|ibs|xml|json|s[0-9]+p|ts|kicad_pcb|vtu)",path):
+        if re.fullmatch(r"/jobs/[a-f0-9]{16}/[a-z0-9_]+[.](html|pdf|csv|docx|sqlite|jsonl|cir|svg|ibs|xml|json|s[0-9]+p|ts|kicad_pcb|vtu)",path):
             target=self.server.root/path[6:]
             if target.is_file():
                 return self.send(200,target.read_bytes(),mimetypes.guess_type(target.name)[0] or "application/octet-stream")

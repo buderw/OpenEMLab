@@ -1,0 +1,14 @@
+{
+  "title":"Channel comparison at 3.2 GHz",
+  "runs":[
+    {"name":"Uniform route","file":"runs/route/summary.json"},
+    {"name":"Cascaded channel","file":"runs/cascade/summary.json"},
+    {"name":"Touchstone round trip","file":"runs/network/summary.json"}
+  ],
+  "metrics":{
+    "nyquist.insertion_loss_dB":{"label":"Insertion loss","unit":"dB","max":2,"max_change":0.5},
+    "min_return_loss_dB":{"label":"Minimum return loss","unit":"dB","min":15},
+    "nyquist.group_delay_ps":{"label":"Group delay","unit":"ps","max_change":100}
+  },
+  "tables":["measurements","changes","warnings"]
+}

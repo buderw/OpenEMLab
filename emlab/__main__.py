@@ -9,6 +9,8 @@ import json
 from pathlib import Path
 from importlib import import_module, metadata
 import sys
+from datetime import datetime, timezone
+from time import perf_counter
 import numpy as np
 from . import report, __version__
 
@@ -40,12 +42,35 @@ def run(args):
     inputs=set([source,*dependencies(spec)])
     if getattr(args,"mask",None):
         inputs.add(Path(args.mask))
-    names=("connections.svg","flow.vtu","modes.vtu","die.cir","driven.cir","assembly.cir","progress.html","progress.json","thermal_terminals.csv","components.csv","temperatures.html","laminate.html","laminate.vtu","import_report.html","connectivity.json","import_summary.json","report.pdf","ports.csv","channel.s32p","crosstalk.csv",*(f"lane{i}.s4p" for i in range(1,9)),"model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
+    names=("checks.csv","events.jsonl","pattern.csv","edited.kicad_pcb","buildup.kicad_pcb","review.sqlite","review.docx","review.csv","selected.json","solver.jsonl","connections.svg","flow.vtu","modes.vtu","die.cir","driven.cir","assembly.cir","progress.html","progress.json","thermal_terminals.csv","components.csv","temperatures.html","laminate.html","laminate.vtu","import_report.html","connectivity.json","import_summary.json","report.pdf","ports.csv","channel.s32p","crosstalk.csv",*(f"lane{i}.s4p" for i in range(1,9)),"model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
            "tdr.json","manifest.json","report.html","channel.s4p","channel.ts","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv","comparison.csv","populations.csv","cases.csv","violations.csv","rails.cir","tree.svg","stackup.csv","plane.vtu","findings.csv","transient.csv","circuit.cir","fields.csv","variants.csv","imported.kicad_pcb","memory.csv","paths.csv","model.cir","state.json","heatnet.json","interconnects.csv","active.cir","passive.cir","matching.cir","switched.cir","digital.json")
     targets={(out/name).resolve() for name in names}
     if any(p.resolve() in targets for p in inputs):
         raise ValueError("Choose a separate output folder to preserve inputs.")
     hashes={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
+    level=getattr(args,"log_level","info")
+    match=getattr(args,"log_contains","").casefold()
+    started=perf_counter()
+    with (out/"events.jsonl").open("w",encoding="utf8") as stream:
+        def event(severity,message):
+            if ("info","warning","error").index(severity)<("info","warning","error").index(level):
+                return
+            if match not in message.casefold():
+                return
+            entry=dict(utc=datetime.now(timezone.utc).isoformat(),study=kind,level=severity,
+                       elapsed_s=perf_counter()-started,message=message)
+            stream.write(json.dumps(entry)+"\n")
+            stream.flush()
+        event("info","Study started")
+        try:
+            _execute(args,source,out,kind,spec,hashes,event)
+        except Exception as exc:
+            event("error",f"{type(exc).__name__} {exc}")
+            raise
+        event("info","Study completed")
+
+
+def _execute(args,source,out,kind,spec,hashes,event):
     imported = None
     if kind in ("layout","board","solid","route","autopair","cutout","audit","rules") and isinstance(spec.get("board"),dict):
         source_board = spec["board"].copy()
@@ -79,7 +104,7 @@ def run(args):
             raise ValueError("Heat transfer requires an electrical solve.")
         result=solid.solve(spec,out)
         solid_view.render(result,out)
-    elif kind in ("wave","duct","cavity","statistical","interposer","pdn","airflow","diegrid","gerber","burst","serial","powergrid","enclosure","warpage","weave","memorycheck","scope","audit","compare","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline"):
+    elif kind in ("wave","boardedit","buildup","vibration","thermobow","rfarray","cable","optimize","review","escalate","duct","cavity","statistical","interposer","pdn","airflow","diegrid","gerber","burst","serial","powergrid","enclosure","warpage","weave","memorycheck","scope","audit","compare","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline"):
         result = import_module("emlab."+kind).solve(spec,out)
     else:
         from . import network
@@ -203,6 +228,8 @@ def run(args):
         result["board_import"] = dict(format=format_name, file=([row["file"] for row in source_board["stackup"][::2]] if format_name=="gerber" else source_board["file"]),
                                       warnings=imported["warnings"], split_nets=imported["split_nets"],
                                       unresolved=imported["unresolved"])
+    for warning in result.get("warnings",[]):
+        event("warning",str(warning))
     save(out/"summary.json",result)
     save(out/"manifest.json",dict(version=__version__,python=sys.version,options={k:str(v) if isinstance(v,Path) else v for k,v in vars(args).items()},
         source=str(source),sha256=hashes[str(source)],input_hashes=hashes,
@@ -219,8 +246,10 @@ def run(args):
 def arguments(argv=None):
     parser=argparse.ArgumentParser(description="OpenEMLab Â· headless engineering preview")
     sub=parser.add_subparsers(dest="study",required=True)
-    for kind in ("dc","board","solid","pair","route","autopair","network","cascade","timing","wave","duct","cavity","statistical","interposer","pdn","airflow","diegrid","gerber","burst","serial","powergrid","enclosure","warpage","weave","memorycheck","scope","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline","condition"):
+    for kind in ("dc","board","solid","pair","route","autopair","network","cascade","timing","wave","boardedit","buildup","vibration","thermobow","rfarray","cable","optimize","review","escalate","duct","cavity","statistical","interposer","pdn","airflow","diegrid","gerber","burst","serial","powergrid","enclosure","warpage","weave","memorycheck","scope","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline","condition"):
         p=sub.add_parser(kind)
+        p.add_argument("--log-level",choices=["info","warning","error"],default="info",help="Minimum severity in events.jsonl")
+        p.add_argument("--log-contains",default="",help="Keep log messages containing this text, ignoring case")
         p.add_argument("--pdf",action="store_true",help="Print generated report to PDF via optional Playwright and Chromium")
         p.add_argument("input",help="JSON study or single-ended Touchstone for network")
         p.add_argument("-o","--out",default="runs/"+kind)

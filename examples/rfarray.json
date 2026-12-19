@@ -1,0 +1,21 @@
+{
+  "frequency_Hz": 3000000000,
+  "layout": {"count":[4,4], "pitch_mm":[49,49]},
+  "element": {"file":"examples/rfarray_element.csv"},
+  "steer": {"theta_deg":24, "phi_deg":30},
+  "phase_bits": 5,
+  "step_deg": 2,
+  "tx_dBm": 10,
+  "efficiency": 0.8,
+  "links": [
+    {
+      "name":"Remote",
+      "theta_deg":24, "phi_deg":30, "distance_m":250,
+      "edge":{"from_tx_m":100,"height_above_los_m":0.5},
+      "rx_gain_dBi":3, "noise_dBm":-93, "required_sinr_dB":12,
+      "interferers":[
+        {"name":"Adjacent", "distance_m":50, "rx_gain_dBi":0, "eirp_dBm":8, "rejection_dB":26}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "studies": {
+    "Bow": {
+      "study": "thermobow",
+      "base": {
+        "airflow": {
+          "cells": [
+            12,
+            4
+          ],
+          "pitch_mm": [
+            15,
+            15
+          ],
+          "gap_mm": 3,
+          "pressure_Pa": 3,
+          "vertical": true,
+          "inlet_C": 22,
+          "thickness_mm": 1.5,
+          "k_W_mK": 18,
+          "h_W_m2K": 35,
+          "restrictions": [
+            {
+              "cell": [
+                6,
+                1
+              ],
+              "gap_mm": 1
+            },
+            {
+              "cell": [
+                6,
+                2
+              ],
+              "gap_mm": 1
+            }
+          ],
+          "heaters": [
+            {
+              "name": "Amplifier",
+              "cell": [
+                3,
+                1
+              ],
+              "W": 1.2
+            },
+            {
+              "name": "Converter",
+              "cell": [
+                8,
+                3
+              ],
+              "W": 0.6
+            }
+          ]
+        },
+        "stress_free_C": 22,
+        "layers": [
+          {
+            "name": "Board",
+            "E_GPa": 22,
+            "cte_ppm_K": 15,
+            "heaters": [
+              "Converter"
+            ]
+          },
+          {
+            "name": "Attach",
+            "mm": 0.1,
+            "k_W_mK": 1.2,
+            "E_GPa": 2.8,
+            "cte_ppm_K": 38,
+            "bounds": [
+              2,
+              1,
+              5,
+              3
+            ]
+          },
+          {
+            "name": "Die",
+            "mm": 0.4,
+            "k_W_mK": 130,
+            "E_GPa": 120,
+            "cte_ppm_K": 3,
+            "bounds": [
+              2,
+              1,
+              5,
+              3
+            ],
+            "heaters": [
+              "Amplifier"
+            ]
+          }
+        ]
+      }
+    },
+    "Modes": {
+      "study": "vibration",
+      "base": {
+        "size_mm": [
+          180,
+          60
+        ],
+        "thickness_mm": 1.6,
+        "E_GPa": 22,
+        "poisson": 0.22,
+        "rho_kg_m3": 1850,
+        "orders": [
+          4,
+          4
+        ],
+        "damping_ratio": 0.035,
+        "stress_limit_MPa": 18,
+        "packages": {
+          "processor": {
+            "size_mm": [
+              45,
+              30
+            ],
+            "mass_g": 6,
+            "limit_g": 180
+          },
+          "memory": {
+            "size_mm": [
+              12,
+              9
+            ],
+            "mass_g": 1.5,
+            "limit_g": 130
+          }
+        },
+        "components": [
+          {
+            "name": "Amplifier",
+            "package": "processor",
+            "xy_mm": [
+              52.5,
+              30
+            ]
+          },
+          {
+            "name": "Converter",
+            "package": "memory",
+            "xy_mm": [
+              127.5,
+              52.5
+            ]
+          }
+        ],
+        "probes_mm": {},
+        "sweep": {
+          "band_Hz": [
+            25,
+            3500
+          ],
+          "points": 350,
+          "peak_g": 1.5
+        }
+      }
+    }
+  },
+  "variables": {
+    "thickness_mm": {
+      "paths": [
+        "Bow.airflow.thickness_mm",
+        "Modes.thickness_mm"
+      ],
+      "values": [
+        1.0,
+        1.2,
+        1.4,
+        1.6,
+        1.8,
+        2.0
+      ]
+    },
+    "pressure_Pa": {
+      "paths": [
+        "Bow.airflow.pressure_Pa"
+      ],
+      "values": [
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0
+      ]
+    }
+  },
+  "metrics": {
+    "Modes.first_mode_Hz": {
+      "min": 380
+    },
+    "Bow.peak_bow_um": {
+      "max": 190
+    },
+    "Bow.peak_abs_MPa": {}
+  },
+  "minimize": "Bow.peak_abs_MPa",
+  "budget": 10
+}

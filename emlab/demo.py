@@ -6,6 +6,8 @@ from .__main__ import arguments, run
 
 STUDIES = [
     ("layout","layout","layout","PCB layout explorer","Select nets, pins, port roles and 3D windows"),
+    ('buildup', 'buildup', 'buildup', 'Stackup and lamination', 'Review layer sequence and manufacturing stages'),
+    ('boardedit', 'boardedit', 'boardedit', 'PCB geometry editor', 'Change routing and via lands and measure distances on the edited board'),
     ("allegro","allegro","allegro","Allegro route bridge","Synthetic CSV with explicit stack and reference assumptions"),
     ("odb","odb","odb","ODB++ copper import","Single-step planar archive and explicit stack"),
     ('gerber', 'gerber', 'gerber', 'Gerber X2 artwork', 'Named planar copper, flashes, traces and clearances'),
@@ -13,6 +15,8 @@ STUDIES = [
     ('antipads', 'ipc', 'antipads', 'Inner antipad import', 'Inspect land removal and circular plane clearances on a four-layer IPC board'),
     ("laminate","solid","laminate","Board temperature","Copper, resin and dielectric heat flow with component power"),
     ('warpage', 'warpage', 'warpage', 'Assembly bow', 'Track layer stress through bonding and cooling'),
+    ('thermobow', 'thermobow', 'thermobow', 'Temperature-driven bow', 'Apply a cooling solution to layered board bending'),
+    ('vibration', 'vibration', 'vibration', 'Board vibration and shock', 'Estimate modal response under vibration and impact'),
     ('enclosure', 'enclosure', 'enclosure', 'Enclosure air streams', 'Compare heater locations under prescribed flow'),
     ('airflow', 'airflow', 'airflow', 'Pressure-driven cooling', 'Shallow lateral flow, buoyancy and localized restrictions'),
     ('duct', 'duct', 'duct', '3D duct and chip cooling', 'Staggered Stokes flow coupled to solid and fluid heat transport'),
@@ -26,18 +30,23 @@ STUDIES = [
     ("strobe","pair","pair_wideband","Uniform differential pair","100 mm microstrip with wideband dielectric"),
     ("cascade","cascade","cascade","Skew and impedance change","Two sections and 8 ps of intra-pair skew"),
     ("deembed","deembed","deembed","Remove a characterized fixture","Recover the short fanout and leg skew after removing the main board"),
+    ("escalate","escalate","escalate","Layout to channel checks","Escalate geometry findings into a routed pair and Maxwell simulation"),
     ("autopair","autopair","autopair","Hybrid differential route","Detect bends and vias, solve local 3D windows and join the uniform lines"),
     ("route","route","board_pair","KiCad differential pair","Geometry extracted from a synthetic board"),
     ("network","network","runs/cascade/channel.s4p","Imported four-port network","Round-trip of the cascaded Touchstone channel"),
+    ('review', 'review', 'review', 'Channel review', 'Compare saved runs, check changes and export Word tables'),
     ("multiport","network","examples/multiport.s8p","Select a pair from eight ports","Touchstone 2.0 with matched unused ports"),
     ("campaign","campaign","campaign","Compare selected channels","Two differential pairs and a coupling path from one eight-port file"),
+    ('cable', 'cable', 'cable', 'Cable coupling', 'Estimate multiconductor coupling from a wire cross section'),
     ('serial', 'serial', 'serial', 'Serial link profiles', 'Check both directions against user limits at the selected symbol rate'),
     ("filters","filters","filters","Filter and matching synthesis","Compare passive, active, sampled and digital low-pass networks"),
     ("condition","condition","condition","Network conditioning","Moving average, sampled passivity and negative-time screening"),
     ("materials","pair","materials","Rough versus smooth copper","Asymmetric stripline with four dielectric plies and resin fill"),
     ('weave', 'weave', 'weave', 'Weave skew', 'Sweep routing angle and lateral offset'),
     ("library","pair","library","Dielectric library","Multi-pole Debye and tabulated dispersion with fabrication checks"),
+    ("boardsearch","optimize","boardsearch","Cooling and support response","Share plate thickness between thermal bow and modal checks"),
     ("corners","experiment","corners","Width and gap sweep","Find a feasible design at 3.2 GHz"),
+    ('optimize', 'optimize', 'optimize', 'Constrained design search', 'Find verified candidates with a Gaussian process across dielectric corners'),
     ("yield","experiment","yield","Manufacturing tolerances","24 seeded draws of Dk and trace width"),
     ("synthesis","pair","synthesis","Target differential impedance","Solve for nominal trace width at a fixed gap"),
     ("stackup","route","stackup","KiCad multilayer stripline","Extracted dielectric plies and separate trace and plane roughness"),
@@ -85,6 +94,7 @@ STUDIES = [
     ("decaps","pdn","decaps","Decoupling selection","Search capacitor locations and parts against cost and impedance limits"),
     ('regulator', 'pdn', 'regulator', 'Regulator output and passive data', 'Small-signal phase inductance and tabulated capacitor impedance'),
     ("wave","wave","wave","3D TEM verification","Tetrahedral FEM compared with analytic phase"),
+    ('rfarray', 'rfarray', 'rfarray', 'Finite arrays and link budgets', 'Import element patterns, steer arrays and evaluate interference'),
     ('cavity', 'cavity', 'cavity', '3D cavity spectrum', 'Solve PEC resonances and inspect modal field shapes'),
     ('shunt', 'wave', 'shunt', 'Embedded RLC surface', 'Check a loaded TEM guide against analytic scattering and absorption'),
     ("fdtd","fdtd","fdtd","Time-domain shielding","Normal incidence through layered media with field playback"),
@@ -215,7 +225,9 @@ def dashboard():
         if folder in sections:
             cards+="<h2>"+sections[folder]+"</h2>"
         cards+=f'<article><small>{i+1:02} &nbsp; / &nbsp; {kind.upper()}</small><h3><a href="{folder}/report.html">{title} ↗</a></h3><p>{desc}</p><strong>{html.escape(metric(result))}</strong><footer>'
-        for name,label in [("summary.json","Summary"),("die.cir","Die RC"),("driven.cir","Transient deck"),("assembly.cir","SPICE"),("progress.json","Convergence"),("channel.s32p","S32P"),("ports.csv","Ports"),("crosstalk.csv","Crosstalk"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations"),("cases.csv","Cases"),("violations.csv","Violations"),("stackup.csv","Plies"),("rails.cir","SPICE"),("tree.svg","Power paths"),("findings.csv","Findings"),("plane.vtu","Plane VTU"),("modes.vtu","Mode VTU"),("flow.vtu","Flow VTU"),("connections.svg","Loop schematic"),("transient.csv","Transient"),("circuit.cir","SPICE"),("fields.csv","Fields"),("variants.csv","Variants"),("imported.kicad_pcb","KiCad"),("memory.csv","Timing"),("paths.csv","Paths"),("model.cir","SPICE"),("state.json","State space"),("heatnet.json","Thermal model"),("interconnects.csv","Interconnects"),("digital.json","Digital"),("active.cir","Active"),("passive.cir","Passive"),("switched.cir","Switched"),("matching.cir","Match")]:
+        for name,label in [("summary.json","Summary"),("checks.csv","Checks"),("pattern.csv","Pattern"),("edited.kicad_pcb","Edited PCB"),
+                           ("buildup.kicad_pcb","Stackup PCB"),("review.docx","Word"),("review.csv","Checks"),
+                           ("review.sqlite","SQLite"),("selected.json","Selected studies"),("solver.jsonl","Solver log"),("die.cir","Die RC"),("driven.cir","Transient deck"),("assembly.cir","SPICE"),("progress.json","Convergence"),("channel.s32p","S32P"),("ports.csv","Ports"),("crosstalk.csv","Crosstalk"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations"),("cases.csv","Cases"),("violations.csv","Violations"),("stackup.csv","Plies"),("rails.cir","SPICE"),("tree.svg","Power paths"),("findings.csv","Findings"),("plane.vtu","Plane VTU"),("modes.vtu","Mode VTU"),("flow.vtu","Flow VTU"),("connections.svg","Loop schematic"),("transient.csv","Transient"),("circuit.cir","SPICE"),("fields.csv","Fields"),("variants.csv","Variants"),("imported.kicad_pcb","KiCad"),("memory.csv","Timing"),("paths.csv","Paths"),("model.cir","SPICE"),("state.json","State space"),("heatnet.json","Thermal model"),("interconnects.csv","Interconnects"),("digital.json","Digital"),("active.cir","Active"),("passive.cir","Passive"),("switched.cir","Switched"),("matching.cir","Match")]:
             if (root/name).exists():
                 cards+=f'<a href="{folder}/{name}" download>{label}</a> '
         cards+="</footer></article>"

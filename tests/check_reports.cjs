@@ -33,7 +33,12 @@ for(const path of links){
     assert(!widgets.count.textContent.endsWith("of 465")&&widgets.count.textContent!=="No matches");
     widgets.reset.onclick();widgets.next.onclick();assert(widgets.count.textContent.startsWith("31"));
   }
-  for(const c of canvases)c.onpointermove?.({offsetX:345,offsetY:123});
+  for(const c of canvases){
+    c.onpointermove?.({offsetX:345,offsetY:123});
+    if(page.includes("Clear markers") && c.onclick){
+      for(const offsetX of [120,380,245])c.onclick({offsetX,offsetY:90});
+    }
+  }
   if(page.includes("const charts=")&&!page.includes("const charts=[]"))assert(canvases.length>0);
   console.log(path,canvases.length);
 }

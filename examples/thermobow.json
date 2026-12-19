@@ -1,0 +1,93 @@
+{
+  "airflow": {
+    "cells": [
+      12,
+      4
+    ],
+    "pitch_mm": [
+      15,
+      15
+    ],
+    "gap_mm": 3,
+    "pressure_Pa": 3,
+    "vertical": true,
+    "inlet_C": 22,
+    "thickness_mm": 1.5,
+    "k_W_mK": 18,
+    "h_W_m2K": 35,
+    "restrictions": [
+      {
+        "cell": [
+          6,
+          1
+        ],
+        "gap_mm": 1
+      },
+      {
+        "cell": [
+          6,
+          2
+        ],
+        "gap_mm": 1
+      }
+    ],
+    "heaters": [
+      {
+        "name": "Amplifier",
+        "cell": [
+          3,
+          1
+        ],
+        "W": 1.2
+      },
+      {
+        "name": "Converter",
+        "cell": [
+          8,
+          3
+        ],
+        "W": 0.6
+      }
+    ]
+  },
+  "stress_free_C": 22,
+  "layers": [
+    {
+      "name": "Board",
+      "E_GPa": 22,
+      "cte_ppm_K": 15,
+      "heaters": [
+        "Converter"
+      ]
+    },
+    {
+      "name": "Attach",
+      "mm": 0.1,
+      "k_W_mK": 1.2,
+      "E_GPa": 2.8,
+      "cte_ppm_K": 38,
+      "bounds": [
+        2,
+        1,
+        5,
+        3
+      ]
+    },
+    {
+      "name": "Die",
+      "mm": 0.4,
+      "k_W_mK": 130,
+      "E_GPa": 120,
+      "cte_ppm_K": 3,
+      "bounds": [
+        2,
+        1,
+        5,
+        3
+      ],
+      "heaters": [
+        "Amplifier"
+      ]
+    }
+  ]
+}

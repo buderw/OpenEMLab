@@ -1,0 +1,24 @@
+{
+  "create": {
+    "size_mm":[28,16], "nets":["LINK_P","LINK_N"], "foil_mm":[0.035,0.018,0.018,0.035],
+    "dielectrics":[
+      {"thickness_mm":0.15,"er":4.1,"tan_delta":0.012},
+      {"thickness_mm":0.6,"er":4.3,"tan_delta":0.014},
+      {"thickness_mm":0.15,"er":4.1,"tan_delta":0.012}
+    ]
+  },
+  "frames":{"launch":{"origin_mm":[2,6],"angle_deg":0},"exit":{"origin_mm":[14,6],"angle_deg":90}},
+  "clearance_mm":0.16,
+  "operations":[
+    {"op":"route","net":"LINK_P","frame":"launch","points_mm":[[0,0],[12,0]],"layer":"F.Cu","width_mm":0.23},
+    {"op":"route","net":"LINK_N","frame":"launch","points_mm":[[0,1.1],[12,1.1]],"layer":"F.Cu","width_mm":0.23},
+    {"op":"via","frame":"exit","at_mm":[0,0],"net":"LINK_P","size_mm":0.72,"drill_mm":0.3},
+    {"op":"via","frame":"exit","at_mm":[1.1,0],"net":"LINK_N","size_mm":0.72,"drill_mm":0.3},
+    {"op":"route","net":"LINK_P","frame":"exit","points_mm":[[0,0],[0,-10]],"layer":"B.Cu","width_mm":0.23},
+    {"op":"route","net":"LINK_N","frame":"exit","points_mm":[[1.1,0],[1.1,-10]],"layer":"B.Cu","width_mm":0.23},
+    {"op":"segment","id":3,"end_mm":[26,6],"width_mm":0.24},
+    {"op":"segment","id":4,"end_mm":[26,7.1],"width_mm":0.24},
+    {"op":"padstack","id":1,"lands_mm":{"F.Cu":0.75,"In1.Cu":0,"In2.Cu":0,"B.Cu":0.8}},
+    {"op":"padstack","id":2,"lands_mm":{"F.Cu":0.75,"In1.Cu":0,"In2.Cu":0,"B.Cu":0.8}}
+  ]
+}
