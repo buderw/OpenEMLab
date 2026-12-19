@@ -3,7 +3,7 @@ from pathlib import Path
 import csv
 import numpy as np
 from scipy import sparse
-from scipy.sparse.linalg import spsolve
+from . import linear
 from . import report
 
 
@@ -42,7 +42,7 @@ def _cell(spec):
     return eps, air, pml
 
 
-def _point(eps, air, pml, k, angle):
+def _point(eps, air, pml, k, angle, backend="cpu"):
     # Dimensionless wave numbers in radians per grid step, exp(-jwt).
     nz, nx = eps.shape
     q = k*np.sin(angle)
@@ -68,7 +68,7 @@ def _point(eps, air, pml, k, angle):
     a = sparse.kronsum(dx.tocsr(), sparse.diags(centers)@dz, format="csc")
     a += sparse.diags(k*k*eps.ravel(),format="csc")
     rhs = -k*k*(eps-1)*incident
-    scattered = spsolve(a,rhs.ravel()).reshape(eps.shape)
+    scattered = linear.solve(a,rhs.ravel(),backend).reshape(eps.shape)
     field = scattered + incident
     if not np.isfinite(field).all():
         raise ValueError("Nonfinite field. Check resonances and mesh.")
@@ -100,7 +100,7 @@ def solve(spec,out=None):
     k = 2*np.pi*f*h/299792458
     if np.any(np.diff(f)<=0) or k[-1]*np.sqrt(eps.real.max()) > np.pi/4:
         raise ValueError("Require increasing frequencies and at least eight cells per material wavelength.")
-    rows = [_point(eps,air,pml,v,angle) for v in k]
+    rows = [_point(eps,air,pml,v,angle,spec.get("backend","cpu")) for v in k]
     peak = max(row["R"] for row in rows)
     error = max(abs(row["balance_error"]) for row in rows)
     warnings = ["Scalar 2D periodic TE cell in air. Check stability under mesh, air gap and PML refinement."]

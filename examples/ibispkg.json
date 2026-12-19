@@ -1,0 +1,11 @@
+{
+ "name":"Synthetic_BGA","manufacturer":"OpenEMLab","oem":"Example","er":3.6,
+ "pins":[
+  {"pin":"A1","net":"DQ0","path":[
+    {"kind":"wire","diameter_mm":0.03,"rho_ohm_m":2.44e-8,"points_mm":[[0,0,0.8],[0.5,0,1.1],[1.5,0,0.6]]},
+    {"kind":"ball","center_mm":[1.5,0,0.45],"diameter_mm":0.4,"height_mm":0.3,"rho_ohm_m":1.4e-7}]},
+  {"pin":"B1","net":"VDD","path":[{"R_ohm":0.012,"L_H":5e-10,"C_F":2e-13}]},
+  {"pin":"C1","net":"VSS","path":[{"R_ohm":0.009,"L_H":4e-10,"C_F":3e-13}]}
+ ],
+ "coupling":[{"pins":["B1","A1"],"mutual_F":2e-14}]
+}

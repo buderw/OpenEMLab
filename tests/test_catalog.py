@@ -13,7 +13,7 @@ def test_catalog_coverage():
     with (root/"coverage.csv").open(encoding="utf-8-sig") as stream:
         records=list(csv.DictReader(stream))
     assert len(set(x["Capability"] for x in records))==len(records)
-    assert Counter(r["Status"] for r in records)=={"Tested":208,"Limited":220,"Gap":37}
+    assert Counter(r["Status"] for r in records)=={"Tested":209,"Limited":253,"Gap":3}
     seen=set()
     for r in records:
         ids=r["Source IDs"].split(" | ")

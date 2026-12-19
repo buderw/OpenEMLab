@@ -420,6 +420,40 @@ P11|Tested|pair|Define frequency grids programmatically.
 P12|Tested|channels|Calculate derived network properties in Python.
 P20|Limited|workbench|Reuse sample configurations. Add named versioned templates.
 P23|Tested|workbench|Reproduce a study with JSON, input hashes and fixed dependencies.
+P42|Limited|redhawk|Drive optional PySeascape design and impact queries and compare instance voltages. Live vendor integration and Totem-SC outstanding.
+P41|Limited|sherlock|Drive selected reliability analyses through a caller-owned PySherlock client. Offline contract tests only.
+A187|Limited|cloudbatch|Submit staged parameter workers through an AWS Batch client. No live service validation.
+P37|Limited|prism|Export volume and exterior surface meshes with fields for other tools. No PyPrimeMesh session.
+C112|Limited|linear|Use optional CUDA sparse solves on two wave sweep engines with host residual checks. Other solvers remain on CPU.
+C103|Limited|defgrid|Compute DC drop from exported DEF special-net stripes. Add direct IC editor sessions and multiple layers.
+P40|Limited|granta|Map point attributes from a Granta MI session to material inputs. Live record retrieval unverified.
+P30|Limited|edbbridge|Configure a PyEDB gRPC endpoint and inspect staged design nets. Live endpoint unverified.
+P33|Limited|instances|Attach to or provision solver instances with a supplied PyPIM client. Contract tested offline.
+A53|Limited|planarwave|Extract a two-aperture planar wave network from copper overlap. Add radiation, vertical modes and vias.
+A64|Limited|multipole|Use multipole and local expansions for a sphere monopole system. Add higher-order surface bases.
+A31|Limited|touchcell|Couple electrostatic FEM to a nonlocal exterior boundary integral for a flat strip. Add arbitrary boundaries.
+A29|Limited|prism|Merge conformal tiled prism meshes by matching nodes. Add nonmatching interfaces.
+H88|Limited|planarwave|Superpose current, voltage and guided incident field drives. Add free-space incident illumination.
+X2|Tested|particle|Integrate three-dimensional nonrelativistic trajectories in prescribed or sampled fields.
+A59|Limited|prism|Solve DC and heat on triangular prism elements with full-face terminals. Add AC package extraction.
+A70|Limited|touchcell|Compare touched and bare electrode capacitance for mirror-periodic strips. Add finite pads.
+A6|Limited|edbbridge|Stage an AEDB project and request an inventory or IPC transfer via optional PyEDB. Vendor execution unverified.
+C31|Limited|edbbridge|Pass a staged Allegro BRD to the optional PyEDB translator. No native decoder or live validation.
+C33|Limited|mcad|Sew supported IGES surfaces into one thermal solid. Add multi-body assemblies.
+C41|Limited|codesign|Edit and undo rail geometry interactively from Python with automatic DC reruns. Add arbitrary routed geometry.
+A5|Limited|pads|Convert straight PADS ASCII routes with supplied stackup. Add placement, vias and planes.
+C49|Limited|mcad|Grade tetrahedron size around selected regions of a CAD solid. Add assembly-wide adaptive refinement.
+C34|Limited|mcad|Use an active SOLIDWORKS part via optional STEP export. Live COM unverified. No native binary decoder.
+C32|Limited|mcad|Import one watertight STEP solid into a thermal mesh. Add editable mechanical assemblies.
+A13|Limited|thermalblock|Export and reload terminal thermal behavior while omitting internal solids. Add full-wave component models.
+H26|Limited|codesign|Generate a rail layout and loaded circuit from common terminals. Add general schematic routing.
+H61|Limited|ami|Supply synthetic controller, DRAM and register FIR presets. Add calibrated DDR5 device behavior.
+A123|Limited|hspice|Generate and explicitly submit HSPICE batch decks from a supported circuit. Licensed execution unverified.
+H103|Limited|ibispkg|Write ordered package RLC matrices from pin paths. Independent IBIS importer validation outstanding.
+H69|Limited|ami|Stream dual TX and RX models through one NRZ channel. Native callbacks tested with fixtures only.
+H68|Limited|ami|Analyze Init responses using a sampled NRZ statistical receiver. Add full parameter parsing and jitter.
+C85|Limited|prism|Resolve powered die patches and conducting via regions in a layered thermal mesh. Add transistor and bridge models.
+A126|Limited|linkmargin|Check both USB-C path orientations at selected rates against user limits. Add normative compliance testing.
 C27|Limited|assembly3d|Place rectangular component bodies from KiCad footprints and Fab rectangles. Add nonrectangular parts.
 C35|Limited|assembly3d|Combine a populated PCB with mechanical blocks and solve conduction. Add imported mechanical solids.
 C37|Limited|assembly3d|Resize and move body solids and detect overlaps. Add sketch and Boolean operations.

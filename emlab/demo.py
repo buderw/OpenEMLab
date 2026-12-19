@@ -1,4 +1,5 @@
 """Regenerate demonstration reports without starting a browser."""
+from importlib.util import find_spec
 from pathlib import Path
 import html
 import json
@@ -116,6 +117,20 @@ STUDIES = [
     ("flex","flex","flex","Rigid-flex bending","Track layer strain through changing stack regions"),
     ("heatcontrol","heatcontrol","heatcontrol","Thermal control","Switch power maps using feedback from thermal sensors"),
     ("planarfilter","planarfilter","planarfilter","Distributed low-pass filter","Synthesize stepped-impedance routing and inspect its response"),
+    ("amilink","ami","amilink","Differential channel to AMI","Use a selected four-port path from a multiport extraction"),
+    ("ami","ami","ami","Algorithmic channel models","Compare Init processing and streaming waveforms"),
+    ("prism","prism","prism","Prismatic package mesh","Extract DC resistance and steady heat from bonded tiles"),
+    ("mcad","mcad","mcad","Mechanical CAD heat flow","Mesh STEP and IGES parts for conduction"),
+    ("codesign","codesign","codesign","Rail schematic and routing","Recalculate a loaded supply after copper edits"),
+    ("touchcell","touchcell","touchcell","Touch sensor","Compare capacitance with and without a grounded finger"),
+    ("particle","particle","particle","Particle trajectories","Integrate motion through prescribed electromagnetic fields"),
+    ("linkmargin","linkmargin","linkmargin","Channel margin screening","Compare channel paths and interference under explicit limits"),
+    ("thermalblock","thermalblock","thermalblock","Reusable thermal block","Extract a geometry-free thermal matrix for fixed cooling"),
+    ("ibispkg","ibispkg","ibispkg","IBIS package model","Export a pin-mapped package network"),
+    ("planarwave","planarwave","planarwave","Planar wave network","Solve a parallel-plate layout with wave and terminal excitation"),
+    ("pads","pads","pads","PADS ASCII routing","Import and check straight route coupons"),
+    ("defgrid","defgrid","defgrid","IC power routing","Solve a DEF power stripe network"),
+    ("multipole","multipole","multipole","Multipole electrostatics","Compare hierarchical capacitance extraction with direct interactions"),
     ("wavecell","wavecell","wavecell","Periodic wave cell","Resolve reflected and transmitted power with absorbing layers"),
     ("fieldwire","fieldwire","fieldwire","Wire emissions and pickup","Inspect cable susceptibility and far-field radiation"),
     ('rfarray', 'rfarray', 'rfarray', 'Finite arrays and link budgets', 'Import element patterns, steer arrays and evaluate interference'),
@@ -137,6 +152,10 @@ STUDIES = [
     ("compare","compare","compare","Mesh and domain sensitivity","Check lateral spacing, through-thickness resolution and air independently"),
     ("transition","cutout","transition","Bends and via transition","Differential KiCad route through a shared plane opening"),
 ]
+
+
+if find_spec("gmsh") is None:
+    STUDIES = [row for row in STUDIES if row[1]!="mcad"]
 
 
 def command(folder,kind,src):
@@ -249,7 +268,7 @@ def dashboard():
         if folder in sections:
             cards+="<h2>"+sections[folder]+"</h2>"
         cards+=f'<article><small>{i+1:02} &nbsp; / &nbsp; {kind.upper()}</small><h3><a href="{folder}/report.html">{title} ↗</a></h3><p>{desc}</p><strong>{html.escape(metric(result))}</strong><footer>'
-        for name,label in [("summary.json","Summary"),("filter.kicad_pcb","Filter board"),("filter.s2p","Filter network"),("impedance.json","Surface impedance"),("channel.s2p","Two-port"),("windows.csv","Local windows"),("rom.json","Reduced RC"),("rom.mat","MATLAB data"),("assembly.vtu","Assembly VTU"),("fabrication.kicad_dru","KiCad rules"),("sidebands.csv","Sidebands"),("planar.geojson","Polygons"),("rails.json","Rail model"),("checks.csv","Checks"),("pattern.csv","Pattern"),("edited.kicad_pcb","Edited PCB"),
+        for name,label in [("summary.json","Summary"),("thermal_block.json","Terminal model"),("package.pkg","IBIS package"),("design.kicad_pcb","Board"),("trajectories.vtu","Trajectories"),("impulse.csv","Impulse"),("prism.vtu","Wedges"),("surface.vtu","Surface mesh"),("filter.kicad_pcb","Filter board"),("filter.s2p","Filter network"),("impedance.json","Surface impedance"),("channel.s2p","Two-port"),("windows.csv","Local windows"),("rom.json","Reduced RC"),("rom.mat","MATLAB data"),("assembly.vtu","Assembly VTU"),("fabrication.kicad_dru","KiCad rules"),("sidebands.csv","Sidebands"),("planar.geojson","Polygons"),("rails.json","Rail model"),("checks.csv","Checks"),("pattern.csv","Pattern"),("edited.kicad_pcb","Edited PCB"),
                            ("buildup.kicad_pcb","Stackup PCB"),("review.docx","Word"),("review.csv","Checks"),
                            ("review.sqlite","SQLite"),("selected.json","Selected studies"),("solver.jsonl","Solver log"),("die.cir","Die RC"),("driven.cir","Transient deck"),("assembly.cir","SPICE"),("progress.json","Convergence"),("channel.s32p","S32P"),("ports.csv","Ports"),("crosstalk.csv","Crosstalk"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations"),("cases.csv","Cases"),("violations.csv","Violations"),("stackup.csv","Plies"),("rails.cir","SPICE"),("tree.svg","Power paths"),("findings.csv","Findings"),("plane.vtu","Plane VTU"),("modes.vtu","Mode VTU"),("flow.vtu","Flow VTU"),("connections.svg","Loop schematic"),("transient.csv","Transient"),("circuit.cir","SPICE"),("fields.csv","Fields"),("variants.csv","Variants"),("imported.kicad_pcb","KiCad"),("memory.csv","Timing"),("paths.csv","Paths"),("model.cir","SPICE"),("state.json","State space"),("heatnet.json","Thermal model"),("interconnects.csv","Interconnects"),("digital.json","Digital"),("active.cir","Active"),("passive.cir","Passive"),("switched.cir","Switched"),("matching.cir","Match")]:
             if (root/name).exists():

@@ -2,7 +2,15 @@
 
 [Feature comparison](catalog/README.md) · [Search the matrix](catalog/coverage.html) · [Download the data](catalog/coverage.csv)
 
-The 0.9.0 preview covers 208 reviewed tasks in a tested scope and 220 partially. Another 37 tasks have no implementation. Current breadth is 428 of 465 tasks (92.0%). Reaching 90% in tested scope requires 211 further tested tasks. A task count treats a chart and a field solver equally. The sequence below instead prioritizes confidence in differential insertion loss, return loss, DDR timing and power delivery. IDs point to the reviewed rows in the matrix.
+The 0.9.0 preview covers 209 reviewed tasks in a tested scope and 253 partially. Three tasks have no implementation. Current breadth is 462 of 465 tasks (99.4%). Reaching 90% in tested scope requires 210 further tested tasks. A task count treats a chart and a field solver equally. The sequence below instead prioritizes confidence in differential insertion loss, return loss, DDR timing and power delivery. IDs point to the reviewed rows in the matrix.
+
+## Remaining gaps and verification
+
+* A127 requires a profile-specific Ethernet COM implementation and comparison with reference vectors. The current statistical margin screen uses user-defined limits.
+* C46 requires a documented Celsius CIM exchange path and round-trip fixtures.
+* A134 requires documented functional-safety tool qualification. Fault studies and unit tests cannot provide that qualification.
+
+The priority for partial workflows is independent validation, especially measured channel correlation, package and launch convergence, and round trips with vendor tools. Review [adapter guides](../README.md#pcb-extraction-and-validation) before relying on any optional integrations. Offline test doubles establish the call sequence and data conversions only.
 
 ## Current priorities
 

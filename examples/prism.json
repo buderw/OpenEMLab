@@ -1,0 +1,10 @@
+{
+  "size_mm":[4,3], "pitch_mm":0.5, "base_C":38, "current_A":2,
+  "layers":[
+    {"name":"Carrier","thickness_mm":0.4,"slices":3,"k_W_mK":3,"sigma_S_m":0,
+     "patches":[{"bounds_mm":[1.8,1.2,2.2,1.8],"pitch_mm":0.1,"k_W_mK":390,"sigma_S_m":58000000}]},
+    {"name":"Spreader","thickness_mm":0.08,"slices":2,"k_W_mK":390,"sigma_S_m":58000000},
+    {"name":"Die","thickness_mm":0.12,"slices":3,"k_W_mK":125,"sigma_S_m":100000,
+     "patches":[{"bounds_mm":[1.5,1.4,2.5,1.6],"pitch_mm":0.05,"k_W_mK":125,"sigma_S_m":100000,"power_W":1.5}]}
+  ]
+}

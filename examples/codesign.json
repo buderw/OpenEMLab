@@ -1,0 +1,7 @@
+{
+  "source":{"ref":"V1","voltage_V":1.2,"nets":["VDD","GND"]},
+  "load":{"ref":"R1","resistance_ohm":0.5,"nets":["VDD","GND"]},
+  "widths_mm":{"VDD":0.6,"GND":0.6},
+  "length_mm":35,"pitch_mm":4,"foil_mm":0.035,"mesh_mm":0.2,
+  "changes":[{"widths_mm":{"VDD":1.2,"GND":1.2}},{"foil_mm":0.07}]
+}

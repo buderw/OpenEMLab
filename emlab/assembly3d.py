@@ -129,32 +129,9 @@ def solve(spec,out=None):
     if not np.isfinite(ambient):
         raise ValueError("Invalid ambient")
     points,t,ids=_mesh(boxes)
-    xyz=points*.001
-    delta=xyz[t[:,1:]]-xyz[t[:,0,None]]
-    volume=abs(np.linalg.det(delta))/6
-    grad=np.linalg.inv(delta)
-    grad=np.concatenate((-grad.sum(axis=2,keepdims=True),grad),axis=2)
-    conductivity=np.array([r[2] for r in boxes.values()])[ids]
-    weights=conductivity*volume
-    local=(grad.transpose(0,2,1)@grad)*weights[:,None,None]
-    totals=np.bincount(ids,weights=volume)
+    materials=np.array([r[2] for r in boxes.values()])
     power=np.array([r[3] for r in boxes.values()])
-    rhs=np.bincount(t.ravel(),np.repeat(volume*(power/totals)[ids]/4,4))
-    # Shared triangular faces are internal bonded interfaces.
-    faces,count=np.unique(np.sort(t[:,[[0,1,2],[0,1,3],[0,2,3],[1,2,3]]].reshape(-1,3),axis=1),
-                          axis=0,return_counts=True)
-    faces=faces[count==1]
-    a,b,c=xyz[faces].transpose(1,0,2)
-    area=np.linalg.norm(np.cross(b-a,c-a),axis=1)/2
-    sink=film*np.bincount(faces.ravel(),np.repeat(area/3,3),minlength=len(points))
-    conduct=coo_matrix((local.ravel(),(t.repeat(4,axis=1).ravel(),np.tile(t,(1,4)).ravel())),
-                       shape=(len(points),)*2).tocsr()
-    conduct.setdiag(conduct.diagonal()+sink)
-    rise=spsolve(conduct,rhs)
-    error=float(sink@rise-power.sum())
-    if not np.isfinite(error) or abs(error)>1e-7*max(1,power.sum()):
-        raise ValueError("Heat balance failed")
-    temp=rise+ambient
+    temp,totals,area,error,delta,_=_thermal(points,t,ids,materials,power,film,ambient)
     parts={}
     for i,(name,(lo,hi,*_)) in enumerate(boxes.items()):
         parts[name]=dict(id=i,origin_mm=lo.tolist(),size_mm=(hi-lo).tolist(),
@@ -172,8 +149,40 @@ def solve(spec,out=None):
         flip=np.linalg.det(delta)<0
         t[flip]=t[flip][:,[0,2,1,3]]
         meshio.write_points_cells(root/"assembly.vtu",points,[("tetra",t)],point_data={"temperature_C":temp},
-                                  cell_data={"part_id":[ids],"k_W_mK":[conductivity]})
+                                  cell_data={"part_id":[ids],"k_W_mK":[materials[ids]]})
         report.render(root/"report.html","Populated assembly heat",result,[
             dict(name="Peak by part",x=list(range(len(parts))),xunit="part ID",yunit="C",
                  lines={"Peak":[p["peak_C"] for p in parts.values()]})])
     return result
+
+
+def _thermal(points,t,ids,materials,power,film,ambient,*,operator=False):
+    """Linear tetrahedra in mm, uniform volume generation and lumped exterior film."""
+    xyz=points*.001
+    delta=xyz[t[:,1:]]-xyz[t[:,0,None]]
+    volume=abs(np.linalg.det(delta))/6
+    grad=np.linalg.inv(delta)
+    grad=np.concatenate((-grad.sum(axis=2,keepdims=True),grad),axis=2)
+    conductivity=materials[ids]
+    weights=conductivity*volume
+    local=(grad.transpose(0,2,1)@grad)*weights[:,None,None]
+    totals=np.bincount(ids,weights=volume)
+    rhs=np.bincount(t.ravel(),np.repeat(volume*(power/totals)[ids]/4,4))
+    # Shared triangular faces are internal bonded interfaces.
+    faces,count=np.unique(np.sort(t[:,[[0,1,2],[0,1,3],[0,2,3],[1,2,3]]].reshape(-1,3),axis=1),
+                          axis=0,return_counts=True)
+    faces=faces[count==1]
+    a,b,c=xyz[faces].transpose(1,0,2)
+    area=np.linalg.norm(np.cross(b-a,c-a),axis=1)/2
+    sink=film*np.bincount(faces.ravel(),np.repeat(area/3,3),minlength=len(points))
+    conduct=coo_matrix((local.ravel(),(t.repeat(4,axis=1).ravel(),np.tile(t,(1,4)).ravel())),
+                       shape=(len(points),)*2).tocsr()
+    conduct.setdiag(conduct.diagonal()+sink)
+    if operator:
+        return conduct,volume,totals
+    rise=spsolve(conduct,rhs)
+    error=float(sink@rise-power.sum())
+    if not np.isfinite(error) or abs(error)>1e-7*max(1,power.sum()):
+        raise ValueError("Heat balance failed")
+    temp=rise+ambient
+    return temp,totals,area,error,delta,faces

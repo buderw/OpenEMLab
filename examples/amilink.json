@@ -1,0 +1,19 @@
+{
+  "tx": "controller",
+  "rx": "dram",
+  "samples_per_ui": 5,
+  "block_ui": 3,
+  "rate_mtps": 6400,
+  "noise_rms_V": 0.02,
+  "level_V": 0.22,
+  "bits": "11010100011100101111001010101100",
+  "channel": {
+    "file": "examples/linkmargin.s8p",
+    "order": [
+      1,
+      2,
+      3,
+      4
+    ]
+  }
+}

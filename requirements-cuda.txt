@@ -1,0 +1,1 @@
+cupy-cuda12x[ctk]==14.3.0

@@ -1,0 +1,5 @@
+{
+ "file":"examples/defgrid.def","net":"VDD","layer":"M5",
+ "sheet_ohm":0.01,"supply_V":1.2,"source_um":[0,0],
+ "loads":[{"at_um":[100,0],"current_A":0.1},{"at_um":[50,40],"current_A":0.05}]
+}

@@ -7,6 +7,8 @@ been executed inside Allegro or verified against a production board.
 
 ## Getting layout geometry from a .brd
 
+* **Optional PyEDB adapter.** Open a staging copy of a board or AEDB project and inspect the resulting net list with the [EDB bridge](EDBBRIDGE.md). Native translation needs installed vendor tools and remains unverified here.
+
 * **KiCad 10 bridge.** In the PCB Editor use File → Import → Non-KiCad Board
   File, choose the Allegro board, review layer mappings and save a new
   `.kicad_pcb` copy. Review the import log, padstacks, drill spans, pin

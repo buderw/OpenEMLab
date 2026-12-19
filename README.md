@@ -11,6 +11,21 @@ See the [coupled studies guide](docs/COUPLED_STUDIES.md) for multi-board DC, reg
 
 The [field and receiver guide](docs/FIELD_SYSTEMS.md) covers cavity modes, RLC sheets, broadband plane impedance, board-to-die capacitor selection, statistical receivers and 3D creeping-flow cooling.
 
+### PCB extraction and validation
+
+The [catalog](docs/catalog/README.md) counts workflows with partial support separately from tested scope. This includes optional adapters exercised only against offline test doubles. Use the evidence beside each row when deciding whether it fits a production project.
+
+| Task | Guides |
+|---|---|
+| Import and inspect layouts | [Allegro and AEDB](docs/EDBBRIDGE.md), [PADS routes](docs/PADS.md), [IC power stripes](docs/DEFGRID.md), [shared schematic and routing](docs/CODESIGN.md) |
+| Analyze a channel | [Multiport to AMI](docs/AMI.md), [link margin and USB-C screens](docs/LINKMARGIN.md), [IBIS package export](docs/IBISPKG.md) |
+| Solve fields | [Parallel-plate waves](docs/PLANARWAVE.md), [touch cells](docs/TOUCHCELL.md), [multipole capacitance](docs/MULTIPOLE.md), [particle transport](docs/PARTICLE.md) |
+| Evaluate heat flow | [Prismatic package mesh](docs/PRISM.md), [STEP and IGES](docs/MCAD.md), [thermal component reduction](docs/THERMALBLOCK.md) |
+| Optional execution | [CUDA](docs/CUDA.md), [HSPICE](docs/HSPICE.md), [AWS Batch](docs/CLOUDBATCH.md), [PyPIM](docs/INSTANCES.md) |
+| Optional Python adapters | [Granta MI](docs/GRANTA.md), [Sherlock](docs/SHERLOCK.md), [RedHawk-SC](docs/REDHAWK.md) |
+
+The standard demo uses CPU solvers. The mechanical CAD demo needs Gmsh 4.15.2 and its runtime libraries. GPU checks require the separate [CUDA dependencies](requirements-cuda.txt).
+
 ### Study guides
 
 | Area | Studies |

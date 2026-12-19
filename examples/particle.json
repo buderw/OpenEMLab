@@ -1,0 +1,6 @@
+{
+  "mass_kg":9.1093837e-31,"charge_C":-1.602176634e-19,
+  "position_m":[0,0,0],"velocity_m_s":[100000,0,30000],
+  "electric_V_m":[0,0,2],"magnetic_T":[0,0,0.001],
+  "dt_s":2e-10,"steps":400
+}

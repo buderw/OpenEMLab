@@ -1,0 +1,6 @@
+{
+  "file":"examples/mcad.step", "pitch_mm":2,
+  "material":{"k_W_mK":150,"power_W":2},
+  "ambient_C":22,"film_W_m2K":55,
+  "refine":[{"center_mm":[5,6,1.5],"radius_mm":3.5,"pitch_mm":0.7}]
+}

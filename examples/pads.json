@@ -1,0 +1,7 @@
+{
+ "file":"examples/pads.asc",
+ "layer_map":{"1":"F.Cu","2":"B.Cu"},
+ "create":{"size_mm":[20,10],"foil_mm":[0.035,0.035],
+   "dielectrics":[{"thickness_mm":0.12,"er":4,"tan_delta":0.01}]},
+ "clearance_mm":0.1
+}

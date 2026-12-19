@@ -1,0 +1,9 @@
+{
+  "board":"examples/planarwave.kicad_pcb",
+  "power":{"net":"VDD","layer":"F.Cu"},
+  "return":{"net":"GND","layer":"B.Cu"},
+  "axis":"x", "mesh_mm":2, "skin_effect":true,
+  "reference_ohm":1,
+  "frequency_hz":[50000000,100000000,150000000,200000000,250000000,300000000,350000000,400000000,450000000,500000000,550000000,600000000,650000000,700000000,750000000,800000000,850000000,900000000,950000000,1000000000],
+  "drives":[{"port":1,"type":"voltage_V","amplitude":0.2},{"port":2,"type":"current_A","amplitude":0.02,"phase_deg":90}]
+}

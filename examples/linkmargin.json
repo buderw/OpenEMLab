@@ -1,0 +1,9 @@
+{
+  "profile":"USB-C","rate_Gbps":5,"noise_rms_V":0.012,"rise_ps":55,
+  "level_V":0.25,"target_ber":1e-9,
+  "lanes":{
+    "normal":{"file":"examples/linkmargin.s8p","order":[1,2,3,4],"aggressors":[[5,6]]},
+    "flipped":{"file":"examples/linkmargin.s8p","order":[5,6,7,8],"aggressors":[[1,2]]}
+  },
+  "limits":{"max_il_dB":3,"min_rl_dB":12,"max_conversion_dB":-25,"min_margin_dB":6}
+}
