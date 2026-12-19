@@ -1,5 +1,7 @@
 # Board and copper heat transfer
 
+See [package temperatures and board cooling](ASSEMBLY_HEAT.md) for optional junctions, shared heatsinks, mapped convection and power-density inputs.
+
 ## Laminated boards
 
 Run these synthetic IPC-2581C examples from the project root.

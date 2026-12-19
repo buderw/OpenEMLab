@@ -10,6 +10,7 @@ STUDIES = [
     ("odb","odb","odb","ODB++ copper import","Single-step planar archive and explicit stack"),
     ("ipc_vias","ipc","ipc_vias","IPC-2581 connectors and vias","Check pins, drill spans and copper areas"),
     ("laminate","solid","laminate","Board temperature","Copper, resin and dielectric heat flow with component power"),
+    ("assembly_heat","solid","assembly_heat","Junctions and shared heatsink","Apply a power map, cooling zones and thermal interfaces to an IPC board"),
     ("component_heat","solid","component_heat","Component heating","Steady temperature and transient energy from prescribed component power"),
     ("ipc_heat","solid","ipc_heat","IPC-2581 electrothermal","Import materials and plated vias, solve voltage drop and copper temperature"),
     ("ipc_dc","board","ipc_vias_dc","DC on imported IPC-2581","Five ampere load between connector pins"),

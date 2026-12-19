@@ -35,14 +35,27 @@ if(thermal?.thermal_tetrahedra){
  link.href=laminate?'report.html':'laminate.html';
  link.textContent=laminate?'Inspect copper current and voltage':'Inspect the full thermal stack';
  if(!data.summary.thermal_only)document.querySelector('section').before(link);
+ if(thermal.energy){
+  const trace=document.createElement('a');
+  trace.href='temperatures.html';trace.textContent='Temperature vs time';trace.style.marginLeft='12px';
+  document.querySelector('section').before(trace);
+ }
  const heat=document.createElement('p');
  heat.textContent='Heat balance · '+(1000*thermal.total_heat_W).toFixed(2)+' mW in · '+
  (1000*thermal.film_heat_W).toFixed(2)+' mW to ambient air · '+
- (1000*thermal.anchor_heat_W).toFixed(2)+' mW to terminal clamps';
+ (1000*thermal.anchor_heat_W).toFixed(2)+' mW to terminal clamps · '+
+ (1000*thermal.sink_heat_W).toFixed(2)+' mW through heatsinks';
  document.querySelector('section').after(heat);
  for(const [name,item] of Object.entries(thermal.components)){
   const source=document.createElement('p');
   source.textContent=name+' · '+(1000*item.power_W).toFixed(2)+' mW · Footprint mean '+item.mean_C.toFixed(2)+' °C · Peak '+item.peak_C.toFixed(2)+' °C';
+  if(item.junction_C!=null){
+   source.textContent+=' · Junction '+item.junction_C.toFixed(2)+' °C';
+   if(item.margin_C!=null){
+    source.textContent+=' · Margin '+item.margin_C.toFixed(2)+' °C';
+    if(item.margin_C<0)source.style.color='#b71c1c';
+   }
+  }
   heat.after(source);
  }
  if(laminate){

@@ -2,7 +2,7 @@
 
 [Feature comparison](catalog/README.md) · [Search the matrix](catalog/coverage.html) · [Download the data](catalog/coverage.csv)
 
-The 0.9.0 preview covers 171 reviewed tasks in a tested scope and 113 partially. Another 181 tasks have no implementation. At least 419 of the 465 tasks must have implementations to reach 90% breadth. That leaves 135 additions even when counting partial work. Reaching 90% in tested scope requires 248 further tested tasks. A task count treats a chart and a field solver equally. The sequence below instead prioritizes confidence in differential insertion loss, return loss, DDR timing and power delivery. IDs point to the reviewed rows in the matrix.
+The 0.9.0 preview covers 174 reviewed tasks in a tested scope and 113 partially. Another 178 tasks have no implementation. At least 419 of the 465 tasks must have implementations to reach 90% breadth. That leaves 132 additions even when counting partial work. Reaching 90% in tested scope requires 245 further tested tasks. A task count treats a chart and a field solver equally. The sequence below instead prioritizes confidence in differential insertion loss, return loss, DDR timing and power delivery. IDs point to the reviewed rows in the matrix.
 
 ## Current priorities
 
@@ -16,7 +16,7 @@ before widening the supported geometry.
 | Board interchange | [IPC material references](IPC.md), [connectivity groups](LAYOUT.md), planar ODB++ | Resolve padstack-defined antipads and negative copper within closed profiles. Compare island counts, void areas and drill spans with source fixtures. |
 | Signal integrity and RF | [Single-pair and eight-pair hybrid planning](HYBRID.md) | Improve port and return-path convergence on a straight control and a via transition. Track complex reflection and conversion across mesh sizes before adding rotated segments. |
 | Power integrity | [3D copper current and voltage](SOLID.md), [plane analysis](PLANES.md) | Link package and VRM terminals to the physical copper groups. Verify DC resistance and low-frequency impedance against the same source and load definitions. |
-| Thermal and reliability | [Board conduction and component heat](THERMAL.md), [cooling](COOLING.md) | Link package thermal resistances and spatial cooling to board footprints. Check junction temperature and transient response against physical measurements. |
+| Thermal and reliability | [Board conduction and component heat](THERMAL.md), [cooling](COOLING.md) | Validate compact junctions and spatial cooling against hardware. Extend to nonuniform sink temperatures and resolved package geometry. |
 | Timing and memory | [Device models](BUFFERS.md), [rank timing](MEMORY.md) | Connect package and channel networks to the buffer model. Test DDR turnaround, switching noise and protocol-aware timing. |
 | Measurement and automation | [Coupon inventory](COUPONS.md), [channel comparisons](CHANNEL_CHECKS.md) | Add independent board and package holdouts. Record stack, port order, reference planes and material provenance with each regression. |
 

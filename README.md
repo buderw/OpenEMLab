@@ -77,6 +77,11 @@ plated vias and component power. Run `python -m emlab solid examples/laminate.js
 for electrical feedback or `python -m emlab solid examples/component_heat.json -o runs/component_heat`
 for a thermal-only transient.
 
+For [junctions, shared heatsinks and local cooling maps](docs/ASSEMBLY_HEAT.md),
+run `python -m emlab solid examples/assembly_heat.json -o runs/assembly_heat`.
+Compare the fixed-resistance, plate-fin and liquid cooling models with
+`python -m benchmarks.assembly_cooling`.
+
 ## Quick start on Windows
 
 Use Git, PowerShell and Python 3.14. The [dependency versions](requirements.txt)

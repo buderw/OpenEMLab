@@ -277,7 +277,7 @@ def solve(spec: dict, out: Path | None = None) -> dict:
         settings=spec.get("thermal",{})
         if mesh_only or {"source","loads","contact_ohm"} & set(spec) or "feedback" in settings:
             raise ValueError("Remove electrical and mesh-only settings for thermal_only.")
-        if "laminate" not in settings or not settings.get("sources"):
+        if "laminate" not in settings or not (settings.get("sources") or settings.get("power_map")):
             raise ValueError("thermal_only needs a laminate and component sources.")
         names=set(settings.get("ambient_terminals",[]))
     else:
@@ -286,7 +286,7 @@ def solve(spec: dict, out: Path | None = None) -> dict:
     inventory=board.inventory()
     selected={board.pad_net(name) for name in names}
     laminate = "laminate" in spec.get("thermal",{})
-    if "sources" in spec.get("thermal",{}) and not laminate:
+    if {"sources","power_map","film_map","packages","heatsinks"} & set(spec.get("thermal",{})) and not laminate:
         raise ValueError("Component sources require a laminate domain.")
     if laminate and (inventory["unmodeled"] or spec.get("all_nets") is False):
         raise ValueError("Laminate heat transfer needs all named copper and no unmodeled features.")

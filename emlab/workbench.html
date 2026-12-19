@@ -17,6 +17,10 @@ nav{padding:14px 20px;display:flex;flex-wrap:wrap;gap:16px}a{color:#026c67;font-
 <header><b>OPENEMLAB</b> Local workbench · Engineering preview</header>
 <main><aside>
 <label for=study>Study</label><select id=study></select><p id=desc></p>
+<div id=maps hidden>
+<label>Power density map · optional CSV<input type=file id=power_map accept=".csv"></label>
+<label>Cooling zones · optional CSV<input type=file id=film_map accept=".csv"></label>
+</div>
 <div id=uploadBox><label id=filelabel for=upload></label><input type=file id=upload></div>
 <div id=ports><label>Near +, near −, far +, far −<input id=order placeholder="1 2 3 4"></label><label>Renormalize to ohms<input id=z0 type=number placeholder=Optional></label><small>For more than four ports, enter all four indices. Other ports stay matched at their original references.</small></div>
 <div id=bank hidden>
@@ -107,6 +111,8 @@ function materialControls(obj){
 }
 function configure(){
  const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['layout','board','audit','route','autopair','solid','cutout','rules','planes'].includes(kind);
+ el('maps').hidden=!(kind==='solid'&&p.spec.thermal?.laminate);
+ for(let k of ['power_map','film_map'])el(k).value='';
  el('bank').hidden=kind!=='osfp';
  for(let id of ['pcb','conn','connOrder','ref','refOrder'])el(id).value='';
  const files={allegro:'.csv',odb:'.zip,.tgz,.tar,.gz',ipc:'.xml',ibis:'.ibs',circuit:'.cir',macromodel:'',condition:''};
@@ -151,6 +157,9 @@ run.onclick=async()=>{
  try{
   let payload={pdf:el('pdf').checked,preset:study.value,spec:JSON.parse(raw.value),order:el('order').value.trim()?el('order').value.trim().split(/[, ]+/).map(Number):null,filename:el('upload').files[0]?.name,z0:el('z0').value};
   for(let k of ['rate','rise','min_rl','max_il'])payload[k]=el(k).value;
+  if(!el('maps').hidden)for(let k of ['power_map','film_map']){
+   const file=el(k).files[0];if(file)payload[k]=await file.text();
+  }
   if(el('upload').files.length){
    const f=el('upload').files[0];
    if(study.value==='odb'){

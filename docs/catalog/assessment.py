@@ -276,10 +276,13 @@ C6|Tested|solid|Calculate power and return loop resistance from terminal voltage
 C7|Limited|dc|Load terminal voltages and a single-load loop resistance. Add independent multi-terminal resistance extraction.
 C13|Limited|pdn|Evaluate a supplied lumped source and capacitor network. Add integrated pre-layout power planning.
 C24|Tested|solid|Retain copper voids, drilled clearances and plated barrels.
-C26|Limited|coverage|KiCad stackup to conductor volumes. No automatic transfer to a thermal board model.
+C26|Tested|laminate|Retain copper and plated via geometry in a conforming electrical and thermal board mesh.
 C52|Tested|thermal|Solve steady three-dimensional heat conduction on tetrahedral copper volumes.
 C53|Tested|heatnet|Integrate changing package loads and temperature with backward Euler.
-C73|Limited|thermal|A global effective film and ambient anchors only. Add per-surface thermal boundary editing.
+C73|Tested|thermal_links|Assign per-face cooling coefficients and bulk local film and air temperatures from rectangular zone tables.
+C74|Limited|thermal_links|Import rectangular CFD boundary exports as CSV on board surfaces. Add unstructured 3D IC field mapping.
+C76|Tested|thermal_links|Convert rectangular heat flux maps into weighted FEM terminals and export node sets and per-source temperatures.
+C65|Limited|thermal_links|Connect compact shared plate-fin sinks and cold plates to junctions through TIM paths. Add enclosure geometry and heat pipes.
 C30|Limited|board|Read selected KiCad geometry. Add other native layout interfaces and write-back.
 C39|Limited|coverage|Isolate a mesh region. Add interactive model-object selection and placement previews.
 C99|Limited|coverage|Detect shorts, missing data and volume mismatches. Add component collision and thermal setup diagnostics.
@@ -338,7 +341,7 @@ A146|Tested|dc|Collapse defined contact regions to equipotential terminals.
 A147|Tested|solid|Include series contact resistance and its dissipated power.
 A152|Limited|pdn|Explicit die, package and regulator RLC branches. Add physical extraction.
 A162|Tested|thermal|Transfer per-element DC dissipation to the same copper mesh for heat conduction.
-A164|Limited|thermal|Reuse KiCad copper solids for thermal analysis. Add substrate, components and enclosure geometry.
+A164|Limited|thermal|Rebuild board and laminate geometry from KiCad or imported IPC artwork. Add incremental layout synchronization.
 A192|Tested|workbench|Export interactive plots and summary statistics.
 P3|Tested|materials|Provide dielectric and conductor settings from Python.
 P4|Tested|materials|Supply ordered dielectric layers through the Python API.

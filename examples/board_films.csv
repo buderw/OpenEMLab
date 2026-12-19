@@ -1,0 +1,4 @@
+name,side,x0_mm,y0_mm,x1_mm,y1_mm,h_W_m2K,air_C
+Inlet,top,0,0,8,10,35,25
+Outlet,top,22,0,30,10,20,30
+Back,bottom,0,0,30,10,18,27

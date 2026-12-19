@@ -120,7 +120,19 @@ def study(payload, options, root):
                 else:
                     targets[0].clear()
                     targets[0].update(type="touchstone",**mapped)
+        maps={}
+        if kind=="solid":
+            for key in ("power_map","film_map"):
+                if key in payload:
+                    if not isinstance(payload[key],str) or "laminate" not in spec.get("thermal",{}):
+                        raise ValueError("Map uploads require a laminate solid study.")
+                    target=folder/(key+".csv")
+                    target.write_text(payload[key],encoding="utf8")
+                    maps[key]={"file":str(target)}
+                    spec["thermal"].pop(key,None)
         validate_files({k:v for k,v in spec.items() if k!=uploaded_key})
+        if maps:
+            spec["thermal"].update(maps)
         path.write_text(json.dumps(spec,indent=2,allow_nan=False),encoding="utf-8")
     order=payload.get("order") if kind=="network" else None
     def number(k):

@@ -1,0 +1,3 @@
+name,side,x0_mm,y0_mm,x1_mm,y1_mm,flux_W_mm2
+U1,top,8,2,12,8,0.05
+U2,top,18,2,22,8,0.025

@@ -1,0 +1,67 @@
+{
+  "board": {
+    "format": "ipc",
+    "file": "examples/ipc_materials.xml"
+  },
+  "mesh_mm": 0.5,
+  "plating_mm": 0.025,
+  "thermal": {
+    "conductivity_W_mK": 390,
+    "ambient_C": 25,
+    "laminate": {
+      "resin_W_mK": 0.3,
+      "gaps_W_mK": [
+        0.4
+      ],
+      "top_h_W_m2K": 15,
+      "bottom_h_W_m2K": 10,
+      "volumetric_heat_capacity_J_m3K": 1700000
+    },
+    "transient": {
+      "dt_s": 0.5,
+      "steps": 120,
+      "volumetric_heat_capacity_J_m3K": 3450000
+    },
+    "power_map": {
+      "file": "examples/board_power.csv"
+    },
+    "film_map": {
+      "file": "examples/board_films.csv"
+    },
+    "packages": {
+      "U1": {
+        "board_K_W": 12,
+        "case_K_W": 3,
+        "sink": "HS1",
+        "capacity_J_K": 0.12,
+        "limit_C": 70,
+        "tim": {
+          "thickness_mm": 0.15,
+          "area_mm2": 20,
+          "conductivity_W_mK": 3,
+          "contact_K_W": 0.4
+        }
+      },
+      "U2": {
+        "board_K_W": 12,
+        "case_K_W": 3,
+        "sink": "HS1",
+        "capacity_J_K": 0.12,
+        "limit_C": 70,
+        "tim": {
+          "thickness_mm": 0.15,
+          "area_mm2": 20,
+          "conductivity_W_mK": 3,
+          "contact_K_W": 0.4
+        }
+      }
+    },
+    "heatsinks": {
+      "HS1": {
+        "ambient_K_W": 15,
+        "capacity_J_K": 2
+      }
+    }
+  },
+  "thermal_only": true
+}

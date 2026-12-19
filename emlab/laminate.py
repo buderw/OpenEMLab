@@ -8,6 +8,7 @@ from .board import GRID, _positive, _value, _xy, _items
 from .dc import _integer
 from .solid import _mesh
 from .solid_view import boundary
+from .thermal_maps import patches
 
 
 def outline(board):
@@ -65,6 +66,13 @@ def _sources(board, settings, profile):
                 not profile.covers(shape) or any(shape.intersection(h).area for h in board.holes[layer])):
             raise ValueError(f"Source {name} must lie on intact outer board material.")
         sources[name] = (layer,shape,power)
+    for name,side,shape,power in patches(settings,profile,"power_map"):
+        layer = board.layers[0 if side=="top" else -1]
+        if name in sources or any(shape.intersection(h).area for h in board.holes[layer]):
+            raise ValueError(f"Duplicate source or map over drill at {name}.")
+        if any(layer==l and shape.intersection(g).area for l,g,_ in sources.values()):
+            raise ValueError("Power map overlaps another source.")
+        sources[name] = (layer,shape,power)
     return sources
 
 
@@ -87,6 +95,7 @@ def build(board, pieces, pads, pitch, mode, spec):
     if any(not profile.covers(shape) for _,shape in pieces):
         raise ValueError("Copper extends outside board profile.")
     sources = _sources(board,settings,profile)
+    cooling = patches(settings,profile,"film_map")
     solids = list(pieces)
     resin = _positive(cfg["resin_W_mK"],"resin conductivity")
     def fill(name,z0,z1,n,k,voids):
@@ -122,6 +131,8 @@ def build(board, pieces, pads, pitch, mode, spec):
     constraints = dict(pads)
     for name,(_,shape,_) in sources.items():
         constraints[(name,)] = (None,shape)
+    for name,_,shape,_,_ in cooling:
+        constraints[("film",name)] = (None,shape)
     xyz,tets,tags,regions,terminals = _mesh(solids,constraints,pitch,mode,layers[-1])
     nc = sum(r["tetrahedra"] for r in regions[:len(pieces)])
     nodes, remap = np.unique(tets[:nc].ravel(),return_inverse=True)
@@ -129,7 +140,8 @@ def build(board, pieces, pads, pitch, mode, spec):
                   {pin:np.searchsorted(nodes,ids) for pin,ids in terminals.items()})
     faces,_ = boundary(tets,np.zeros(len(tets),int))
     film = np.zeros(len(xyz))
-    loads, areas = {}, {}
+    offset = np.zeros(len(xyz))
+    loads, areas, zones, footprints = {}, {}, {}, {}
     for side,layer,z in (("top",layers[0],xyz[:,2].min()),("bottom",layers[-1],xyz[:,2].max())):
         surface = faces[np.all(xyz[faces,2]==z,axis=1)]
         polygons = sh.polygons(xyz[surface,:2])
@@ -141,16 +153,33 @@ def build(board, pieces, pads, pitch, mode, spec):
         h = cfg.get(side+"_h_W_m2K",0)
         if type(h) not in (float,int) or not math.isfinite(h) or h<0:
             raise ValueError("Surface film coefficients must be nonnegative.")
-        np.add.at(film,surface,(area*h*1e-6/3)[:,None])
+        centers = sh.centroid(polygons)
+        coefficient = np.full(len(area),h,dtype=float)
+        delta = np.zeros(len(area))
+        for name,target,shape,local,air in cooling:
+            if target != side:
+                continue
+            use = sh.contains(shape,centers)
+            actual = float(area[use].sum())
+            if not actual:
+                raise ValueError(f"No surface for cooling zone {name}.")
+            coefficient[use] = local
+            delta[use] = air-float(settings["ambient_C"])
+            zones[name] = dict(side=side,area_mm2=actual,h_W_m2K=local,air_C=air)
+        weights = area*coefficient*1e-6/3
+        np.add.at(film,surface,weights[:,None])
+        np.add.at(offset,surface,(weights*delta)[:,None])
         for name,(target,shape,power) in sources.items():
             if target != layer:
                 continue
-            use = sh.contains(shape,sh.centroid(polygons))
+            use = sh.contains(shape,centers)
             total = area[use].sum()
             if total<=0 or abs(total/shape.area-1)>1e-4:
                 raise ValueError(f"Source footprint coverage failed for {name}.")
             ids,inv = np.unique(surface[use].ravel(),return_inverse=True)
             weights = np.bincount(inv,weights=np.repeat(area[use]/total/3,3))
             loads[name] = (ids,weights,power)
+            footprints[name] = dict(side=side,bounds_mm=list(shape.bounds),area_mm2=float(total),
+                                    node_count=len(ids))
     return electrical,dict(xyz=xyz,tets=tets,tags=tags,regions=regions,nodes=nodes,nc=nc,
-                           film=film,loads=loads,areas=areas)
+                           film=film,loads=loads,areas=areas,offset=offset,zones=zones,footprints=footprints)

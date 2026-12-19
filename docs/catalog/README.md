@@ -2,9 +2,9 @@
 
 [Interactive explorer](coverage.html) · [Filterable CSV](coverage.csv) · [Broader product and library index](portfolio.md) · [Build priorities](../ROADMAP.md)
 
-**171 tested (36.8%), 113 limited (24.3%), 181 gaps (38.9%)** across 465 distinct engineering tasks. 284 have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
+**174 tested (37.4%), 113 limited (24.3%), 178 gaps (38.3%)** across 465 distinct engineering tasks. 287 have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
 
-The 90% threshold is 419 tasks. The remaining distance is 135 implementations for breadth or 248 for tested scope. See the individual evidence before relying on a specific operation.
+The 90% threshold is 419 tasks. The remaining distance is 132 implementations for breadth or 245 for tested scope. See the individual evidence before relying on a specific operation.
 
 ## By engineering area
 
@@ -12,11 +12,11 @@ The 90% threshold is 419 tasks. The remaining distance is 135 implementations fo
 |---|---:|---:|---:|---:|
 | Automation | 21 | 23 | 34 | 78 |
 | EM | 23 | 18 | 54 | 95 |
-| Geometry | 5 | 14 | 27 | 46 |
+| Geometry | 6 | 13 | 27 | 46 |
 | Other | 1 | 0 | 4 | 5 |
 | PI | 30 | 13 | 14 | 57 |
 | SI | 48 | 19 | 16 | 83 |
-| Thermal | 26 | 12 | 14 | 52 |
+| Thermal | 28 | 13 | 11 | 52 |
 | Verification | 17 | 14 | 18 | 49 |
 
 ## By product family
@@ -24,7 +24,7 @@ The 90% threshold is 419 tasks. The remaining distance is 135 implementations fo
 | Group | Tested | Limited | Gap | Total |
 |---|---:|---:|---:|---:|
 | Ansys | 103 | 39 | 89 | 231 |
-| Celsius | 43 | 32 | 46 | 121 |
+| Celsius | 46 | 32 | 43 | 121 |
 | HyperLynx | 50 | 48 | 35 | 133 |
 | PyAnsys | 12 | 11 | 23 | 46 |
 
