@@ -111,7 +111,7 @@ def evaluate(kind,settings,rate,out):
         from .timing import evaluate as timing
         return timing(settings)[0]
     if kind in ("dc","board","pdn","solid","rails","heatnet","enclosure","airflow","vibration",
-                "busbar","magnetics","powerchain","fieldwire","thermobow","warpage","rfarray","cable","weave","statistical","interposer","diegrid"):
+                "wavecell","cosim","harmonic","busbar","magnetics","powerchain","fieldwire","thermobow","warpage","rfarray","cable","weave","statistical","interposer","diegrid"):
         engine=import_module("emlab."+kind)
         return engine.solve(settings)
     raise ValueError("Unsupported experiment study")

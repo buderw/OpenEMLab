@@ -420,6 +420,16 @@ P11|Tested|pair|Define frequency grids programmatically.
 P12|Tested|channels|Calculate derived network properties in Python.
 P20|Limited|workbench|Reuse sample configurations. Add named versioned templates.
 P23|Tested|workbench|Reproduce a study with JSON, input hashes and fixed dependencies.
+A41|Limited|wavecell|Link transverse faces by oblique Bloch phase in a 2D TE dielectric cell. Add 3D periodic faces.
+A43|Limited|wavecell|Absorb outgoing waves with a graded complex stretch in 2D. Add vector PCB cutout PML.
+H22|Limited|cosim|Couple sampled ADC, digital PI and PWM to a switched plant. Add HDL and SPICE interchange.
+H23|Limited|cosim|Feed switch conduction loss into thermal RC and temperature back into resistance. Add arbitrary coupled domains.
+A87|Limited|harmonic|Solve a mapped passive Touchstone network with nonlinear circuit devices at each harmonic. Add live layout updates and buffer models.
+A121|Tested|harmonic|Find single-tone periodic steady state for lumped circuits with nonlinear diodes.
+X30|Tested|harmonic|Solve small-signal conversion around a periodic state at signed sideband frequencies.
+H2|Limited|fabcheck|Export width, via hole and ring rules for KiCad. Add routing classes and cross-tool constraints.
+C97|Limited|fabcheck|Calculate per-layer width rules using a legacy IPC-2221 estimate. Add thermal environment and current sharing.
+H19|Limited|fabcheck|Author declarative fabrication budgets with per-object margins and match counts. Add general scripting.
 A3|Limited|cadbridge|Read GDSII boundaries and references into positive planar layers. Add paths and arrays.
 A4|Limited|cadbridge|Import closed straight polylines, circles and blocks from ASCII DXF. Add curves and open paths.
 C38|Tested|cadbridge|Filter small mask islands and holes by area and report changed area per layer.

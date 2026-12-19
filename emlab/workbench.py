@@ -60,7 +60,7 @@ def study(payload, options, root):
         path.write_text(payload["upload"],encoding="utf-8")
     else:
         uploaded_key=None
-        if kind in ("layout","board","audit","route","autopair","solid","cutout","rules","planes") and payload.get("upload"):
+        if kind in ("layout","board","audit","route","autopair","solid","cutout","rules","planes","fabcheck") and payload.get("upload"):
             uploaded_key="board"
             if isinstance(spec.get("board"),dict):
                 if spec["board"].get("format")!="ipc" or not payload.get("filename","").lower().endswith(".xml"):

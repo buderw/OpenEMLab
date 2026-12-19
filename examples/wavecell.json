@@ -1,0 +1,9 @@
+{
+  "step_mm": 0.5, "columns": 32, "angle_deg": 20,
+  "pml_rows": 24, "air_rows": 12,
+  "layers": [
+    {"rows": 6, "er": 3.7, "tan_delta": 0.012},
+    {"rows": 4, "first": 5, "stop": 21, "er": 5, "tan_delta": 0.003}
+  ],
+  "frequency_hz": [6000000000,7000000000,8000000000,9000000000,10000000000,11000000000,12000000000]
+}

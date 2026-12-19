@@ -1,0 +1,6 @@
+{
+  "devices":["V1 in 0 DC 0.56 AC 0.18","R1 in launch 50","C1 out 0 5p","D1 out 0 dideal"],
+  "network":{"file":"examples/harmonic.s2p","nodes":["launch","out"]},
+  "probe":["out","0"], "fundamental_hz":10000000, "harmonics":12,
+  "sideband":{"offset_hz":1000000,"inject":["out","0"]}
+}

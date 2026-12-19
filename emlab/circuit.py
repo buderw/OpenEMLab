@@ -127,7 +127,7 @@ def _write(path,columns):
         writer.writerows(zip(*columns.values()))
 
 
-def solve(spec,out=None):
+def _stamp(spec):
     devices,nodes,extras,deck=_read(spec)
     n=len(nodes)+len(extras)
     if n>128:
@@ -172,6 +172,13 @@ def solve(spec,out=None):
         if kind=="d":
             diodes.append(v)
     d=np.array(diodes).reshape(-1,n)
+
+    return nodes,extras,deck,probe,g,c,bias,excitation,sources,noise,d,currents,pin
+
+
+def solve(spec,out=None):
+    nodes,extras,deck,probe,g,c,bias,excitation,sources,noise,d,currents,_=_stamp(spec)
+    n=len(bias)
 
     def iterate(a,rhs,x):
         for _ in range(80):

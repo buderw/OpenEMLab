@@ -1,0 +1,11 @@
+{
+  "board": "examples/board_vias.kicad_pcb",
+  "min_width_mm": 0.125,
+  "min_drill_mm": 0.25,
+  "min_ring_mm": 0.15,
+  "max_aspect": 6,
+  "budgets": [
+    {"net":"VDD","current_A":3,"rise_C":10},
+    {"net":"GND","current_A":3,"rise_C":10}
+  ]
+}

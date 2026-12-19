@@ -1,0 +1,16 @@
+{
+  "input_V": 5, "target_V": 1.5, "switch_Hz": 400000,
+  "L_H": 0.0000047, "C_F": 0.000047,
+  "thermal_K_W": 25, "thermal_J_K": 0.00004, "ambient_C": 25,
+  "on_ohm": 0.06, "tempco_per_K": 0.004,
+  "adc_step_V": 0.002, "kp_per_V": 0.09, "ki_per_V_s": 900,
+  "ticks": 100, "cycles": 320,
+  "initial_A": 1.5, "initial_V": 1.5,
+  "load_steps": [[0, 1], [80, 0.5], [240, 1]],
+  "layout": {
+    "board": "examples/board_vias.kicad_pcb", "mesh_mm": 0.25,
+    "plating_mm": 0.025,
+    "source": {"positive": "J1.1", "negative": "J1.2"},
+    "sink": {"positive": "J2.1", "negative": "J2.2"}
+  }
+}
