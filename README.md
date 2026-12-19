@@ -7,6 +7,8 @@ so you can inspect the assumptions and repeat the calculation.
 
 **0.9.0 · Engineering preview** · [Apache 2.0](LICENSE) · [Roadmap](docs/ROADMAP.md) · [Feature coverage](docs/catalog/README.md) · [Build plan](BUILD_PLAN.md)
 
+See the [coupled studies guide](docs/COUPLED_STUDIES.md) for multi-board DC, regulator impedance, weave skew, memory timing, waveform regression, wave-port convergence, enclosure cooling and assembly warpage.
+
 The demo library uses synthetic boards and device models. Two optional
 [measured PCB benchmarks](docs/HARDWARE.md) compare propagation and
 stepped-line scattering with published VNA data. Use these results for

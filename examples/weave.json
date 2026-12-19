@@ -1,0 +1,5 @@
+{
+  "pitch_mm": 0.48, "yarn_mm": 0.21, "spacing_mm": 0.24, "length_mm": 60,
+  "yarn_effective_er": 4.1, "resin_effective_er": 3.6,
+  "angles_deg": [0, 0.25, 0.5, 1, 2, 3, 4, 5, 6, 7, 8]
+}

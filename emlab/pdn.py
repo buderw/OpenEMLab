@@ -85,6 +85,42 @@ def _matrices(spec):
     return b, p, coeff
 
 
+def _profiles(spec, f):
+    """Compile frequency-only branches, leaving time-domain RLC validation strict."""
+    branches, curves = [], {}
+    for i, branch in enumerate(spec["branches"]):
+        if "file" not in branch and "vrm" not in branch:
+            branches.append(branch)
+            continue
+        base = {k:branch[k] for k in ("from","to","name")}
+        if set(branch)==set(base)|{"file"}:
+            with Path(branch["file"]).open(encoding="utf-8-sig",newline="") as stream:
+                reader = csv.reader(stream)
+                if next(reader,None)!=["frequency_Hz","real_ohm","imag_ohm"]:
+                    raise ValueError("Expected frequency_Hz,real_ohm,imag_ohm")
+                data = np.asarray(list(reader),float)
+            if data.ndim!=2 or data.shape[1]!=3 or len(data)<2 or not np.isfinite(data).all():
+                raise ValueError("Invalid complex impedance samples")
+            hz, real, imag = data.T
+            if hz[0]<=0 or np.any(np.diff(hz)<=0) or np.any(real<0) or hz[0]>f[0] or hz[-1]<f[-1]:
+                raise ValueError("Need passive increasing data spanning the sweep")
+            curves[i] = np.interp(np.log(f),np.log(hz),real+1j*imag)
+        elif set(branch)==set(base)|{"vrm"}:
+            v = branch["vrm"]
+            if set(v)!={"load_line_ohm","rise_ohm","corner_hz","phase_h","phases"}:
+                raise ValueError("Check VRM parameters")
+            n = v["phases"]
+            if type(n)!=int or n<1:
+                raise ValueError("Expected positive integer phases")
+            r, dr, fc, l = [_number(v[k],k) for k in ("load_line_ohm","rise_ohm","corner_hz","phase_h")]
+            ratio = 1j*f/fc
+            curves[i] = r+dr*ratio/(1+ratio)+2j*np.pi*f*l/n
+        else:
+            raise ValueError("Use either a file, a VRM or an RLC branch")
+        branches.append(dict(base,r_ohm=1.))  # replaced before MNA stamping
+    return dict(spec,branches=branches), curves
+
+
 def sweep(spec: dict):
     """Return frequencies in Hz, complex Z[f, sense, drive] in ohms and diagnostics."""
     start = _number(spec["start_hz"], "start_hz")
@@ -92,13 +128,16 @@ def sweep(spec: dict):
     count = spec["points"]
     if stop <= start or type(count) is not int or count < 2:
         raise ValueError("Use an increasing positive band with at least two points")
-    b, p, (r, l, inv_c) = _matrices(spec)
+    if count>4_000_000:
+        raise ValueError("Dense PDN model too large")
+    f = np.geomspace(start, stop, count)
+    ordinary, profiles = _profiles(spec,f)
+    b, p, (r, l, inv_c) = _matrices(ordinary)
     nodes, branches = b.shape
     size, ports = nodes+branches, p.shape[1]
     # Reserve memory for dense matrices and the frequency response.
     if max(count*ports**2, size**2, size*ports) > 4_000_000:
         raise ValueError("Dense PDN model too large. Reduce branches, ports or sweep points.")
-    f = np.geomspace(start, stop, count)
     if np.any(np.diff(f) <= 0):
         raise ValueError("Frequency samples must be distinct")
     z = np.empty((len(f), ports, ports), dtype=complex)
@@ -112,6 +151,8 @@ def sweep(spec: dict):
         idx = slice(i, i+batch)
         jw = 2j * np.pi * f[idx, None]
         branch_z = r + jw*l + inv_c/jw
+        for k, curve in profiles.items():
+            branch_z[:,k] = curve[idx]
         # Include branch currents as unknowns so a lossless series resonance
         # does not require division by zero in an admittance stamp.
         a = np.zeros((len(jw), size, size), dtype=complex)
@@ -307,6 +348,12 @@ def solve(spec: dict, out: Path | None = None) -> dict:
     def chart(title, units, lines):
         charts.append(dict(name=title, x=f, xunit="Hz", xlog=True, yunit=units, lines=lines))
 
+    _, profiles = _profiles(spec,f)
+    if profiles:
+        summary["model"] += " Frequency profiles replace selected branches. VRM is a small-signal output impedance."
+        summary["profile_min_ohm"] = {spec["branches"][i]["name"]:float(abs(zp).min()) for i,zp in profiles.items()}
+        for name,unit,fn in [("Component impedance","ohm",abs),("Component phase","deg",lambda v:np.angle(v,deg=True))]:
+            chart(name,unit,{spec["branches"][i]["name"]:fn(v) for i,v in profiles.items()})
     for k, (port, name) in enumerate(zip(ports, names)):
         mag = np.abs(z[:, k, k])
         result = _extrema(f, mag)

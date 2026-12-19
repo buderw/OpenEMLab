@@ -2,30 +2,30 @@
 
 [Interactive explorer](coverage.html) · [Filterable CSV](coverage.csv) · [Broader product and library index](portfolio.md) · [Build priorities](../ROADMAP.md)
 
-**174 tested (37.4%), 113 limited (24.3%), 178 gaps (38.3%)** across 465 distinct engineering tasks. 287 have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
+**179 tested (38.5%), 122 limited (26.2%), 164 gaps (35.3%)** across 465 distinct engineering tasks. 301 have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
 
-The 90% threshold is 419 tasks. The remaining distance is 132 implementations for breadth or 245 for tested scope. See the individual evidence before relying on a specific operation.
+The 90% threshold is 419 tasks. The remaining distance is 118 implementations for breadth or 240 for tested scope. See the individual evidence before relying on a specific operation.
 
 ## By engineering area
 
 | Group | Tested | Limited | Gap | Total |
 |---|---:|---:|---:|---:|
-| Automation | 21 | 23 | 34 | 78 |
-| EM | 23 | 18 | 54 | 95 |
+| Automation | 21 | 25 | 32 | 78 |
+| EM | 23 | 19 | 53 | 95 |
 | Geometry | 6 | 13 | 27 | 46 |
-| Other | 1 | 0 | 4 | 5 |
-| PI | 30 | 13 | 14 | 57 |
-| SI | 48 | 19 | 16 | 83 |
-| Thermal | 28 | 13 | 11 | 52 |
-| Verification | 17 | 14 | 18 | 49 |
+| Other | 1 | 1 | 3 | 5 |
+| PI | 32 | 14 | 11 | 57 |
+| SI | 48 | 20 | 15 | 83 |
+| Thermal | 28 | 16 | 8 | 52 |
+| Verification | 20 | 14 | 15 | 49 |
 
 ## By product family
 
 | Group | Tested | Limited | Gap | Total |
 |---|---:|---:|---:|---:|
-| Ansys | 103 | 39 | 89 | 231 |
-| Celsius | 46 | 32 | 43 | 121 |
-| HyperLynx | 50 | 48 | 35 | 133 |
+| Ansys | 103 | 42 | 86 | 231 |
+| Celsius | 49 | 35 | 37 | 121 |
+| HyperLynx | 52 | 53 | 28 | 133 |
 | PyAnsys | 12 | 11 | 23 | 46 |
 
 Vendor rows overlap. Each counts distinct jobs mapped to that vendor, including jobs shared with others. Status is for OpenEMLab's normalized job. A source's specific extra requirements can exceed the normalized job. Vendor coverage does not imply interchangeable solvers.

@@ -107,6 +107,15 @@ def solve(f, mixed, z0, rise_ps):
             warnings.append(f"{label} reflection approaches an open or exceeds a short. Check bandwidth and ringing.")
         z = 2*z0*(1+rho)/(1-rho)
         impedance[label] = z.tolist()
+        # Rank resolvable edges by apparent impedance change across a rise-time window.
+        from scipy.signal import find_peaks
+        half = max(1, int(np.ceil(min(rise_ps,period)/(2*(t[1]-t[0])))))
+        change = z[2*half:]-z[:-2*half]
+        peaks,_ = find_peaks(abs(change), height=.01*2*z0, distance=2*half)
+        strongest = sorted(peaks,key=lambda i:-abs(change[i]))[:20]
+        summary[f"{label}_edges"] = [
+            dict(round_trip_ps=float(t[i+half]), change_ohm=float(change[i]),
+                 before_ohm=float(z[i]), after_ohm=float(z[i+2*half])) for i in strongest]
         summary[f"{label}_min_ohm"] = float(z.min())
         summary[f"{label}_max_ohm"] = float(z.max())
     for j, label in enumerate(("forward", "reverse"), 2):

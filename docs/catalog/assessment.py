@@ -273,7 +273,21 @@ H126|Tested|pdn|Model capacitance, ESR, ESL and parallel populations.
 C2|Tested|solid|Solve finite copper volumes and annular via barrels with tetrahedra.
 C4|Tested|dc|Multiple constant-current loads on one supply and return.
 C6|Tested|solid|Calculate power and return loop resistance from terminal voltage and current.
-C7|Limited|dc|Load terminal voltages and a single-load loop resistance. Add independent multi-terminal resistance extraction.
+C7|Tested|multiphysics|Measure open-circuit terminal resistances within each rail of a reduced PCB assembly.
+C9|Tested|multiphysics|Connect independently meshed PCB supply and return pin groups with DC links and solve the combined assembly.
+C11|Limited|multiphysics|Scale fixed loads proportionally at a shared source current ceiling. Add nonlinear source foldback and independent limits.
+H102|Limited|multiphysics|Export a reusable passive multi-board resistance subcircuit. Add distributed inductance and capacitance.
+A155|Limited|multiphysics|Import passive complex impedance CSV data and inspect magnitude and phase. Add vendor library management.
+H41|Limited|multiphysics|Sweep differential skew across periodic yarn bands and angles. Add woven 2D patterns and finite trace footprints.
+H28|Limited|multiphysics|Compare multiple transient CSV runs. Add automatic file refresh and simulator databases.
+H30|Tested|multiphysics|Check waveform peak error against absolute limits on merged time grids and report integrated RMS error.
+H59|Tested|multiphysics|Match planned and routed command, read and write margins per rank, lane and signal.
+H84|Limited|multiphysics|Auto-refresh port and mesh error plots after each solve. Add iteration-level field residuals.
+H74|Limited|board_workflows|Partition selected routed pairs into uniform and local windows for stitching. Add automatic return-path adequacy checks.
+C59|Limited|multiphysics|Couple plate conduction to advected air temperatures. Add fluid momentum and volumetric solids.
+C82|Limited|multiphysics|Optimize one movable heat source across candidate plate cells. Add multiple die footprints and placement rules.
+C93|Limited|multiphysics|Track stress and bow through sequential bonding and temperature steps on a free uniform plate. Add nonuniform assemblies.
+C100|Tested|multiphysics|Split outlet mass flow above and at or below a temperature threshold.
 C13|Limited|pdn|Evaluate a supplied lumped source and capacitor network. Add integrated pre-layout power planning.
 C24|Tested|solid|Retain copper voids, drilled clearances and plated barrels.
 C26|Tested|laminate|Retain copper and plated via geometry in a conforming electrical and thermal board mesh.

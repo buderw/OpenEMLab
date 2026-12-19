@@ -1,0 +1,9 @@
+{
+  "size_mm": [25, 30],
+  "steps": [
+    {"temperature_C": 155, "bond": [{"name":"Core","E_GPa":22,"poisson":0.24,"cte_ppm_K":14,"mm":1}]},
+    {"temperature_C": 125, "bond": [{"name":"Cap","E_GPa":65,"poisson":0.28,"cte_ppm_K":7,"mm":0.15}]},
+    {"temperature_C": 25},
+    {"temperature_C": 80}
+  ]
+}

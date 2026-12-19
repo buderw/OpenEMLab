@@ -1,0 +1,18 @@
+{
+  "golden": {
+    "file": "examples/golden.csv"
+  },
+  "runs": [
+    {
+      "name": "slow",
+      "file": "examples/slow.csv"
+    },
+    {
+      "name": "fast",
+      "file": "examples/fast.csv"
+    }
+  ],
+  "absolute_limits": {
+    "signal_mV": 30
+  }
+}

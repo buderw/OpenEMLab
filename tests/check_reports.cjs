@@ -10,8 +10,8 @@ for(const path of links){
   const canvases=[];
   function element(tag){
     const nodes={};
-    const item={append:noop,prepend:noop,replaceChildren:noop,style:{},addEventListener:noop,add:noop,
-      clientWidth:870,clientHeight:290,selectedIndex:0,
+    const item={append:noop,before:noop,after:noop,prepend:noop,replaceChildren:noop,style:{},addEventListener:noop,add:noop,
+      clientWidth:870,clientHeight:290,selectedIndex:0,options:[{}],
       querySelector:k=>nodes[k]??=element(k),
       getContext:()=>new Proxy({},{get:()=>noop})};
     if(tag==="canvas")canvases.push(item);

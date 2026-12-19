@@ -10,6 +10,8 @@ STUDIES = [
     ("odb","odb","odb","ODB++ copper import","Single-step planar archive and explicit stack"),
     ("ipc_vias","ipc","ipc_vias","IPC-2581 connectors and vias","Check pins, drill spans and copper areas"),
     ("laminate","solid","laminate","Board temperature","Copper, resin and dielectric heat flow with component power"),
+    ('warpage', 'warpage', 'warpage', 'Assembly bow', 'Track layer stress through bonding and cooling'),
+    ('enclosure', 'enclosure', 'enclosure', 'Enclosure air streams', 'Compare heater locations under prescribed flow'),
     ("assembly_heat","solid","assembly_heat","Junctions and shared heatsink","Apply a power map, cooling zones and thermal interfaces to an IPC board"),
     ("component_heat","solid","component_heat","Component heating","Steady temperature and transient energy from prescribed component power"),
     ("ipc_heat","solid","ipc_heat","IPC-2581 electrothermal","Import materials and plated vias, solve voltage drop and copper temperature"),
@@ -28,6 +30,7 @@ STUDIES = [
     ("filters","filters","filters","Filter and matching synthesis","Compare passive, active, sampled and digital low-pass networks"),
     ("condition","condition","condition","Network conditioning","Moving average, sampled passivity and negative-time screening"),
     ("materials","pair","materials","Rough versus smooth copper","Asymmetric stripline with four dielectric plies and resin fill"),
+    ('weave', 'weave', 'weave', 'Weave skew', 'Sweep routing angle and lateral offset'),
     ("library","pair","library","Dielectric library","Multi-pole Debye and tabulated dispersion with fabrication checks"),
     ("corners","experiment","corners","Width and gap sweep","Find a feasible design at 3.2 GHz"),
     ("yield","experiment","yield","Manufacturing tolerances","24 seeded draws of Dk and trace width"),
@@ -39,6 +42,8 @@ STUDIES = [
     ("training","timing","training","Quantized lane training","Bounded strobe and per-bit delay taps"),
     ("poweraware","poweraware","poweraware","Power-aware timing","Compare quiet data with shared rail and return disturbances"),
     ("memory","memory","memory","Rank and byte-lane timing","Read training, write leveling and command timing at two ranks"),
+    ('memorycheck', 'memorycheck', 'memorycheck', 'Memory routing and supply noise', 'Compare planned and routed timings with a supply guardband'),
+    ('scope', 'scope', 'scope', 'Golden waveform checks', 'Screen multiple CSV traces against a reference'),
     ("receiver","receiver","receiver","Receiver equalization","Decision feedback selected on PRBS7 and checked on PRBS10"),
     ("buffer","ibis","buffer","IBIS output screening","Model pin matching, static I/V and three lumped-load corners"),
     ("eye","timing","eye","Eye masks and error estimates","Sampled pattern, Gaussian noise and jitter"),
@@ -49,6 +54,7 @@ STUDIES = [
     ("flight","timing","runs/audit/timing.json","KiCad flight-time eyes","Delay-only paths from the layout audit"),
     ("xtalk","timing","xtalk","Adjacent data aggressor","Quiet victim compared with a shifted PRBS aggressor"),
     ("board","board","board_vias","Voltage and current density","Two-layer PCB with a via pair and an isolated island"),
+    ('powergrid', 'powergrid', 'powergrid', 'Multi-board DC', 'Reduce two PCB meshes and link the rails'),
     ("dc_batch","experiment","dc_batch","DC load sweep","CSV-driven load and plating cases"),
     ("rails","rails","rails","Multi-rail DC delivery","Remote sense, phase sharing and bounded load stress"),
     ("circuit","circuit","circuit","Circuit response","Operating point, AC, noise and time domain"),
@@ -65,6 +71,7 @@ STUDIES = [
     ("dc","dc","benchmarks/dc_loop.json","DC reference loop","5 A through full-width contacts"),
     ("pdn","pdn","pdn","PDN impedance","Source, planes, capacitors and package RLC"),
     ("decaps","pdn","decaps","Decoupling selection","Search capacitor locations and parts against cost and impedance limits"),
+    ('regulator', 'pdn', 'regulator', 'Regulator output and passive data', 'Small-signal phase inductance and tabulated capacitor impedance'),
     ("wave","wave","wave","3D TEM verification","Tetrahedral FEM compared with analytic phase"),
     ("fdtd","fdtd","fdtd","Time-domain shielding","Normal incidence through layered media with field playback"),
     ("pair3d","pair3d","pair3d","3D four-port coupon","Experimental 5 mm microstrip with lumped feeds"),
@@ -77,6 +84,7 @@ STUDIES = [
     ("cutout","cutout","cutout","Imported 3D reference","Straight KiCad pair with four local feeds"),
     ("rough_transition","cutout","rough_transition","Routed copper loss","First-order trace, plane and barrel losses versus smooth copper"),
     ("refine","compare","refine","Automatic XY refinement","Track successive changes and require two stable refinements"),
+    ('wavecheck', 'compare', 'wavecheck', 'Wave profile convergence', 'Check mesh and port refinement separately'),
     ("compare","compare","compare","Mesh and domain sensitivity","Check lateral spacing, through-thickness resolution and air independently"),
     ("transition","cutout","transition","Bends and via transition","Differential KiCad route through a shared plane opening"),
 ]
@@ -99,6 +107,8 @@ def command(folder,kind,src):
 
 
 def metric(result):
+    if "headline" in result:
+        return result["headline"]
     if result.get("thermal_only"):
         return f'{result["thermal"]["steady_peak_C"]:.2f} °C peak board temperature'
     if "pair_candidates" in result:
@@ -151,6 +161,8 @@ def metric(result):
     if "decap_search" in result:
         d=result["decap_search"]
         return f'{d["passing"]} of {d["evaluated"]} pass · selected {d["count"]} for {d["cost_cents"]} cents'
+    if "stable_both" in result.get("refinement",{}):
+        return "XY and wave targets reached" if result["refinement"]["stable_both"] else "Refinement checks incomplete"
     if "refinement" in result:
         return "XY target reached" if result["refinement"]["stable_xy"] else "XY target not reached"
     if "outside_targets" in result:
@@ -172,6 +184,8 @@ def metric(result):
         return f'{result["load_V"]:.5f} V at load'
     if "peak_driving_mohm" in result:
         return f'{result["peak_driving_mohm"]:.2f} mΩ peak'
+    if "worst_insertion_loss_dB" in result:
+        return f'{result["worst_insertion_loss_dB"]:.2f} dB worst insertion loss'
     return f'{result["max_phase_error_deg"]:.4f}° max phase error'
 
 
@@ -186,7 +200,7 @@ def dashboard():
         if folder in sections:
             cards+="<h2>"+sections[folder]+"</h2>"
         cards+=f'<article><small>{i+1:02} &nbsp; / &nbsp; {kind.upper()}</small><h3><a href="{folder}/report.html">{title} ↗</a></h3><p>{desc}</p><strong>{html.escape(metric(result))}</strong><footer>'
-        for name,label in [("summary.json","Summary"),("channel.s32p","S32P"),("ports.csv","Ports"),("crosstalk.csv","Crosstalk"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations"),("cases.csv","Cases"),("violations.csv","Violations"),("stackup.csv","Plies"),("rails.cir","SPICE"),("tree.svg","Power paths"),("findings.csv","Findings"),("plane.vtu","Plane VTU"),("transient.csv","Transient"),("circuit.cir","SPICE"),("fields.csv","Fields"),("variants.csv","Variants"),("imported.kicad_pcb","KiCad"),("memory.csv","Timing"),("paths.csv","Paths"),("model.cir","SPICE"),("state.json","State space"),("heatnet.json","Thermal model"),("interconnects.csv","Interconnects"),("digital.json","Digital"),("active.cir","Active"),("passive.cir","Passive"),("switched.cir","Switched"),("matching.cir","Match")]:
+        for name,label in [("summary.json","Summary"),("assembly.cir","SPICE"),("progress.json","Convergence"),("channel.s32p","S32P"),("ports.csv","Ports"),("crosstalk.csv","Crosstalk"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations"),("cases.csv","Cases"),("violations.csv","Violations"),("stackup.csv","Plies"),("rails.cir","SPICE"),("tree.svg","Power paths"),("findings.csv","Findings"),("plane.vtu","Plane VTU"),("transient.csv","Transient"),("circuit.cir","SPICE"),("fields.csv","Fields"),("variants.csv","Variants"),("imported.kicad_pcb","KiCad"),("memory.csv","Timing"),("paths.csv","Paths"),("model.cir","SPICE"),("state.json","State space"),("heatnet.json","Thermal model"),("interconnects.csv","Interconnects"),("digital.json","Digital"),("active.cir","Active"),("passive.cir","Passive"),("switched.cir","Switched"),("matching.cir","Match")]:
             if (root/name).exists():
                 cards+=f'<a href="{folder}/{name}" download>{label}</a> '
         cards+="</footer></article>"

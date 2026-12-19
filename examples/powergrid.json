@@ -1,0 +1,61 @@
+{
+  "blocks": [
+    {
+      "name": "A",
+      "board": "examples/board_vias.kicad_pcb",
+      "pins": [
+        "J1.1",
+        "J1.2",
+        "J2.1",
+        "J2.2"
+      ],
+      "mesh_mm": 0.35,
+      "plating_mm": 0.025
+    },
+    {
+      "name": "B",
+      "board": "examples/board_vias.kicad_pcb",
+      "pins": [
+        "J1.1",
+        "J1.2",
+        "J2.1",
+        "J2.2"
+      ],
+      "mesh_mm": 0.35,
+      "plating_mm": 0.025
+    }
+  ],
+  "source": {
+    "positive": "A.J1.1",
+    "negative": "A.J1.2",
+    "voltage_V": 1,
+    "r_ohm": 0.002,
+    "limit_A": 4
+  },
+  "links": [
+    {
+      "positive": "A.J2.1",
+      "negative": "B.J1.1",
+      "r_ohm": 0.001
+    },
+    {
+      "positive": "A.J2.2",
+      "negative": "B.J1.2",
+      "r_ohm": 0.001
+    }
+  ],
+  "loads": [
+    {
+      "name": "A",
+      "positive": "A.J2.1",
+      "negative": "A.J2.2",
+      "current_A": 1
+    },
+    {
+      "name": "B",
+      "positive": "B.J2.1",
+      "negative": "B.J2.2",
+      "current_A": 4
+    }
+  ]
+}

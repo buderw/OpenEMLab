@@ -562,11 +562,7 @@ def _mesh(board, names, pitch):
     return nodes,triangles,terminals,sheets
 
 
-def solve(spec: dict) -> dict:
-    """Extract selected power and return nets and solve a PCB DC study."""
-    from .dc import solve_mesh
-
-    names = {entry[key] for entry in [spec['source'], *spec['loads']] for key in ('positive','negative')}
+def _sheet(spec, names):
     board = Board(spec)
     board.build({board.pad_net(name) for name in names})
     rho = _positive(spec.get('rho_ohm_m',RHO),'rho_ohm_m')
@@ -590,6 +586,15 @@ def solve(spec: dict) -> dict:
                                 layers=[left,right],resistance_ohm=r))
             a = b
     nodes,triangles,terminals,sheets = _mesh(board,names,pitch)
+    return board,rho,pitch,vias,barrels,nodes,triangles,terminals,sheets
+
+
+def solve(spec: dict) -> dict:
+    """Extract selected power and return nets and solve a PCB DC study."""
+    from .dc import solve_mesh
+
+    names = {entry[key] for entry in [spec['source'], *spec['loads']] for key in ('positive','negative')}
+    board,rho,pitch,vias,barrels,nodes,triangles,terminals,sheets = _sheet(spec,names)
     result = solve_mesh(nodes,triangles,vias,terminals,dict(spec,rho_ohm_m=rho))
     result['mesh']['sheets'] = {s['layer']+' '+s['net']:s for s in sheets}
     result['board'] = dict(path=str(board.path),sha256=board.digest,layers=board.layers,
