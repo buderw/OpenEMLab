@@ -11,6 +11,8 @@ See the [coupled studies guide](docs/COUPLED_STUDIES.md) for multi-board DC, reg
 
 The [field and receiver guide](docs/FIELD_SYSTEMS.md) covers cavity modes, RLC sheets, broadband plane impedance, board-to-die capacitor selection, statistical receivers and 3D creeping-flow cooling.
 
+Import [planar CAD](docs/CADBRIDGE.md), map a [regulator tree](docs/POWERCHAIN.md), compare [busbar returns](docs/BUSBAR.md), check [transformer magnetics](docs/MAGNETICS.md) and estimate [cable emissions and pickup](docs/FIELDWIRE.md).
+
 See the [automation guide](docs/AUTOMATION.md) for constrained searches, layout-triggered channel checks and offline result comparisons. The new studies also cover [board edits](docs/BOARDEDIT.md), [stack planning](docs/BUILDUP.md), [cable coupling](docs/CABLE.md), [RF arrays](docs/RFARRAY.md), [shock and vibration](docs/VIBRATION.md) and [thermal bow](docs/THERMOBOW.md).
 
 The demo library uses synthetic boards and device models. Two optional

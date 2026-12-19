@@ -1,0 +1,12 @@
+{
+  "length_mm": 150, "width_mm": 60, "current_rms_A": 40,
+  "feed": "Supply", "return_count": 2,
+  "plates": [
+    {"name":"Upper","thickness_mm":0.8},
+    {"name":"Supply","thickness_mm":1.0},
+    {"name":"Lower","thickness_mm":0.8},
+    {"name":"Outer","thickness_mm":1.2}
+  ],
+  "gaps_mm":[0.25,0.25,0.4],
+  "frequency_hz":[10,100,1000,5000,10000,20000,40000,60000,80000,100000]
+}

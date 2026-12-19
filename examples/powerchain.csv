@@ -1,0 +1,5 @@
+stage,phase,set_V,plus,minus,weight,max_A
+Bus,A,3.3,sw1,0,2,4
+Quiet,OUT,1.8,out,0,1,1
+Bus,B,3.3,sw2,0,1,2
+Core,OUT,1,out,0,1,5

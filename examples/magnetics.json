@@ -1,0 +1,7 @@
+{
+  "primary_turns": 12, "secondary_turns": 4,
+  "primary_ohm": 0.06, "secondary_ohm": 0.012, "load_ohm": 3,
+  "area_mm2": 48, "path_mm": 65, "gap_mm": 0.05,
+  "BH_T_A_per_m": [[0,0],[0.08,36],[0.16,90],[0.23,250],[0.32,1800]],
+  "drive_us_V": [[5,48],[5,-48]]
+}

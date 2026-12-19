@@ -1,0 +1,6 @@
+{
+  "file": "examples/cadbridge.dxf",
+  "min_island_mm2": 0.01,
+  "min_hole_mm2": 0.02,
+  "simplify_mm": 0.001
+}

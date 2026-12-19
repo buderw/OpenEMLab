@@ -420,5 +420,22 @@ P11|Tested|pair|Define frequency grids programmatically.
 P12|Tested|channels|Calculate derived network properties in Python.
 P20|Limited|workbench|Reuse sample configurations. Add named versioned templates.
 P23|Tested|workbench|Reproduce a study with JSON, input hashes and fixed dependencies.
+A3|Limited|cadbridge|Read GDSII boundaries and references into positive planar layers. Add paths and arrays.
+A4|Limited|cadbridge|Import closed straight polylines, circles and blocks from ASCII DXF. Add curves and open paths.
+C38|Tested|cadbridge|Filter small mask islands and holes by area and report changed area per layer.
+C43|Limited|cadbridge|Place nested planar blocks with transforms. Add multidie assembly objects.
+C14|Limited|powerchain|Map regulator tree terminals to supplied resistive branches. Add automatic board extraction.
+C17|Limited|powerchain|Import and group multiphase CSV settings. Add native SPD import.
+C18|Tested|powerchain|Combine buck and linear stages in a DC regulator tree with efficiency and dropout checks.
+A45|Tested|fieldwire|Include infinite PEC image currents for horizontal wires and vertical terminal pins.
+A62|Tested|fieldwire|Compute angle and polarization dependent terminal pickup on straight wires above PEC.
+X8|Limited|fieldwire|Link coupled air TEM lines to incident and radiated fields. Add radiation feedback.
+X13|Limited|fieldwire|Estimate linear cable pickup margins. Add nonlinear protection and enclosure effects.
+A61|Limited|fieldwire|Estimate directional far fields of straight wires over ideal ground. Add board current mapping and finite edges.
+A71|Limited|busbar|Sweep coupled loop resistance and inductance in laminated bars. Add finite-width fringing and contacts.
+X12|Limited|busbar|Rank subsets of parallel returns with ideal end ties. Add arbitrary return networks.
+P46|Limited|magnetics|Configure a two-winding gapped core and periodic voltage drive. Add leakage and detailed geometry.
+X16|Limited|magnetics|Interpolate reversible nonlinear B-H data with DC flux offset. Add hysteresis and loss.
+X18|Limited|magnetics|Export incremental coupled inductors and winding resistances to SPICE. Add bidirectional nonlinear co-simulation.
 P26|Limited|cutout|Set feeds and DC sources explicitly. Add arbitrary excitations and pin group objects.
 """
