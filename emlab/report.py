@@ -103,6 +103,51 @@ mode.onchange=grid.onchange=drawField;window.addEventListener('resize',drawField
 </script>""".replace("REPLACE_FIELD",json.dumps(data,allow_nan=False).replace("<","\\u003c"))
 
 
+def _route_map(model):
+    """Plot only selected signal copper and validated section boundaries."""
+    import shapely as sh
+    from .board import Board
+    from .layout import _path
+
+    plan = model["route_plan"]
+    parts = plan["sections"]
+    board = Board(model["section_inputs"][0])
+    if board.digest != plan["sha256"]:
+        raise ValueError("Board changed before route map generation.")
+    board.build(set(board.inventory()["named_nets"]))
+    x0,y0,_,y1 = parts[0]["bounds_mm"]
+    x1 = parts[-1]["bounds_mm"][2]
+    window = sh.box(x0,y0,x1,y1)
+    svg = [f'<svg role="img" aria-label="Projected signal copper and solver windows" '
+           f'viewBox="{x0} {y0} {x1-x0} {y1-y0}" style="width:100%;max-height:320px;background:#132942">']
+    rows = []
+    for part in parts:
+        a,_,b,_ = part["bounds_mm"]
+        if part["method"] == "Maxwell":
+            svg.append(f'<rect x="{a}" y="{y0}" width="{b-a}" height="{y1-y0}" fill="#345579"/>')
+            layers = part["near_layers"][0]+" to "+part["far_layers"][0]
+        else:
+            layers = part["layer"]
+        rows.append(f'<tr><td>{part["method"]}</td><td>{a:.4f} to {b:.4f}</td>'
+                    f'<td>{html.escape(layers)}</td></tr>')
+    legend = []
+    for net,color in zip(plan["nets"],["#4adfc4","#ffb279"]):
+        legend.append(f'<span style="color:{color}">{html.escape(net)}</span>')
+        for (name,layer),shape in board.copper.items():
+            if net != name:
+                continue
+            for poly in sh.get_parts(shape.intersection(window)):
+                if poly.area:
+                    svg.append(f'<path fill="{color}" fill-rule="evenodd" d="{_path(poly)}">'
+                               f'<title>{html.escape(net)} / {html.escape(layer)}</title></path>')
+    return ('<section><h3>Hybrid route · projected signal copper</h3>'
+            '<div style="background:#132942;padding:8px">'+" &nbsp; ".join(legend)+
+            '<span style="color:white"> &nbsp; Lighter blue marks 3D windows</span></div>'+
+            "".join(svg)+'</svg><table style="width:100%;text-align:left">'
+            '<tr><th>Solver</th><th>X span (mm)</th><th>Signal layer</th></tr>'+
+            "".join(rows)+'</table></section>')
+
+
 def network(path, result, traces, extra=(), model=None):
     x = np.asarray(traces["frequency_Hz"])/1e9
     charts = []
@@ -169,6 +214,8 @@ slider.oninput=()=>{
 };slider.oninput();
 }</script>""".replace("MATRIX",json.dumps(data,allow_nan=False)).replace("FREQUENCIES",json.dumps(x.tolist()))
     page=path.read_text(encoding="utf8")
+    if model and "route_plan" in model:
+        page = page.replace("<main>", _route_map(model)+"<main>", 1)
     path.write_text(page.replace("</main>","</main>"+widget,1),encoding="utf8")
 
 

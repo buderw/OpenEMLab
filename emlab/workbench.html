@@ -106,16 +106,16 @@ function materialControls(obj){
  }
 }
 function configure(){
- const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['layout','board','audit','route','solid','cutout','rules','planes'].includes(kind);
+ const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['layout','board','audit','route','autopair','solid','cutout','rules','planes'].includes(kind);
  el('bank').hidden=kind!=='osfp';
  for(let id of ['pcb','conn','connOrder','ref','refOrder'])el(id).value='';
  const files={allegro:'.csv',odb:'.zip,.tgz,.tar,.gz',ipc:'.xml',ibis:'.ibs',circuit:'.cir',macromodel:'',condition:''};
  el('desc').textContent=p.description;el('ports').hidden=!net;el('uploadBox').hidden=!net&&!board&&!(kind in files);
- el('filelabel').textContent=net?'Single-ended Touchstone file':board?'KiCad board · optional override':(files[kind]||'Touchstone')+' · optional override';
- el('upload').accept=net?'':board?'.kicad_pcb':files[kind]||'';el('upload').value='';
- el('rf').hidden=!['pair','route','pair3d','cascade','network','cutout','deembed'].includes(kind);
- el('rise').value=['pair3d','cutout','network'].includes(kind)?'':80;
- el('raw').hidden=net;el('raw').open=['board','solid','audit','route','pdn','cascade','timing','cutout','deembed','compare','rules','heatnet','rails','experiment','schematic','planes','condition','circuit','campaign','fdtd','reliability','ipc','memory','macromodel','cooling','ibis','receiver','rfheat','poweraware','package','filters','mission','osfp','layout','allegro','odb'].includes(kind);
+ el('filelabel').textContent=net?'Single-ended Touchstone file':p.spec.board?.format==='ipc'?'IPC-2581C XML · optional override':board?'KiCad board · optional override':(files[kind]||'Touchstone')+' · optional override';
+ el('upload').accept=net?'':p.spec.board?.format==='ipc'?'.xml':board?'.kicad_pcb':files[kind]||'';el('upload').value='';
+ el('rf').hidden=!['pair','route','autopair','pair3d','cascade','network','cutout','deembed'].includes(kind);
+ el('rise').value=['pair3d','cutout','network','autopair'].includes(kind)?'':80;
+ el('raw').hidden=net;el('raw').open=['board','solid','audit','route','autopair','pdn','cascade','timing','cutout','deembed','compare','rules','heatnet','rails','experiment','schematic','planes','condition','circuit','campaign','fdtd','reliability','ipc','memory','macromodel','cooling','ibis','receiver','rfheat','poweraware','package','filters','mission','osfp','layout','allegro','odb'].includes(kind);
  raw.value=JSON.stringify(p.spec,null,2);el('params').replaceChildren();
  el('materials').hidden=(!['pair','route','pair3d'].includes(kind)&&p.spec.conductor!=='perturbation')||(kind==='pair3d'&&!p.spec.thickness_mm);
  el('materials').open=Boolean(p.spec.trace_roughness);
@@ -140,7 +140,7 @@ study.onchange=configure;
 window.addEventListener('message',event=>{
  if(event.source!==el('report').contentWindow||!event.data?.layoutStudy||study.value!=='layout'||run.disabled)return;
  const {kind,spec}=event.data.layoutStudy;
- if(!['osfp','cutout','route','board'].includes(kind))return;
+ if(!['osfp','cutout','route','autopair','board'].includes(kind))return;
  study.value=kind;configure();raw.value=JSON.stringify(spec,null,2);raw.onchange();
  el('desc').textContent=kind==='osfp'?'Eight selected pairs. Supply an optional connector and verify the port order.':'Prepared from your layout selection. Check all material and stimulus values.';
  el('state').textContent='Review input values and run the selected study.';

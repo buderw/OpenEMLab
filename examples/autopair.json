@@ -1,0 +1,18 @@
+{
+  "board": "examples/transition.kicad_pcb",
+  "nets": ["DP+", "DP-"],
+  "reference_net": "GND",
+  "bounds_mm": [1.5, 0.9, 6.5, 4.1],
+  "feature_margin_mm": 0.55,
+  "frequency_hz": [2000000000, 3200000000, 4000000000],
+  "line": {"cells_per_height": 18},
+  "window": {
+    "mesh_mm": 0.34,
+    "air_mm": 0.7,
+    "curve_tolerance_mm": 0.012,
+    "port_mode": "wave",
+    "port_refinements": 2,
+    "conductor": "perturbation",
+    "plating_mm": 0.02
+  }
+}

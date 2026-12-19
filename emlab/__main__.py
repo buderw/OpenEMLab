@@ -40,12 +40,24 @@ def run(args):
     inputs=set([source,*dependencies(spec)])
     if getattr(args,"mask",None):
         inputs.add(Path(args.mask))
-    names=("report.pdf","ports.csv","channel.s32p","crosstalk.csv",*(f"lane{i}.s4p" for i in range(1,9)),"model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
+    names=("import_report.html","connectivity.json","import_summary.json","report.pdf","ports.csv","channel.s32p","crosstalk.csv",*(f"lane{i}.s4p" for i in range(1,9)),"model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
            "tdr.json","manifest.json","report.html","channel.s4p","channel.ts","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv","comparison.csv","populations.csv","cases.csv","violations.csv","rails.cir","tree.svg","stackup.csv","plane.vtu","findings.csv","transient.csv","circuit.cir","fields.csv","variants.csv","imported.kicad_pcb","memory.csv","paths.csv","model.cir","state.json","heatnet.json","interconnects.csv","active.cir","passive.cir","matching.cir","switched.cir","digital.json")
     targets={(out/name).resolve() for name in names}
     if any(p.resolve() in targets for p in inputs):
         raise ValueError("Choose a separate output folder to preserve inputs.")
     hashes={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}
+    imported = None
+    if kind in ("layout","board","solid","route","autopair","cutout","audit","rules") and isinstance(spec.get("board"),dict):
+        source_board = spec["board"].copy()
+        format_name = source_board.pop("format", None)
+        if format_name not in ("ipc","odb"):
+            raise ValueError("Use ipc or odb as the board format.")
+        if set(spec) & {"via_padstacks", "thickness_mm_by_layer", "z_mm_by_layer"}:
+            raise ValueError("Use the imported stack and padstacks for a one-step board study.")
+        imported = import_module("emlab."+format_name).solve(source_board,out)
+        save(out/"import_summary.json", imported)
+        (out/"report.html").replace(out/"import_report.html")
+        spec["board"] = str(out/"imported.kicad_pcb")
     if kind in ("dc","board"):
         if args.fields or getattr(args,"pdf",False):
             spec["fields"]=True
@@ -149,6 +161,8 @@ def run(args):
                                   lines={"impulse":check.pop("impulse")}))
                 params["impulse_check"]=check
             result["conditioning"]=params
+        if kind=="autopair":
+            result["route_plan"]=details["route_plan"]
         if kind=="route":
             result["route"]=details["route_metadata"]
         if kind=="cutout":
@@ -185,6 +199,10 @@ def run(args):
             writer.writerow(traces)
             writer.writerows(zip(*traces.values()))
         report.network(out/"report.html",result,traces,extra,details)
+    if imported is not None:
+        result["board_import"] = dict(format=format_name, file=source_board["file"],
+                                      warnings=imported["warnings"], split_nets=imported["split_nets"],
+                                      unresolved=imported["unresolved"])
     save(out/"summary.json",result)
     save(out/"manifest.json",dict(version=__version__,python=sys.version,options={k:str(v) if isinstance(v,Path) else v for k,v in vars(args).items()},
         source=str(source),sha256=hashes[str(source)],input_hashes=hashes,
@@ -201,14 +219,14 @@ def run(args):
 def arguments(argv=None):
     parser=argparse.ArgumentParser(description="OpenEMLab Â· headless engineering preview")
     sub=parser.add_subparsers(dest="study",required=True)
-    for kind in ("dc","board","solid","pair","route","network","cascade","timing","wave","pdn","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline","condition"):
+    for kind in ("dc","board","solid","pair","route","autopair","network","cascade","timing","wave","pdn","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline","condition"):
         p=sub.add_parser(kind)
         p.add_argument("--pdf",action="store_true",help="Print generated report to PDF via optional Playwright and Chromium")
         p.add_argument("input",help="JSON study or single-ended Touchstone for network")
         p.add_argument("-o","--out",default="runs/"+kind)
         if kind in ("dc","board"):
             p.add_argument("--fields",action="store_true")
-        if kind in ("network","route","pair","cascade","pair3d","cutout","deembed","condition"):
+        if kind in ("network","route","autopair","pair","cascade","pair3d","cutout","deembed","condition"):
             p.add_argument("--mask",help="JSON with piecewise insertion and return loss limits")
             p.add_argument("--tdr-ps",type=float,help="TDR rise time in ps")
             p.add_argument("--rate",type=float,help="MT/s for Nyquist marker")

@@ -103,9 +103,10 @@ def _check_paths(section, metal, holes, signals):
 
 def _validate_geometry(board, sections, signals):
     from .cutout import _geometry
-    from .routebank import extract
+    from . import routes, routebank
 
-    lines = [extract(s) for s in sections[::2]]
+    lines = [routes.extract(dict(s, nets=s["nets"][0])) if len(s["nets"]) == 1
+             else routebank.extract(s) for s in sections[::2]]
     for section, line in zip(sections[::2], lines):
         meta = line["route_metadata"]
         if meta["sha256"] != board.digest:
@@ -136,7 +137,37 @@ def _validate_geometry(board, sections, signals):
         _check_paths(section, metal, holes, signals)
 
 
-def expand(item):
+def _features(board, signals, area, margin):
+    """Project non-horizontal signal edges and all drill footprints onto X."""
+    spans = []
+    x0, _, x1, _ = area.bounds
+    for (net, _), shape in board.copper.items():
+        if net not in signals:
+            continue
+        for part in sh.get_parts(shape.intersection(area)):
+            if not part.area:
+                continue
+            for ring in [part.exterior, *part.interiors]:
+                points = list(ring.coords)
+                for (x,y), (u,v) in zip(points, points[1:]):
+                    if y == v or (x == u and x in (x0, x1)):
+                        continue
+                    spans.append((min(x,u),max(x,u)))
+    for holes in board.holes.values():
+        for hole in holes:
+            if hole.intersects(area):
+                spans.append((hole.bounds[0], hole.bounds[2]))
+    merged = []
+    for a,b in sorted(spans):
+        left,right = round(a-margin, 6), round(b+margin, 6)
+        if merged and left <= merged[-1][1]+GRID:
+            merged[-1][1] = max(merged[-1][1], right)
+        else:
+            merged.append([left,right])
+    return merged
+
+
+def expand(item, *, single=False):
     required = {"board", "nets", "reference_net", "bounds_mm"}
     if not isinstance(item, dict) or required - set(item) or item.get("type", "hybrid") != "hybrid":
         raise ValueError("Hybrid requires board, nets, reference_net and bounds_mm.")
@@ -144,18 +175,19 @@ def expand(item):
               "er", "tan_delta", "dielectric_model", "reference_hz", "relaxation_low_hz",
               "relaxation_high_hz"}
     common = {k: item[k] for k in shared if k in item}
-    allowed = {"type", "name", "bounds_mm", "windows_mm", "via_margin_mm", "line", "window"}
+    allowed = {"type", "name", "bounds_mm", "windows_mm", "via_margin_mm", "feature_margin_mm", "line", "window"}
     if set(item) - allowed - shared:
         raise ValueError("Unsupported hybrid settings. Put model options in line or window.")
-    pairs = item["nets"]
-    if (not isinstance(pairs, list) or len(pairs) != 8 or
+    pairs = [item["nets"]] if single else item["nets"]
+    if (not isinstance(pairs, list) or len(pairs) != (1 if single else 8) or
             any(not isinstance(pair, list) or len(pair) != 2 for pair in pairs)):
-        raise ValueError("Hybrid requires eight ordered pairs.")
+        raise ValueError("Expected a single [P,N] pair." if single else "Hybrid requires eight ordered pairs.")
     names = [n for pair in pairs for n in pair]
     ref = item["reference_net"]
     if (not all(isinstance(n, str) and n.strip() for n in [*names, ref]) or
-            len(set([*names, ref])) != 17):
+            len(set([*names, ref])) != len(names)+1):
         raise ValueError("Hybrid requires distinct signals and reference.")
+    common["nets"] = pairs
     signals = set(names)
     line = _options(item, "line", _LINE)
     window = _options(item, "window", _WINDOW)
@@ -164,8 +196,8 @@ def expand(item):
     x0, y0, x1, y1 = _coords(item["bounds_mm"], 4)
     if x1 <= x0 or y1 <= y0:
         raise ValueError("Expected finite increasing hybrid bounds.")
-    if ("windows_mm" in item) == ("via_margin_mm" in item):
-        raise ValueError("Choose automatic via margins or explicit windows.")
+    if len(set(item) & {"windows_mm", "via_margin_mm", "feature_margin_mm"}) != 1:
+        raise ValueError("Choose automatic via margins or explicit windows or feature_margin_mm.")
 
     board = Board(common)
     inventory = board.inventory()
@@ -176,6 +208,9 @@ def expand(item):
     vias = [v for v in board.barrels if v.net in signals and v.bore.intersects(area)]
     if "windows_mm" in item:
         spans = item["windows_mm"]
+    elif "feature_margin_mm" in item:
+        margin = _positive(item["feature_margin_mm"], "feature_margin_mm")
+        spans = _features(board, signals, area, margin)
     else:
         margin = _positive(item["via_margin_mm"], "via_margin_mm")
         spans = []
@@ -211,4 +246,7 @@ def expand(item):
         if net != ref and shape.intersects(sides):
             raise ValueError(f"Hybrid side boundary clips {net} on {layer}. Widen bounds_mm.")
     _validate_geometry(board, sections, signals)
+    if single:
+        for section in sections:
+            section["nets"] = pairs[0]
     return sections

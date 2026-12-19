@@ -47,3 +47,39 @@ Connectivity checks cannot establish field convergence or quantify the error
 from cascading separate domains. Vary the join locations, side clearances
 and mesh densities and compare the resulting S-parameters. The planner
 assumes a common parallel bank and does not partition arbitrary routed graphs.
+
+## One differential pair and automatic window placement
+
+Choose **Hybrid pair · detect transitions** in the layout explorer.
+Select P, N and a return net. Draw the entire analysis rectangle with
+uniform traces crossing both X boundaries. Choose **Prepare study**,
+check the port settings, plating and grid, then run. The viewer starts
+with PEC windows. Use the [example](../examples/autopair.json) for
+perturbative copper loss. Check metal and material settings for both
+the line and the window. The defaults do not represent a particular board.
+
+```powershell
+python -m emlab autopair examples/autopair.json -o runs/autopair
+python -m emlab compare examples/autopair_compare.json -o runs/autopair_compare
+```
+
+Choose exactly one of windows_mm, via_margin_mm or feature_margin_mm.
+The feature option projects all non-horizontal signal polygon edges and
+drills inside the rectangle onto X, adds the requested clearance in mm
+and merges overlapping intervals. It works for one pair and for the
+eight-pair hybrid planner. Bends, arc approximations, pads, width changes
+and drill openings can all trigger windows. Uniform intervals and their
+returns must pass the same geometric checks as manually placed joins.
+Reference splits can require explicit windows. No transition means the
+uniform route solver is appropriate. No room for uniform leads means
+the selected bounds or window margin need to change. Arbitrary board
+routing and automatic pin-to-pin traversal remain outside this planner.
+
+The single-pair solve cascades full four-port matrices on one frequency
+grid. The report projects the signal copper onto its window map. Inspect
+route_plan in summary.json and section_inputs in model.json. The example
+uses three frequencies to check the joins. It is too sparse for TDR.
+The full-window comparison at 4 GHz differs by 0.0076 dB in insertion
+loss and 1.20 degrees in phase. The complex reflection difference of
+0.0132 exceeds the default 0.01 target. Neither solver is a measured
+reference. Check boundary positions and mesh convergence independently.

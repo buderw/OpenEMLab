@@ -101,3 +101,18 @@ which remains available in `summary.json`. The optional
 `python -m tests.check_layout` exercises three import-to-study paths, DC
 pin assignment, PDF download and a two-via full-wave window in a headless
 browser after generating the demo library.
+
+## Connectivity and physical quantities
+
+Layout, IPC and ODB++ studies write connectivity.json. Each named net
+lists projected copper area, foil volume where thickness is known, and
+drawn segment and arc lengths by layer. Lengths exclude vertical travel.
+Volumes exclude barrel plating. Separate islands are joined through
+plated barrels on retained lands. Each group lists associated pins,
+barrels and layers. The viewer summarizes the groups and lengths.
+
+Review split_nets for disconnected pours or interrupted paths. Separate
+islands can be intentional. Check unresolved pins and excluded artwork
+before using the inventory. Group membership describes conductive geometry
+on a single net, with no package or component internals. It does not model
+electrical impedance, heat transfer, or current limits.

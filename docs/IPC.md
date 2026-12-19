@@ -46,9 +46,46 @@ This planar fixture has no pads. For a loaded example, use the via board above.
 ## Accepted data
 
 * UTF-8 XML with IPC-2581 revision C, the standard namespace, one board step, a zero datum, and a straight-edged closed profile. Coordinates convert to millimetres, with the Y axis reversed for the internal board frame. CadHeader and line dictionary units support millimetres, inches and microns.
-* A single ordered stackup group with positive alternating copper and dielectric layers. The stack and group thicknesses must match the layer sum. Sequence numbers, if present, must follow document order. One dielectric ply per gap. Assign Dk and loss tangent in the [study JSON](../examples/ipc.json) using original layer names. Material specifications from XML are ignored. Missing values must be supplied before dielectric analysis.
+* A single ordered stackup group with positive alternating copper and dielectric layers. The stack and group thicknesses must match the layer sum. Sequence numbers, if present, must follow document order. One dielectric ply per gap. Assign Dk and loss tangent in the [study JSON](../examples/ipc.json) using original layer names. Study entries take precedence over supported XML dielectric specifications. Missing values must be supplied before dielectric analysis.
 * Named positive copper sets with one solid round-ended Line or Arc or a filled Contour per Features record. Widths can be inline or referenced through DictionaryLineDesc. Optional Location translates that geometry. Polygon and Cutout rings use PolyBegin followed by PolyStepSegment records ending at the starting coordinate. Contours with openings become adjacent filled triangles to preserve holes.
 * Components retain refDes, part, location, layer and rotation in summary metadata. Pads use absolute layer artwork coordinates. Provide an explicit PinRef on each component Pad. Circular and centered rectangular lands support rotation, inline shapes and DictionaryStandard references. Component names and pin nets must match any supplied LogicalNet PinRef records. Package drawings do not create missing pads.
 * Define a DRILL layer outside the stack with a Span between conductor layers. Supply explicit circular Hole records and explicit Pad artwork at the same center on each layer of the plated span. Unpinned circular lands become vias with separately checked per-layer diameters. Named through pins require a uniform stack. Named through pins need PLATED through holes. Nonplated holes must be unnetted through drills. Referenced PadStackDef records require regular centered lands matching the artwork. A stack definition alone cannot instantiate a hole. Drills are subtracted before area checks.
 * Positive SILKSCREEN, SOLDERMASK, SOLDERPASTE, PASTEMASK, LEGEND, DOCUMENT and COURTYARD layers outside the stack are listed as ignored. Their geometry and dielectric effects are excluded.
 * Unsupported features include slotted or offset drills, capped vias, thermal and antipad definitions, polygon arcs, mirroring, negative layers, step repeats, panelization and nested stackups. Unsupported physical geometry on required layers fails the study. Check the resulting lands, return paths, dielectric inputs, drill plating and pin continuity against the source before simulation. This adapter does not reconstruct package bodies, BOM properties or logical routing from package templates.
+
+## One-step board studies
+
+The CLI accepts a board object in layout, board, solid, route, autopair,
+cutout, audit and rules jobs. For example, replace the KiCad path with
+`"board": {"format":"ipc","file":"examples/ipc_materials.xml"}`.
+For the planar ODB++ subset, use `"format":"odb"` and include the file
+and stackup from [the ODB++ example](../examples/odb.json) inside the
+board object. Each solver still requires suitable terminals and geometry.
+The one-step workflow uses the imported stack and padstacks. To change
+them explicitly, run the import first and inspect the converted board.
+
+Run `python -m emlab solid examples/ipc_heat.json -o runs/ipc_heat`.
+The [synthetic IPC material fixture](../examples/ipc_materials.xml) was
+checked against the linked IPC-2581C schema. Its plated supply and return
+paths connect J1 and J2. The example solves a 1 A load with copper
+resistivity feedback and fixed-temperature terminals at 25 C. The 0.25 mm
+mesh gives 50.61 mV of loop drop and a 33.89 C peak. At 0.125 mm the
+results are 50.64 mV and 33.90 C. These are numerical checks. Effective
+surface cooling omits board dielectric heat conduction and airflow.
+
+The job keeps import_report.html, import_summary.json, stackup.csv,
+connectivity.json and imported.kicad_pcb alongside the solver outputs.
+The manifest hashes the original input. Imported coordinates follow the
+Y reversal described above.
+
+## Dielectric provenance
+
+A dielectric Layer or StackupLayer may reference CadHeader Spec records
+using SpecRef. The importer reads numeric Dielectric properties of type
+DIELECTRIC_CONSTANT and LOSS_TANGENT. Each must supply a single value,
+either both unreferenced or both referenced to the same frequency in Hz.
+Only loss tangent accepts PERCENT. The importer records the frequency
+and source per ply. Select wideband dispersion explicitly when appropriate.
+The property frequency by itself does not select a dispersion model.
+Use a complete study override for conflicting or frequency-dependent
+tables. No foil texture or thermal conductivity is inferred from Dk or Df.

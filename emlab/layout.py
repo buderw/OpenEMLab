@@ -42,6 +42,8 @@ def solve(spec,out):
     if not nets:
         raise ValueError("No assigned copper.")
     board.build(set(nets))
+    from .connectivity import export
+    graph=export(board,out)
     pins=[]
     for name,((net,layer),pad) in board.contacts.items():
         pins.append(dict(name=name,net=net,layers=[layer],xy=list(pad.centroid.coords[0]),
@@ -59,11 +61,15 @@ def solve(spec,out):
     warnings=["Pair candidates follow net names. Check polarity, physical lane order and planes before solving."]
     if inv["unmodeled"]:
         warnings.append("Features excluded from view: "+str(inv["unmodeled"]))
-    result=dict(board=str(board.path),sha256=board.digest,layers=board.layers,inventory=inv,
+    if graph["split_nets"]:
+        warnings.append("Multiple copper groups on "+", ".join(graph["split_nets"]))
+    result=dict(split_nets=graph["split_nets"],unresolved=graph["unresolved"],board=str(board.path),sha256=board.digest,layers=board.layers,inventory=inv,
                 bounds_mm=sh.total_bounds(list(board.copper.values())).tolist(),
                 pins=[{k:v for k,v in p.items() if k!="path"} for p in pins],drills=drills,
                 pair_candidates=signals,net_count=len(nets),pin_count=len(pins),warnings=warnings)
-    data=dict(result,nets=nets,pins=pins,shapes=shapes,
+    counts=[dict(net=n,count=len(row["components"]),length=sum(v["track_mm"] for v in row["layers"].values()))
+            for n,row in graph["nets"].items()]
+    data=dict(result,connectivity=counts,nets=nets,pins=pins,shapes=shapes,
               overrides={k:spec[k] for k in ("via_padstacks","thickness_mm_by_layer","z_mm_by_layer") if k in spec})
     template=Path(__file__).with_suffix(".html").read_text(encoding="utf8")
     html=template.replace("__DATA__",json.dumps(data,allow_nan=False).replace("<","\\u003c"))

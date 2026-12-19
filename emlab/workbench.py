@@ -60,11 +60,18 @@ def study(payload, options, root):
         path.write_text(payload["upload"],encoding="utf-8")
     else:
         uploaded_key=None
-        if kind in ("layout","board","audit","route","solid","cutout","rules","planes") and payload.get("upload"):
-            board=folder/"input.kicad_pcb"
-            board.write_text(payload["upload"],encoding="utf-8")
+        if kind in ("layout","board","audit","route","autopair","solid","cutout","rules","planes") and payload.get("upload"):
             uploaded_key="board"
-            spec[uploaded_key]=str(board)
+            if isinstance(spec.get("board"),dict):
+                if spec["board"].get("format")!="ipc" or not payload.get("filename","").lower().endswith(".xml"):
+                    raise ValueError("Use an IPC-2581 XML file for inline board upload.")
+                validate_files({k:v for k,v in spec["board"].items() if k!="file"})
+                board=folder/"input.xml"
+                spec["board"]["file"]=str(board)
+            else:
+                board=folder/"input.kicad_pcb"
+                spec[uploaded_key]=str(board)
+            board.write_text(payload["upload"],encoding="utf-8")
         if kind=="odb" and payload.get("upload"):
             name=payload["filename"].lower()
             suffix=next((s for s in (".zip",".tar.gz",".tgz",".tar") if name.endswith(s)),None)

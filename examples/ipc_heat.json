@@ -1,0 +1,40 @@
+{
+  "board": {
+    "format": "ipc",
+    "file": "examples/ipc_materials.xml"
+  },
+  "mesh_mm": 0.25,
+  "plating_mm": 0.025,
+  "rho_ohm_m": 1.724e-08,
+  "source": {
+    "positive": "J1.1",
+    "negative": "J1.2",
+    "voltage_V": 1
+  },
+  "loads": [
+    {
+      "name": "U1",
+      "positive": "J2.1",
+      "negative": "J2.2",
+      "current_A": 1
+    }
+  ],
+  "thermal": {
+    "conductivity_W_mK": 390,
+    "ambient_C": 25,
+    "effective_h_W_m2K": 25,
+    "ambient_terminals": [
+      "J1.1",
+      "J1.2",
+      "J2.1",
+      "J2.2"
+    ],
+    "feedback": {
+      "reference_C": 20,
+      "alpha_per_K": 0.00393,
+      "temperature_tolerance_K": 0.001,
+      "voltage_tolerance_V": 1e-06,
+      "max_iterations": 40
+    }
+  }
+}

@@ -47,6 +47,10 @@ The [hybrid planner](docs/HYBRID.md) checks copper continuity and return
 coverage before solving. The [hybrid example](examples/hybrid.json) combines uniform eight-pair
 sections with a local full-wave via transition.
 
+For a single differential pair, run the [automatic hybrid workflow](docs/HYBRID.md#one-differential-pair-and-automatic-window-placement)
+with `python -m emlab autopair examples/autopair.json -o runs/autopair`.
+The report maps uniform lines and local Maxwell windows onto the routed copper.
+
 ## From Cadence to a simulation
 
 Open the [layout explorer](docs/LAYOUT.md) to inspect copper, select pins and
@@ -60,6 +64,13 @@ simple planar jobs with supplied stack data. Start with a coupon and verify
 the converted geometry against your source layout. Production Allegro data
 has yet to be validated. [Optional PDF export](docs/LAYOUT.md#pdf-reports)
 prints a study headlessly.
+
+Try [IPC-2581 electrothermal analysis](docs/IPC.md#one-step-board-studies)
+with `python -m emlab solid examples/ipc_heat.json -o runs/ipc_heat`.
+This imports a synthetic connector board and solves supply and return
+voltage drop with temperature-dependent copper resistivity. The
+[connectivity inventory](docs/LAYOUT.md#connectivity-and-physical-quantities)
+records copper groups, terminals, barrels and per-layer quantities.
 
 ## Quick start on Windows
 

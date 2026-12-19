@@ -19,7 +19,7 @@ def main():
             conf=json.load(urlopen(url+"/presets"))
             for name,opt in conf["options"].items():
                 data=dict(preset=name,spec=opt["spec"],rate=6400,
-                          rise=None if opt["kind"] in ("network","cutout","pair3d") else 80)
+                          rise=None if opt["kind"] in ("network","autopair","cutout","pair3d") else 80)
                 if opt["kind"]=="network":
                     data.update(upload=Path("examples/multiport.s8p").read_text(),filename="sample.s8p",order=[1,3,5,7])
                 elif opt["kind"] in ("ibis","ipc","condition","macromodel"):

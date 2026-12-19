@@ -6,11 +6,23 @@ The 0.9.0 preview covers 171 reviewed tasks in a tested scope and 113 partially.
 
 ## Current priorities
 
-1. Correlate the [plane solver](PLANES.md), [channel fits](MACROMODEL.md) and routed coupons with independent measurements. Improve geometry and calibrated launches before relying on small loss differences.
-2. Connect the [device model](BUFFERS.md) to actual package and channel networks. Extend [rank timing](MEMORY.md) into turnaround, switching noise and protocol-aware operation. Check [statistical eyes](EYE.md) against captures.
-3. Extend the [coupled package and RF studies](COUPLING.md) by linking [circuit](CIRCUIT.md) power data to [thermal](HEATNET.md), [cooling](COOLING.md) and [reliability](RELIABILITY.md) studies using common physical terminals and measured properties. Preserve energy and units at each interface.
-4. Extend [IPC import](IPC.md) through pads, vias and populated boards. Add round-trip fixtures for other manufacturing formats. Combine [schematic](SCHEMATIC.md) and [routing](RULES.md) findings with electrical results.
-5. Preserve the reviewed denominator. Require a runnable workflow, documented scope and regression evidence before changing a gap to tested. Track external validation separately.
+The product goal spans electromagnetic, signal and power integrity,
+thermal, and system analysis. Use one physical board and keep numerical
+checks separate from measurement correlation. Run the shared examples
+before widening the supported geometry.
+
+| Area | Working baseline | Next implementation and acceptance check |
+|---|---|---|
+| Board interchange | [IPC material references](IPC.md), [connectivity groups](LAYOUT.md), planar ODB++ | Resolve padstack-defined antipads and negative copper within closed profiles. Compare island counts, void areas and drill spans with source fixtures. |
+| Signal integrity and RF | [Single-pair and eight-pair hybrid planning](HYBRID.md) | Improve port and return-path convergence on a straight control and a via transition. Track complex reflection and conversion across mesh sizes before adding rotated segments. |
+| Power integrity | [3D copper current and voltage](SOLID.md), [plane analysis](PLANES.md) | Link package and VRM terminals to the physical copper groups. Verify DC resistance and low-frequency impedance against the same source and load definitions. |
+| Thermal and reliability | [Imported board electrothermal feedback](IPC.md#one-step-board-studies), [cooling](COOLING.md) | Add explicit dielectric heat conduction and component heat sources. Check steady power balance, transient energy storage and mesh sensitivity. |
+| Timing and memory | [Device models](BUFFERS.md), [rank timing](MEMORY.md) | Connect package and channel networks to the buffer model. Test DDR turnaround, switching noise and protocol-aware timing. |
+| Measurement and automation | [Coupon inventory](COUPONS.md), [channel comparisons](CHANNEL_CHECKS.md) | Add independent board and package holdouts. Record stack, port order, reference planes and material provenance with each regression. |
+
+Preserve the reviewed denominator. Require a runnable workflow, documented
+scope and regression evidence before changing a gap to tested. Track external
+validation separately.
 
 ## Implemented foundations
 

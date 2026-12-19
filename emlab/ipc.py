@@ -44,7 +44,42 @@ def _scale(element):
 _AUX={"SILKSCREEN","SOLDERMASK","SOLDERPASTE","PASTEMASK","LEGEND","DOCUMENT","COURTYARD"}
 
 
-def _stack(data,spec,scale):
+def _dielectric(header, layer, node):
+    """Resolve one scalar Dk/Df pair without mixing measurement frequencies."""
+    values = {}
+    aliases = {"DIELECTRIC_CONSTANT":"er", "LOSS_TANGENT":"tan_delta"}
+    refs = {r.attrib["id"] for parent in (layer,node) for r in parent.findall("SpecRef")}
+    for ref in sorted(refs):
+        records = [s for s in header.findall("Spec") if s.get("name")==ref]
+        if len(records)!=1:
+            raise ValueError(f"Missing or duplicate dielectric Spec {ref}")
+        for prop in records[0].findall("Dielectric"):
+            field = aliases.get(prop.get("type"))
+            if not field:
+                continue
+            for value in prop.findall("Property"):
+                if value.get("layerOrGroupRef",layer.get("name")) != layer.get("name"):
+                    continue
+                unit = value.get("unit")
+                if unit is not None and not (unit=="PERCENT" and field=="tan_delta"):
+                    raise ValueError(f"Unsupported {field} unit on {ref}")
+                number = _number(value.attrib["value"])/(100 if unit=="PERCENT" else 1)
+                hz = None
+                if any(k in value.attrib for k in ("refValue","refUnit","refText")):
+                    if value.get("refUnit")!="Hz" or "refText" in value.attrib:
+                        raise ValueError(f"Use numeric Hz references on {ref}")
+                    hz = _positive(_number(value.attrib["refValue"]),"reference_hz")
+                if field in values and values[field] != (number,hz):
+                    raise ValueError(f"Ambiguous {field} on {layer.get('name')}. Supply a dielectric override.")
+                values[field] = (number,hz)
+    if not values:
+        return None
+    if len(values)!=2 or values["er"][1] != values["tan_delta"][1]:
+        raise ValueError("Supply matched dielectric constant and loss tangent at one frequency")
+    return dict(er=values["er"][0],tan_delta=values["tan_delta"][0],reference_hz=values["er"][1])
+
+
+def _stack(data,spec,scale,header):
     layers={}
     for layer in data.findall("Layer"):
         name=layer.attrib["name"]
@@ -82,18 +117,24 @@ def _stack(data,spec,scale):
         layer=layers[name]
         kind=layer.get("layerFunction")
         extra=""
-        er=loss=None
+        er=loss=frequency=origin=None
         if i%2:
             if kind not in ("DIELCORE","DIELPREG","DIELBASE"):
                 raise ValueError("Expected dielectric ply")
             target=f"dielectric {1+i//2}"
             typ="prepreg" if kind=="DIELPREG" else "core"
-            if name in materials:
-                er=_positive(materials[name]["er"],"er")
-                loss=_number(materials[name]["tan_delta"])
+            values=materials[name] if name in materials else _dielectric(header,layer,node)
+            if values is not None:
+                origin="study" if name in materials else "SpecRef"
+                er=_positive(values["er"],"er")
+                loss=_number(values["tan_delta"])
+                frequency=values.get("reference_hz")
                 if er<1 or not 0<=loss<=1:
                     raise ValueError("Invalid dielectric values")
                 extra=f" (epsilon_r {er}) (loss_tangent {loss})"
+                if frequency is not None:
+                    frequency=_positive(frequency,"reference_hz")
+                    extra+=f" (spec_frequency {frequency})"
         else:
             expected="TOP" if i==0 else "BOTTOM" if i==len(seq)-1 else "INTERNAL"
             if kind not in ("SIGNAL","CONDUCTOR","PLANE","CONDFOIL") or layer.get("side")!=expected:
@@ -104,7 +145,7 @@ def _stack(data,spec,scale):
             declarations.append(f'({index} "{target}" signal)')
             mapping[name]=target
         stacklines.append(f'(layer "{target}" (type "{typ}") (thickness {thickness}){extra})')
-        rows.append(dict(source=name,layer=target,kind=typ,thickness_mm=thickness,er=er,tan_delta=loss))
+        rows.append(dict(source=name,layer=target,kind=typ,thickness_mm=thickness,er=er,tan_delta=loss,reference_hz=frequency,material_source=origin))
     height=sum(r["thickness_mm"] for r in rows)
     for parent,key in [(stack,"overallThickness"),(group,"thickness")]:
         if not math.isclose(_number(parent.attrib[key])*scale,height,abs_tol=GRID):
@@ -138,7 +179,7 @@ def _convert(spec):
     _only(step,"Component","Package","PadStackDef","PhyNetGroup","Datum","Profile","LayerFeature","LogicalNet","NonstandardAttribute")
     if step.get("type","BOARD")!="BOARD" or step.get("stackupRef") not in (None,_one(data,"Stackup").get("name")):
         raise ValueError("Expected a single board and matching stack")
-    rows,layers,output=_stack(data,spec,scale)
+    rows,layers,output=_stack(data,spec,scale,_one(ecad,"CadHeader"))
     def xy(node,keys=("x","y"),offset=(0.,0.)):
         x,y=[_number(node.attrib[key])*scale for key in keys]
         return x+offset[0],-y+offset[1]
@@ -473,12 +514,15 @@ def solve(spec,out=None):
     result=dict(net_count=len({net for net,_ in regions}),layer_count=(len(rows)+1)//2,
                 copper_area_mm2=sum(v["area_mm2"] for v in records),
                 max_area_error_mm2=max(v["area_error_mm2"] for v in records),stackup=rows,copper=records,
-                **inventory,warnings=["Simulation geometry only. Y is reversed. Dielectric constants come from study settings. Package bodies and manufacturing details excluded."])
+                **inventory,warnings=["Simulation geometry only. Y is reversed. Verify dielectric source and measurement frequency in the stackup. Package bodies and manufacturing details excluded."])
     if inventory["ignored_layers"]:
         result["warnings"].append("Excluded non-stack artwork layers: "+", ".join(inventory["ignored_layers"]))
     if out is not None:
         out=Path(out)
         out.mkdir(exist_ok=True,parents=True)
+        from .connectivity import export
+        graph=export(board,out)
+        result.update(split_nets=graph["split_nets"],unresolved=graph["unresolved"])
         (out/"imported.kicad_pcb").write_text(text,encoding="utf8")
         with (out/"stackup.csv").open("w",newline="",encoding="utf8") as stream:
             writer=csv.DictWriter(stream,fieldnames=list(rows[0]))

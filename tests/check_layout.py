@@ -59,6 +59,18 @@ def check():
             assert prepare("cutout")["bounds_mm"]==[3,1.1,5,3.9]
             run()
             assert "field.vtu" in page.locator("#links").inner_text()
+            page.select_option("#study","layout")
+            page.set_input_files("#upload","examples/transition.kicad_pcb")
+            run()
+            frame.locator("#kind").select_option("autopair")
+            frame.locator("#kind").evaluate("() => {windowBox([1.5,.9,6.5,4.1]);update()}")
+            assert prepare("autopair")["feature_margin_mm"] == .55
+            run()
+            assert "channel.s4p" in page.locator("#links").inner_text()
+            page.select_option("#study","ipc_heat")
+            page.set_input_files("#upload","examples/ipc_materials.xml")
+            run()
+            assert "connectivity.json" in page.locator("#links").inner_text()
             assert not errors,errors
         finally:
             browser.close()
