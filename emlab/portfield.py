@@ -19,7 +19,7 @@ def radiation(mesh,basis,free,tags,pec):
     return [(int(k),_surface(mesh,basis,ids[region==k])[free][:,free]) for k in np.unique(region)]
 
 
-def project(mesh,basis,free,ids,tags,media,electrodes,levels=0,wave=None):
+def project(mesh,basis,free,ids,tags,media,electrodes,levels=0,wave=None,local=False):
     """Solve div(eps grad V)=0 on port triangles for each unit terminal.
 
     D maps nodal potentials to Nedelec coefficients for -grad V on the
@@ -60,7 +60,7 @@ def project(mesh,basis,free,ids,tags,media,electrodes,levels=0,wave=None):
     if levels:
         from .port_refine import calibrate
         er=np.array([media[k]["er"] for k in region])
-        T,diagnostics=calibrate(mesh,vertices,ids,ends[:,fixed].T,er,potential,gram,levels)
+        T,diagnostics=calibrate(mesh,vertices,ids,ends[:,fixed].T,er,potential,gram,levels,local)
         profile=profile@T
     if wave is not None:
         from .eigenport import prepare

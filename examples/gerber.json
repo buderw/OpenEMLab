@@ -1,0 +1,27 @@
+{
+  "file": "examples/coupon_odb.tgz",
+  "stackup": [
+    {
+      "name": "top",
+      "thickness_mm": 0.035,
+      "file": "examples/top.gbr"
+    },
+    {
+      "name": "core",
+      "thickness_mm": 0.1,
+      "er": 4,
+      "tan_delta": 0.012
+    },
+    {
+      "name": "bottom",
+      "thickness_mm": 0.035,
+      "file": "examples/bot.gbr"
+    }
+  ],
+  "bounds_mm": [
+    0,
+    0,
+    20,
+    10
+  ]
+}

@@ -62,7 +62,8 @@ SKILL route exporter. OpenEMLab has no native Allegro binary reader.
 
 The [IPC-2581C importer](docs/IPC.md) handles explicit pads, pins, vias and
 drill spans within its documented subset. [ODB++](docs/ODB.md) import covers
-simple planar jobs with supplied stack data. Start with a coupon and verify
+planar jobs with supplied stack data, including circular traces.
+See the [board systems guide](docs/BOARD_SYSTEMS.md) for Gerber X2 artwork, mixed-source board heating, on-die RC, burst scheduling, serial profiles and edge refinement. Start with a coupon and verify
 the converted geometry against your source layout. Production Allegro data
 has yet to be validated. [Optional PDF export](docs/LAYOUT.md#pdf-reports)
 prints a study headlessly.

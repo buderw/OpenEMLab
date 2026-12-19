@@ -183,17 +183,24 @@ def _features(raw):
                     row = next(lines).split()
                     if row == ["OE"]:
                         break
-                    if row[0] != "OS":
-                        raise ValueError("Expected straight polygon edge")
-                    points.append(xy(*row[1:]))
+                    if row[0]=="OC" and len(row)==6 and row[5] in ("Y","N"):
+                        points.extend(ipc._curve(points[-1],xy(*row[1:3]),xy(*row[3:5]),row[5]=="Y"))
+                    elif row[0]=="OS" and len(row)==3:
+                        points.append(xy(*row[1:]))
+                    else:
+                        raise ValueError("Invalid surface edge")
                 if points[-1] != points[0] or len(points) < 4:
                     raise ValueError("Expected closed surface")
                 rings.append(points)
             if not rings:
                 raise ValueError("Empty surface")
             yield tag, rings
-        elif tag in ("P", "L"):
-            if tag == "L":
+        elif tag in ("P", "L", "A"):
+            if tag=="A":
+                _, x, y, x2, y2, cx, cy, idx, polarity, _, direction = fields
+                if direction not in ("Y","N"):
+                    raise ValueError("Expected Y or N for arc direction")
+            elif tag == "L":
                 _, x, y, x2, y2, idx, polarity, _ = fields
             else:
                 _, x, y, idx, polarity, _, orientation = fields
@@ -209,10 +216,11 @@ def _features(raw):
             if min(w, h) <= 0 or not math.isfinite(w+h):
                 raise ValueError("Invalid symbol dimensions")
             a, b = xy(x, y)
-            if tag == "L":
+            if tag in ("L","A"):
                 if match[1] != "r":
                     raise ValueError("Only round line symbols supported")
-                yield tag, (a, b, *xy(x2, y2), w)
+                arc = (*xy(cx,cy),direction=="Y") if tag=="A" else ()
+                yield tag, (a, b, *xy(x2, y2), w, *arc)
             else:
                 if int(orientation) % 2:
                     w, h = h, w
@@ -274,9 +282,10 @@ def _convert(files, spec):
             group = ET.SubElement(block, "Set", net=nets.pop((layer, i)))
             feature = ET.SubElement(group, "Features")
             counts[tag] += 1
-            if tag == "L":
-                a, b, c, d, width = map(str, obj)
-                line = ET.SubElement(feature, "Line", startX=a, startY=b, endX=c, endY=d)
+            if tag in ("L","A"):
+                a, b, c, d, width = map(str, obj[:5])
+                attrs = dict(centerX=str(obj[5]),centerY=str(obj[6]),clockwise=str(obj[7]).lower()) if tag=="A" else {}
+                line = ET.SubElement(feature, "Arc" if attrs else "Line", startX=a, startY=b, endX=c, endY=d, **attrs)
                 ET.SubElement(line, "LineDesc", lineEnd="ROUND", lineWidth=width)
             else:
                 _rings(ET.SubElement(feature, "Contour"), obj)
@@ -296,7 +305,7 @@ def solve(spec, out=None):
         path = Path(tmp)/"geometry.xml"
         ET.ElementTree(xml).write(path, encoding="utf-8")
         result = ipc.solve(dict(file=str(path), dielectrics=materials), out)
-    result.update(step=step, lines=counts["L"], pad_flashes=counts["P"], surfaces=counts["S"])
+    result.update(step=step, arcs=counts["A"], lines=counts["L"], pad_flashes=counts["P"], surfaces=counts["S"])
     result["warnings"] = [
         "Planar ODB++ simulation subset. Coordinates reflect Y. Stack dimensions and materials come from study JSON.",
         "Flashes are copper contours without pin IDs. No component or mask model. Check connectivity before solving."

@@ -1,0 +1,138 @@
+{
+  "blocks": [
+    {
+      "name": "A",
+      "board": "examples/board_vias.kicad_pcb",
+      "pins": [
+        "J1.1",
+        "J1.2",
+        "J2.1",
+        "J2.2"
+      ],
+      "mesh_mm": 0.35,
+      "plating_mm": 0.025
+    },
+    {
+      "name": "B",
+      "board": {
+        "format": "ipc",
+        "file": "examples/ipc_vias.xml",
+        "dielectrics": {
+          "CORE": {
+            "er": 4.05,
+            "tan_delta": 0.013
+          }
+        }
+      },
+      "pins": [
+        "J1.1",
+        "J1.2",
+        "J2.1",
+        "J2.2"
+      ],
+      "mesh_mm": 0.35,
+      "plating_mm": 0.025
+    }
+  ],
+  "source": {
+    "positive": "A.J1.1",
+    "negative": "A.J1.2",
+    "voltage_V": 1,
+    "r_ohm": 0.002,
+    "limit_A": 4
+  },
+  "links": [
+    {
+      "positive": "A.J2.1",
+      "negative": "B.J1.1",
+      "r_ohm": 0.001
+    },
+    {
+      "positive": "A.J2.2",
+      "negative": "B.J1.2",
+      "r_ohm": 0.001
+    }
+  ],
+  "cell_map": {
+    "file": "examples/cell_current.csv",
+    "pins": {
+      "Core": [
+        {
+          "positive": "A.J2.1",
+          "negative": "A.J2.2",
+          "weight": 1
+        },
+        {
+          "positive": "B.J2.1",
+          "negative": "B.J2.2",
+          "weight": 2
+        }
+      ]
+    }
+  },
+  "cooling": {
+    "reference_C": 20,
+    "alpha_per_K": 0.0039,
+    "cells_by_block": {
+      "A": [
+        2,
+        2
+      ],
+      "B": [
+        7,
+        1
+      ]
+    },
+    "airflow": {
+      "cells": [
+        12,
+        4
+      ],
+      "pitch_mm": [
+        15,
+        15
+      ],
+      "gap_mm": 3,
+      "pressure_Pa": 3,
+      "vertical": true,
+      "inlet_C": 22,
+      "thickness_mm": 1.5,
+      "k_W_mK": 18,
+      "h_W_m2K": 35,
+      "restrictions": [
+        {
+          "cell": [
+            6,
+            1
+          ],
+          "gap_mm": 1
+        },
+        {
+          "cell": [
+            6,
+            2
+          ],
+          "gap_mm": 1
+        }
+      ],
+      "heaters": [
+        {
+          "name": "Amplifier",
+          "cell": [
+            3,
+            1
+          ],
+          "W": 1.2
+        },
+        {
+          "name": "Converter",
+          "cell": [
+            8,
+            3
+          ],
+          "W": 0.6
+        }
+      ]
+    }
+  }
+}

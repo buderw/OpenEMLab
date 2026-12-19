@@ -1,0 +1,6 @@
+{
+  "cells":[12,4], "pitch_mm":[15,15], "gap_mm":3, "pressure_Pa":3,
+  "vertical":true, "inlet_C":22, "thickness_mm":1.5, "k_W_mK":18, "h_W_m2K":35,
+  "restrictions":[{"cell":[6,1],"gap_mm":1},{"cell":[6,2],"gap_mm":1}],
+  "heaters":[{"name":"Amplifier","cell":[3,1],"W":1.2},{"name":"Converter","cell":[8,3],"W":0.6}]
+}

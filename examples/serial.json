@@ -1,0 +1,9 @@
+{
+  "profile":{"preset":"pcie3"},
+  "band_nyquist":[0.1,1.5],
+  "limits":{"insertion_dB":3,"return_dB":16,"conversion_dB":-22,"delay_ripple_ps":6},
+  "lanes":[
+    {"name":"Pair A","file":"examples/multiport.s8p","order":[1,3,5,7]},
+    {"name":"Pair B","file":"examples/multiport.s8p","order":[2,4,6,8]}
+  ]
+}

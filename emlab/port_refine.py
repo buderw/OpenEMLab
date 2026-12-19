@@ -18,6 +18,44 @@ def _split(xy, tri, fixed, potentials):
             np.vstack((potentials, potentials[pairs].mean(axis=1))))
 
 
+def _local(xy, tri, fixed, potentials, er):
+    """Refine within two local diameters of PEC tips, splitting shared edges once."""
+    from scipy.spatial import cKDTree
+    degree = np.bincount(fixed.ravel(), minlength=len(xy))
+    tips = xy[degree == 1]
+    if not len(tips):
+        raise ValueError("Edge refinement requires open sheet ends on the port face")
+    q = xy[tri]
+    diameter = np.linalg.norm(q-np.roll(q,1,axis=1),axis=2).max(axis=1)
+    marked = cKDTree(tips).query(q.mean(axis=1))[0] <= 2*diameter
+    edges = np.stack([tri,np.roll(tri,-1,axis=1)],axis=2)
+    pairs, inv = np.unique(np.sort(np.vstack([edges.reshape(-1,2),fixed]),axis=1),
+                           axis=0, return_inverse=True)
+    face_ids = inv.ravel()[:tri.size].reshape(tri.shape)
+    split = np.unique(face_ids[marked])
+    ids = np.full(len(pairs),-1)
+    ids[split] = len(xy)+np.arange(len(split))
+    mids = ids[face_ids]
+    walls = ids[inv.ravel()[tri.size:]]
+    hit = walls>=0
+    fixed = np.vstack([fixed[~hit],np.c_[fixed[hit,0],walls[hit]],np.c_[walls[hit],fixed[hit,1]]])
+    # Rotate each partial split to start on the first marked edge following an unmarked one.
+    count = (mids>=0).sum(axis=1)
+    start = ((mids>=0)&(np.roll(mids,1,axis=1)<0)).argmax(axis=1)
+    order = (start[:,None]+np.arange(3))%3
+    a,b,c = np.take_along_axis(tri,order,axis=1).T
+    u,v,w = np.take_along_axis(mids,order,axis=1).T
+    triangles, media = [], []
+    for n, children in enumerate([[(a,b,c)], [(a,u,c),(u,b,c)],
+                                  [(a,u,c),(u,b,v),(u,v,c)],
+                                  [(a,u,w),(u,b,v),(w,v,c),(u,v,w)]]):
+        for child in children:
+            triangles.append(np.column_stack(child)[count==n])
+            media.append(er[count==n])
+    return (np.vstack([xy,xy[pairs[split]].mean(axis=1)]),np.vstack(triangles),fixed,
+            np.vstack([potentials,potentials[pairs[split]].mean(axis=1)]),np.concatenate(media))
+
+
 def _energy(xy, tri, fixed, potentials, er):
     q = xy[tri]
     u, v = q[:,1]-q[:,0], q[:,2]-q[:,0]
@@ -44,15 +82,19 @@ def _congruence(A, B):
     return (X * np.sqrt(vals)) @ X.T
 
 
-def calibrate(mesh, vertices, ids, fixed_edges, er, potentials, gram, levels):
-    if len(ids) * 4**levels > 60000:
+def calibrate(mesh, vertices, ids, fixed_edges, er, potentials, gram, levels, local=False):
+    if len(ids) * 4**(min(levels,2) if local else levels) > 60000:
         raise ValueError("Reduce port_refinements to stay within 60000 triangles per face.")
     xy = mesh.p[1:,vertices].T
     tri = np.searchsorted(vertices, mesh.facets[:,ids].T)
     fixed = np.searchsorted(vertices, fixed_edges)
     history = []
     for level in range(levels+1):
-        if level:
+        if local and level>2:
+            xy,tri,fixed,potentials,er = _local(xy,tri,fixed,potentials,er)
+            if len(tri)>60000:
+                raise ValueError("Reduce port_refinements to stay within 60000 triangles per face.")
+        elif level:
             xy, tri, fixed, potentials = _split(xy, tri, fixed, potentials)
             er = np.tile(er,4)
         dielectric = _energy(xy, tri, fixed, potentials, er)

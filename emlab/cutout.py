@@ -325,8 +325,9 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
     info=[]
     foils=spec.get("_foil",{})
     levels=spec.get("port_refinements",0)
-    if type(levels) is not int or not 0<=levels<=3:
-        raise ValueError("port_refinements must be an integer from 0 through 3.")
+    local=spec.get("local_port_mesh",False)
+    if type(local)!=bool or type(levels) is not int or not 0<=levels<=(7 if local else 3):
+        raise ValueError("port_refinements must be an integer from 0 through 3 (7 with local_port_mesh).")
     mode=spec.get("port_mode","auto")
     if mode not in ("auto","single","split","quasi_tem","wave"):
         raise ValueError("Choose auto, single, split, quasi_tem or wave port_mode.")
@@ -407,7 +408,7 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
             raise ValueError("Disconnected returns across port electrodes.")
         returns.append(end_returns)
         if actual in ("quasi_tem","wave"):
-            profile,cap,calibration=project(mesh,basis,free,np.flatnonzero(side&~pec),tags,media,electrodes,levels,wave if actual=="wave" else None)
+            profile,cap,calibration=project(mesh,basis,free,np.flatnonzero(side&~pec),tags,media,electrodes,levels,wave if actual=="wave" else None,local)
             if calibration:
                 info[-n]["port_refinement"]=calibration
             columns.extend(profile.T)

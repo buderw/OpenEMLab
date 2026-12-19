@@ -43,7 +43,7 @@ Supply component CSV columns `frequency_Hz,real_ohm,imag_ohm`. Use increasing fr
 
 ## Field convergence
 
-**Wave check** runs successive XY refinements then holds the final mesh settings fixed while increasing the transverse wave profile refinement. Set `auto_refine.wave_steps` to 2 or 3 and begin with wave ports at level zero. Inspect `progress.html` during a run or read `progress.json` after each solve. Each stage needs two consecutive comparisons inside insertion, reflection and phase limits. The XY test requires increasing free-edge counts and the port test requires constant counts. The two tests are sequential. Cross-check the final port level on a finer volume when the results are sensitive. Stability alone cannot validate a port or establish agreement with measurements.
+**Wave check** runs successive XY refinements then holds the final mesh settings fixed while increasing the transverse wave profile refinement. Set `auto_refine.wave_steps` to 2 or 3 and begin with wave ports at level zero. The [local edge study](BOARD_SYSTEMS.md) supports up to 7 levels and a final cross-check. Inspect `progress.html` during a run or read `progress.json` after each solve. Each stage needs two consecutive comparisons inside insertion, reflection and phase limits. The XY test requires increasing free-edge counts and the port test requires constant counts. The two tests are sequential. Cross-check the final port level on a finer volume when the results are sensitive. Stability alone cannot validate a port or establish agreement with measurements.
 
 ## Thermal and mechanical screens
 

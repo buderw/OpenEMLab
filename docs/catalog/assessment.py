@@ -68,6 +68,17 @@ A195 P34|Multiphysics orchestration
 # A tested operation is narrower than a product. A limited row records the actual boundary.
 # status, evidence module, present behavior and missing scope.
 EVIDENCE="""
+A153|Tested|board_systems|Solve a distributed two-rail die RC grid with unequal directional segment resistances, multiple bumps and current histories.
+C21|Limited|board_systems|Assign cell currents from CSV to weighted supply and return pin pairs. Add native BPA parsing.
+C56|Limited|board_systems|Iterate connected board copper loss and resistance with a shared plate and airflow solution. Resolve temperature within each board next.
+A157|Limited|board_systems|Export passive die RC and driven PWL switching SPICE decks. Add CPM import and external simulation validation.
+H50|Limited|board_systems|Check bank commands, refresh, registered delay and bus turnarounds with user timing limits. Add generation-specific standards tables and LPDDR.
+H64|Limited|board_systems|Select PCIe and Ethernet line-rate and modulation presets. Add protocol-specific tests and additional families.
+H65|Tested|board_systems|Override rate and encoding or define a custom NRZ or PAM4 profile with measurement bands and bidirectional limits.
+C58|Limited|board_systems|Solve laminar pressure and lateral flow in a shallow enclosure with local gap restrictions. Add volumetric velocity fields and turbulence.
+C60|Limited|board_systems|Iterate buoyancy and heat transport in a vertical open gap. Add arbitrary orientations and closed recirculation.
+C87|Limited|board_systems|Return plate temperatures at named source cells. Add back-annotation to RF layout coordinates and device models.
+X40|Limited|board_systems|Recover named X2 traces, flashes and regions with clear polarity from ordered copper files. Supply the material stack and outline separately.
 C57|Limited|mission|Connect explicit chip loads and package and board thermal cells to a rail model. Add distributed chip-grid coupling.
 C55|Limited|mission|Iterate branch power and temperature-dependent resistance at each thermal step. Add transient current-density fields.
 A166|Tested|package|Compute thermal links with homogenized bump arrays and explicit wire conductance.
@@ -276,7 +287,7 @@ C6|Tested|solid|Calculate power and return loop resistance from terminal voltage
 C7|Tested|multiphysics|Measure open-circuit terminal resistances within each rail of a reduced PCB assembly.
 C9|Tested|multiphysics|Connect independently meshed PCB supply and return pin groups with DC links and solve the combined assembly.
 C11|Limited|multiphysics|Scale fixed loads proportionally at a shared source current ceiling. Add nonlinear source foldback and independent limits.
-H102|Limited|multiphysics|Export a reusable passive multi-board resistance subcircuit. Add distributed inductance and capacitance.
+H102|Limited|multiphysics|Export a reusable passive multi-board resistance subcircuit. Add distributed board inductance and capacitance.
 A155|Limited|multiphysics|Import passive complex impedance CSV data and inspect magnitude and phase. Add vendor library management.
 H41|Limited|multiphysics|Sweep differential skew across periodic yarn bands and angles. Add woven 2D patterns and finite trace footprints.
 H28|Limited|multiphysics|Compare multiple transient CSV runs. Add automatic file refresh and simulator databases.
@@ -284,7 +295,7 @@ H30|Tested|multiphysics|Check waveform peak error against absolute limits on mer
 H59|Tested|multiphysics|Match planned and routed command, read and write margins per rank, lane and signal.
 H84|Limited|multiphysics|Auto-refresh port and mesh error plots after each solve. Add iteration-level field residuals.
 H74|Limited|board_workflows|Partition selected routed pairs into uniform and local windows for stitching. Add automatic return-path adequacy checks.
-C59|Limited|multiphysics|Couple plate conduction to advected air temperatures. Add fluid momentum and volumetric solids.
+C59|Limited|multiphysics|Couple plate conduction to advected air temperatures. Add volumetric solids and three-dimensional flow.
 C82|Limited|multiphysics|Optimize one movable heat source across candidate plate cells. Add multiple die footprints and placement rules.
 C93|Limited|multiphysics|Track stress and bow through sequential bonding and temperature steps on a free uniform plate. Add nonuniform assemblies.
 C100|Tested|multiphysics|Split outlet mass flow above and at or below a temperature threshold.

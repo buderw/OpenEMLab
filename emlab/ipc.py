@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
 
+import numpy as np
 import shapely as sh
 from shapely import affinity
 
@@ -77,6 +78,23 @@ def _dielectric(header, layer, node):
     if len(values)!=2 or values["er"][1] != values["tan_delta"][1]:
         raise ValueError("Supply matched dielectric constant and loss tangent at one frequency")
     return dict(er=values["er"][0],tan_delta=values["tan_delta"][0],reference_hz=values["er"][1])
+
+
+def _curve(start,end,center,clockwise,tolerance=.001):
+    """Sample a circular contour in source units (mm), excluding its start."""
+    c=complex(*center)
+    u,v=complex(*start)-c,complex(*end)-c
+    radius=abs(u)
+    if radius<=GRID or not math.isclose(radius,abs(v),abs_tol=GRID):
+        raise ValueError("Invalid contour arc radii")
+    sign=-1 if clockwise else 1
+    sweep=((sign*math.atan2((v/u).imag,(v/u).real))%math.tau) or math.tau
+    count=max(2,math.ceil(sweep/min(math.pi/4,math.sqrt(8*tolerance/radius))))
+    if count>100000:
+        raise ValueError("Contour arc too large")
+    angles=sign*sweep*np.arange(1,count)/count
+    points=c+u*np.exp(1j*angles)
+    return list(zip(points.real.tolist(),points.imag.tolist()))+[end]
 
 
 def _stack(data,spec,scale,header):
@@ -188,10 +206,20 @@ def _convert(spec):
     def contour(node,offset):
         _only(node,"Polygon","Cutout")
         def ring(poly):
-            _only(poly,"PolyBegin","PolyStepSegment","FillDesc")
+            _only(poly,"PolyBegin","PolyStepSegment","PolyStepCurve","FillDesc")
             if any(v.get("fillProperty")!="FILL" for v in poly.findall("FillDesc")):
                 raise ValueError("Only solid fills are supported")
-            coords=[xy(p,offset=offset) for p in [_one(poly,"PolyBegin"),*poly.findall("PolyStepSegment")]]
+            begin=_one(poly,"PolyBegin")
+            if poly[0] is not begin:
+                raise ValueError("Expected PolyBegin first")
+            coords=[xy(begin,offset=offset)]
+            for p in poly[1:]:
+                if p.tag=="PolyStepSegment":
+                    coords.append(xy(p,offset=offset))
+                elif p.tag=="PolyStepCurve":
+                    cw={"true":True,"1":True,"false":False,"0":False}[p.attrib["clockwise"]]
+                    coords.extend(_curve(coords[-1],xy(p,offset=offset),
+                                         xy(p,("centerX","centerY"),offset),not cw))
             if len(coords)<4 or coords[0]!=coords[-1]:
                 raise ValueError("Expected closed ring")
             return coords

@@ -51,11 +51,11 @@ layer features. It requires one flat board step, one matrix, one profile,
   dimensions use mils or micrometres including explicit I and M overrides.
 * Use positive signal, power/ground or mixed copper layers. Each feature
   must have a single named net via EDA LYR, NET and FID records.
-* Supported geometry includes round-ended straight lines, orthogonal
+* Supported geometry includes round-ended straight lines and arcs, orthogonal
   square and rectangular flashes, circular flashes approximated with 256
   edges, and single-island polygon surfaces with optional holes. Rings
   must close explicitly. Flashes become copper without terminal labels.
-* This subset excludes drills, vias, rout layers, curved segments,
+* This subset excludes drills, vias, rout layers,
   negative copper, user-defined symbols, step repeats, panels, compressed
   members and plated pad stacks. A typical production board requires
   further importer work. Never remove essential physical features from a

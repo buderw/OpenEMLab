@@ -2,9 +2,9 @@
 
 [Interactive explorer](coverage.html) · [Filterable CSV](coverage.csv) · [Broader product and library index](portfolio.md) · [Build priorities](../ROADMAP.md)
 
-**179 tested (38.5%), 122 limited (26.2%), 164 gaps (35.3%)** across 465 distinct engineering tasks. 301 have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
+**181 tested (38.9%), 131 limited (28.2%), 153 gaps (32.9%)** across 465 distinct engineering tasks. 312 have at least some implementation. Limited rows earn no fractional credit. Counts measure breadth only, without weighting engineering effort or accuracy.
 
-The 90% threshold is 419 tasks. The remaining distance is 118 implementations for breadth or 240 for tested scope. See the individual evidence before relying on a specific operation.
+The 90% threshold is 419 tasks. The remaining distance is 107 implementations for breadth or 238 for tested scope. See the individual evidence before relying on a specific operation.
 
 ## By engineering area
 
@@ -14,18 +14,18 @@ The 90% threshold is 419 tasks. The remaining distance is 118 implementations fo
 | EM | 23 | 19 | 53 | 95 |
 | Geometry | 6 | 13 | 27 | 46 |
 | Other | 1 | 1 | 3 | 5 |
-| PI | 32 | 14 | 11 | 57 |
-| SI | 48 | 20 | 15 | 83 |
-| Thermal | 28 | 16 | 8 | 52 |
-| Verification | 20 | 14 | 15 | 49 |
+| PI | 33 | 16 | 8 | 57 |
+| SI | 49 | 22 | 12 | 83 |
+| Thermal | 28 | 20 | 4 | 52 |
+| Verification | 20 | 15 | 14 | 49 |
 
 ## By product family
 
 | Group | Tested | Limited | Gap | Total |
 |---|---:|---:|---:|---:|
-| Ansys | 103 | 42 | 86 | 231 |
-| Celsius | 49 | 35 | 37 | 121 |
-| HyperLynx | 52 | 53 | 28 | 133 |
+| Ansys | 104 | 45 | 82 | 231 |
+| Celsius | 49 | 40 | 32 | 121 |
+| HyperLynx | 53 | 55 | 25 | 133 |
 | PyAnsys | 12 | 11 | 23 | 46 |
 
 Vendor rows overlap. Each counts distinct jobs mapped to that vendor, including jobs shared with others. Status is for OpenEMLab's normalized job. A source's specific extra requirements can exceed the normalized job. Vendor coverage does not imply interchangeable solvers.

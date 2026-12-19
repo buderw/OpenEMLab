@@ -40,7 +40,7 @@ def run(args):
     inputs=set([source,*dependencies(spec)])
     if getattr(args,"mask",None):
         inputs.add(Path(args.mask))
-    names=("assembly.cir","progress.html","progress.json","thermal_terminals.csv","components.csv","temperatures.html","laminate.html","laminate.vtu","import_report.html","connectivity.json","import_summary.json","report.pdf","ports.csv","channel.s32p","crosstalk.csv",*(f"lane{i}.s4p" for i in range(1,9)),"model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
+    names=("die.cir","driven.cir","assembly.cir","progress.html","progress.json","thermal_terminals.csv","components.csv","temperatures.html","laminate.html","laminate.vtu","import_report.html","connectivity.json","import_summary.json","report.pdf","ports.csv","channel.s32p","crosstalk.csv",*(f"lane{i}.s4p" for i in range(1,9)),"model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
            "tdr.json","manifest.json","report.html","channel.s4p","channel.ts","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv","comparison.csv","populations.csv","cases.csv","violations.csv","rails.cir","tree.svg","stackup.csv","plane.vtu","findings.csv","transient.csv","circuit.cir","fields.csv","variants.csv","imported.kicad_pcb","memory.csv","paths.csv","model.cir","state.json","heatnet.json","interconnects.csv","active.cir","passive.cir","matching.cir","switched.cir","digital.json")
     targets={(out/name).resolve() for name in names}
     if any(p.resolve() in targets for p in inputs):
@@ -50,8 +50,8 @@ def run(args):
     if kind in ("layout","board","solid","route","autopair","cutout","audit","rules") and isinstance(spec.get("board"),dict):
         source_board = spec["board"].copy()
         format_name = source_board.pop("format", None)
-        if format_name not in ("ipc","odb"):
-            raise ValueError("Use ipc or odb as the board format.")
+        if format_name not in ("ipc","odb","gerber"):
+            raise ValueError("Use ipc, gerber or odb as the board format.")
         if set(spec) & {"via_padstacks", "thickness_mm_by_layer", "z_mm_by_layer"}:
             raise ValueError("Use the imported stack and padstacks for a one-step board study.")
         imported = import_module("emlab."+format_name).solve(source_board,out)
@@ -79,7 +79,7 @@ def run(args):
             raise ValueError("Heat transfer requires an electrical solve.")
         result=solid.solve(spec,out)
         solid_view.render(result,out)
-    elif kind in ("wave","pdn","powergrid","enclosure","warpage","weave","memorycheck","scope","audit","compare","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline"):
+    elif kind in ("wave","pdn","airflow","diegrid","gerber","burst","serial","powergrid","enclosure","warpage","weave","memorycheck","scope","audit","compare","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline"):
         result = import_module("emlab."+kind).solve(spec,out)
     else:
         from . import network
@@ -200,7 +200,7 @@ def run(args):
             writer.writerows(zip(*traces.values()))
         report.network(out/"report.html",result,traces,extra,details)
     if imported is not None:
-        result["board_import"] = dict(format=format_name, file=source_board["file"],
+        result["board_import"] = dict(format=format_name, file=([row["file"] for row in source_board["stackup"][::2]] if format_name=="gerber" else source_board["file"]),
                                       warnings=imported["warnings"], split_nets=imported["split_nets"],
                                       unresolved=imported["unresolved"])
     save(out/"summary.json",result)
@@ -219,7 +219,7 @@ def run(args):
 def arguments(argv=None):
     parser=argparse.ArgumentParser(description="OpenEMLab Â· headless engineering preview")
     sub=parser.add_subparsers(dest="study",required=True)
-    for kind in ("dc","board","solid","pair","route","autopair","network","cascade","timing","wave","pdn","powergrid","enclosure","warpage","weave","memorycheck","scope","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline","condition"):
+    for kind in ("dc","board","solid","pair","route","autopair","network","cascade","timing","wave","pdn","airflow","diegrid","gerber","burst","serial","powergrid","enclosure","warpage","weave","memorycheck","scope","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline","condition"):
         p=sub.add_parser(kind)
         p.add_argument("--pdf",action="store_true",help="Print generated report to PDF via optional Playwright and Chromium")
         p.add_argument("input",help="JSON study or single-ended Touchstone for network")

@@ -37,12 +37,12 @@ def solve(spec,out):
             raise ValueError("Use 2..7 refinements with 0.5 <= factor < 1.")
         variants=[dict(name=f"Grid {i}",mesh_mm=base["mesh_mm"]*factor**i) for i in range(1,steps+1)]
     levels=auto.get("wave_steps",0) if auto is not None else 0
-    if type(levels)!=int or levels not in (0,2,3) or (levels and
+    if type(levels)!=int or levels not in ((0,2,3,4,5,6,7) if (base or {}).get("local_port_mesh") else (0,2,3)) or (levels and
             (base.get("port_mode")!="wave" or base.get("port_refinements",0)!=0)):
-        raise ValueError("wave_steps requires 2 or 3 levels starting at wave level zero")
+        raise ValueError("wave_steps requires 2..3 levels (up to 7 for local_port_mesh) starting at wave level zero")
     count=levels+int(base is not None)+len(variants)+len(files)
-    if not 2<=count<=8:
-        raise ValueError("Compare two to eight studies.")
+    if not 2<=count<=(12 if levels>3 else 8):
+        raise ValueError("Check the number of comparison studies.")
     z0=float(base.get("z0_ohm",50) if base is not None else spec.get("z0_ohm",50))
     f=None
     samples={}
@@ -70,18 +70,19 @@ def solve(spec,out):
     streak=0
     history=[]
     port_history=[]
+    cross=[]
     port_streak=0
     def progress(done=False):
         if auto is None:
             return
         snapshot=dict(studies=[dict(name=k,edges=v["mesh"]["free_edges"],seconds=v["elapsed_s"])
                                for k,v in metadata.items() if "mesh" in v],
-                      xy=history, wave=port_history)
+                      xy=history, wave=port_history, cross=cross)
         (Path(out)/"progress.json").write_text(json.dumps(snapshot,indent=2),encoding="utf8")
         refresh="" if done else '<meta http-equiv="refresh" content="3">'
         html='<!doctype html><meta charset="utf-8">'+refresh+'<title>Refinement</title><h1>Refinement history</h1>'
         html+='<p>Peak change relative to target. The vertical line marks the limit.</p>'
-        for entry in history+port_history:
+        for entry in history+port_history+cross:
             html+=f'<h2>{entry["current"]}</h2>'
             for key,limit in limits.items():
                 ratio=entry["peaks"][key]["value"]/limit
@@ -125,6 +126,22 @@ def solve(spec,out):
             progress()
             if port_streak>=2:
                 break
+        if levels and auto.get("cross_check"):
+            # Re-evaluate the previous grids at the final transverse correction.
+            final = current
+            names = []
+            for i, step in enumerate(history[-2:]):
+                name = f"Cross {i}"
+                opts = dict(metadata[step["previous"]]["changes"],port_refinements=level)
+                start = perf_counter()
+                r = cutout.solve(dict(base, **opts))
+                add(name,np.array(r["frequency_hz"]),np.array(r["s_real"])+1j*np.array(r["s_imag"]),
+                    dict(changes=opts,mesh=r["mesh"],elapsed_s=perf_counter()-start,
+                         max_relative_residual=r["max_relative_residual"],warnings=r["warnings"]))
+                names.append(name)
+            for a,b in zip(names,names[1:]+[final]):
+                _,check=assess(a,b)
+                cross.append(dict(previous=a,current=b,**check))
         progress(done=True)
     for item in files:
         hz,s,_,info=network.read_info(item["file"],item.get("order"),z0)
@@ -148,6 +165,14 @@ def solve(spec,out):
         if levels:
             result["refinement"].update(stable_wave=port_streak>=2,wave_steps=port_history,
                                         stable_both=port_streak>=2 and streak>=2)
+            if cross:
+                ok=all(c["within_targets"] for c in cross)
+                result["refinement"]["cross_checks"]=cross
+                result["refinement"]["stable_both"] &= ok
+                if not ok:
+                    result["warnings"].append("XY cross-check at final port level failed.")
+            result["headline"]=("Refinement checks passed" if result["refinement"]["stable_both"]
+                                else "Refinement checks incomplete")
             if port_streak<2:
                 result["warnings"].append("Wave profile stability target not reached before step limit.")
         if streak<2:
