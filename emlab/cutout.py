@@ -55,6 +55,65 @@ def _anchored_grid(pieces,box,pitch):
     pieces.extend((None,sh.box(x0,y0,x,y1)) for x in np.linspace(x0,x1,nx+1)[1:-1])
 
 
+def _via_mesh(xy,tri,holes,settings,box):
+    """Bisect the longest edges of triangles near drilled barrels, including both neighbors."""
+    required={"margin_mm","passes"}
+    if not isinstance(settings,dict) or not required<=set(settings)<=required|{"target_mm"}:
+        raise ValueError("via_refine requires margin_mm and passes.")
+    margin=_positive(settings["margin_mm"],"via_refine margin_mm")
+    target=_positive(settings["target_mm"],"via_refine target_mm") if "target_mm" in settings else 0
+    passes=settings["passes"]
+    if type(passes)!=int or not 1<=passes<=5:
+        raise ValueError("Use 1 to 5 via refinement passes.")
+    zones=[]
+    for via,_ in holes:
+        radius=max([via.drill,*via.pad_diameters_mm.values()])/2
+        if via.backdrill_bore is not None:
+            radius=max(radius,(via.backdrill_bore.bounds[2]-via.backdrill_bore.bounds[0])/2)
+        zones.append(sh.Point(via.center).buffer(radius+margin))
+    if not zones:
+        return xy,tri
+    zone=sh.union_all(zones)
+    if not sh.contains_properly(box,zone):
+        raise ValueError("Via refinement reaches a boundary. Widen the cutout or reduce margin_mm.")
+    sh.prepare(zone)
+    for _ in range(passes):
+        active=tri[sh.intersects(zone,sh.polygons(xy[tri]))]
+        edges=active[:,[[0,1],[1,2],[0,2]]]
+        lengths=np.linalg.norm(xy[edges[:,:,0]]-xy[edges[:,:,1]],axis=2)
+        marked=edges[np.arange(len(edges)),lengths.argmax(axis=1)]
+        marked=np.unique(marked[lengths.max(axis=1)>target],axis=0)
+        if not len(marked):
+            break
+        # Keep the two terminal meshes intact even on coarse bordering cells.
+        x=xy[marked,0]
+        marked=marked[~((x[:,0]==x[:,1]) & np.isin(x[:,0],(xy[:,0].min(),xy[:,0].max())))]
+        if not len(marked):
+            raise ValueError("No interior edges for local via refinement.")
+        if len(tri)+2*len(marked)>11000:
+            raise MeshLimitError("Local via refinement exceeds the planar triangle budget.")
+        mid={tuple(edge):i+len(xy) for i,edge in enumerate(marked)}
+        # Split each original edge once in both incident triangles. Process
+        # longer diagonals first to limit skew in multiply marked cells.
+        cells=[]
+        for a,b,c in tri:
+            parts=[(a,b,c)]
+            cuts=[e for e in ((a,b),(b,c),(a,c)) if e in mid]
+            for u,v in sorted(cuts,key=lambda e:np.linalg.norm(xy[e[0]]-xy[e[1]]),reverse=True):
+                cell=next(t for t in parts if u in t and v in t)
+                parts.remove(cell)
+                w=next(i for i in cell if i!=u and i!=v)
+                m=mid[u,v]
+                parts.extend(((u,m,w),(m,v,w)))
+            cells.extend(parts)
+        xy=np.vstack((xy,xy[marked].mean(axis=1)))
+        # Same coordinate-based prism diagonals as the original extrusion.
+        order=np.lexsort((xy[:,1],xy[:,0]))
+        xy=xy[order]
+        tri=np.sort(np.argsort(order)[cells],axis=1)
+    return xy,tri
+
+
 def _geometry(spec):
     board=Board(spec)
     inventory=board.inventory()
@@ -98,6 +157,8 @@ def _geometry(spec):
     unstructured=spec.get("volume_mesher","extruded")=="gmsh"
     if spec.get("volume_mesher","extruded") not in ("extruded","gmsh"):
         raise ValueError("Choose extruded or gmsh volume_mesher.")
+    if unstructured and "via_refine" in spec:
+        raise ValueError("via_refine requires the extruded mesher.")
     anchored=spec.get("anchor_grid",False)
     if type(anchored)!=bool or anchored and unstructured:
         raise ValueError("anchor_grid requires a boolean and the extruded mesher.")
@@ -150,6 +211,8 @@ def _geometry(spec):
     xy,tri,_=_planar(pieces,{},pitch,background=not anchored)
     if not np.allclose([*xy.min(axis=0),*xy.max(axis=0)],box.bounds,atol=2e-6,rtol=0):
         raise ValueError("Window coordinates failed mesh checks.")
+    if "via_refine" in spec:
+        xy,tri=_via_mesh(xy,tri,holes,spec["via_refine"],box)
     return board,metal,holes,xy,tri
 
 
@@ -729,7 +792,7 @@ def solve(spec,out=None,*,bank=False):
     s=shift_reference(np.array(samples),f,delays)
     result=dict(frequency_hz=f.tolist(),s_real=s.real.tolist(),s_imag=s.imag.tolist(),z0_ohm=z0,
                 field_frequency_hz=float(f[0]),window_mm=spec["bounds_mm"],dielectrics=media,
-                mesh=dict(mean_ratio=quality_stats,anchor_grid=spec.get("anchor_grid",False),
+                mesh=dict(mean_ratio=quality_stats,via_refine=spec.get("via_refine"),anchor_grid=spec.get("anchor_grid",False),
                           large_mesh=large,volume_mesher=spec.get("volume_mesher","extruded"),peak_factor_nnz=max(nnz.values()),tetrahedra=len(cells),free_edges=len(free),copper_facets=coverage,barrel_facets=barrels,
                           material_ids={i:m["name"] for i,m in enumerate(media)}),
                 shield=shield_info,ports=ports,removed_delay_ps=delays,max_relative_residual=max(residual.values()),

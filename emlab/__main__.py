@@ -188,6 +188,22 @@ def _execute(args,source,out,kind,spec,hashes,event):
             result["conditioning"]=params
         if kind=="autopair":
             result["route_plan"]=details["route_plan"]
+            for index,section in enumerate(result["route_plan"]["sections"],1):
+                audit=section.get("line_audit")
+                if audit:
+                    extra.append(dict(name=f"Section {index} uniform line versus Maxwell",
+                                      x=f/1e9,xunit="GHz",yunit="absolute complex error",
+                                      lines={key:audit[key] for key in ("reflection","transmission","conversion")}))
+                study=section.get("via_convergence")
+                if not study:
+                    continue
+                history=study["history"][1:]
+                ratios={key:[row["change"][key]/limit for row in history]
+                        for key,limit in study["limits"].items()}
+                ratios["Limit"]=[1.]*len(history)
+                extra.append(dict(name=f"Section {index} via refinement relative to limits",
+                                  x=[row["free_edges"] for row in history],xunit="edges",yunit="ratio",
+                                  lines=ratios))
         if kind=="route":
             result["route"]=details["route_metadata"]
         if kind=="cutout":

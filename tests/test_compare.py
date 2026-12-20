@@ -36,6 +36,8 @@ def test_compare_polarity_and_grid(tmp_path):
     assert run()["outside_targets"]==0
     wrong=run(order=[1,3,7,5])
     assert wrong["outside_targets"]==1
+    html=(tmp_path/"report.html").read_text(encoding="utf8")
+    assert 'class="Fail"' in html and "phase_deg at" in html and "B vs A" in html
     assert wrong["comparisons"]["B"]["peaks"]["phase_deg"]["value"]==pytest.approx(180)
     f,s,z=network.read(item["file"],item["order"])
     file=tmp_path/"short.s4p"

@@ -1,0 +1,56 @@
+{
+  "cutout": {
+    "board": "examples/transition.kicad_pcb",
+    "nets": [
+      "DP+",
+      "DP-"
+    ],
+    "reference_net": "GND",
+    "bounds_mm": [
+      1.5,
+      0.9,
+      6.5,
+      4.1
+    ],
+    "frequency_hz": [
+      2000000000.0,
+      3200000000.0,
+      4000000000.0,
+      6000000000.0,
+      9000000000.0
+    ],
+    "mesh_mm": 0.34,
+    "air_mm": 0.7,
+    "curve_tolerance_mm": 0.012,
+    "port_mode": "wave",
+    "port_refinements": 2,
+    "conductor": "perturbation",
+    "plating_mm": 0.02,
+    "near_layers": [
+      "F.Cu",
+      "In1.Cu"
+    ],
+    "far_layers": [
+      "B.Cu",
+      "In1.Cu"
+    ],
+    "large_mesh": true,
+    "via_refine": {
+      "margin_mm": 0.16,
+      "target_mm": 0.105,
+      "passes": 3
+    }
+  },
+  "references": [
+    {
+      "file": "runs/autopair_local/channel.s4p",
+      "order": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "name": "Local hybrid"
+    }
+  ]
+}

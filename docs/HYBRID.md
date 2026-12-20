@@ -83,3 +83,74 @@ The full-window comparison at 4 GHz differs by 0.0076 dB in insertion
 loss and 1.20 degrees in phase. The complex reflection difference of
 0.0132 exceeds the default 0.01 target. Neither solver is a measured
 reference. Check boundary positions and mesh convergence independently.
+
+## Local via convergence
+
+The single-pair [example](../examples/autopair_local.json) finds a bend and
+two vias, solves the connected discontinuity with wave ports, and cascades
+the resulting four-port between two uniform lines. Select **Hybrid route
+with via refinement** in the workbench or run both commands in order.
+
+```sh
+python -m emlab autopair examples/autopair_local.json -o runs/autopair_local
+python -m emlab compare examples/autopair_local_compare.json -o runs/autopair_local_compare
+```
+
+Set via_convergence in the top-level autopair study. Use positive margin_mm
+and target_mm as in [local barrel meshing](CUTOUT.md#local-refinement-around-plated-barrels).
+Choose 2 to 5 max_passes and at least two required_changes. Set all four
+limits. Reflection, transmission and conversion use peak absolute complex
+differences over both differential drives. Delay uses the worst change in
+interval group delay in ps. Use three or more direct samples with adequate
+phase resolution. Fixed window.via_refine and adaptive frequency sweeps
+are incompatible with automatic local convergence.
+
+Each window containing barrels starts on the original mesh. The solver
+requires increasing free edges, consecutive changes below or equal to
+limits, and passing reciprocity and passivity screens. A failed window
+stops the cascade. Windows without barrels are solved once. In summary.json
+inspect route_plan.sections for the history of each window. The chosen
+local settings are also recorded in model.json under section_inputs.
+The eight-pair workflow accepts fixed via_refine only.
+
+Optional line_audit_mm checks a centered sample of each uniform section,
+capped at its length. The solver compares the original quasi-TEM cross
+section with a Maxwell cutout at the same planes and reference impedance.
+It inherits the window's port and conductor models, omits the transition
+refinement boxes, and uses the actual signal and return layers. These
+checks are diagnostic. They leave the channel response unchanged.
+
+In the example, three via refinements increase the local solve from
+11,104 to 24,681 free edges. All three changes pass. At 9 GHz the
+full-window comparison still misses the default complex reflection
+and phase limits (0.02446 and 2.77 degrees). The longer uniform lead
+alone differs by 0.01621 in reflection. Local mesh stability cannot
+establish agreement between the two models. Check terminal resolution,
+dielectric subdivisions, foil treatment and join positions before using
+this workflow on a design. Both simulations use synthetic geometry.
+
+### Fixed-mesh diagnostic
+
+Repeat the model comparison with anchored transverse constraints, a
+0.06 mm edge offset and two cells per dielectric. This run fixes the
+via pass count at three so both models use the same refinement policy.
+
+```sh
+python -m emlab autopair examples/autopair_fixed.json -o runs/autopair_fixed
+python -m emlab compare examples/autopair_fixed_compare.json -o runs/autopair_fixed_compare
+```
+
+| Peak difference over five samples, 2 to 9 GHz | Original grid with local refinement | Fixed finer grid |
+|---|---:|---:|
+| Insertion loss (dB) | 0.01429 | 0.01302 |
+| Complex reflection (linear) | 0.02446 | 0.01055 |
+| Transmission phase (degrees) | 2.768 | 0.331 |
+| Forward group delay (ps) | 0.890 | 0.101 |
+
+The finer comparison still exceeds the 0.01 reflection limit at 9 GHz.
+The fixed case is a diagnostic only. Applying the automatic policy from
+autopair_local.json to the finer window fails the three-change rule.
+The second local pass changes reflection by 0.02718 and transmission
+by 0.02398, above the 0.02 limits. Only the next two changes pass.
+The lead audits and full-window comparison measure different effects.
+Neither can substitute for a measurement on characterized hardware.

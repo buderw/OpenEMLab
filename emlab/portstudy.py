@@ -9,7 +9,7 @@ from . import board, cutout, network, pair, report, routes
 
 _TERMS={"SDD11":(0,0),"SDD22":(1,1),"SDD21":(1,0),"SDD12":(0,1),
         "SCD21":(3,0),"SCD12":(2,1),"SCD11":(2,0),"SCD22":(3,1)}
-_MESH={"mesh_mm","cells_per_ply","edge_refinement_mm","port_refinements","refine"}
+_MESH={"mesh_mm","cells_per_ply","edge_refinement_mm","port_refinements","refine","via_refine"}
 
 
 def _reference(cfg,cells):

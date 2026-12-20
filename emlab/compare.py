@@ -92,7 +92,7 @@ def solve(spec,out):
     if base is not None:
         for option in [dict(name="Base"),*variants]:
             if set(option)-{"name","mesh_mm","cells_per_ply","air_mm","curve_tolerance_mm","refine",
-                            "volume_mesher","edge_refinement_mm","ply_grading","port_refinements","port_mode","sidewalls"}:
+                            "volume_mesher","via_refine","edge_refinement_mm","ply_grading","port_refinements","port_mode","sidewalls"}:
                 raise ValueError("Only mesh, curve tolerance, air, feed and boundary settings may vary.")
             settings={k:v for k,v in option.items() if k!="name"}
             start=perf_counter()
@@ -149,8 +149,18 @@ def solve(spec,out):
     anchor=next(iter(samples))
     comparisons={}
     rows=[]
+    checks=[]
     for name in list(samples)[1:]:
         metrics,comparisons[name]=assess(anchor,name)
+        check=comparisons[name]
+        for key,limit in limits.items():
+            peak=check["peaks"][key]
+            checks.append(dict(comparison=f"{name} vs {anchor}",metric=f"{key} at {peak['frequency_Hz']/1e9:g} GHz",
+                               value=peak["value"],limit=limit,passed=peak["value"]<=limit))
+        if not check["away_from_nulls"]:
+            checks.append(dict(comparison=f"{name} vs {anchor}",metric="Peak insertion loss (dB, must be below 60)",
+                               value=float(max(traces[k]["insertion_loss_dB"].max() for k in (anchor,name))),
+                               limit=60.,passed=False))
         for i,hz in enumerate(f):
             rows.append([name,hz,*[vals[i] for vals in metrics.values()]])
     with (Path(out)/"comparison.csv").open("w",newline="",encoding="utf8") as stream:
@@ -182,5 +192,5 @@ def solve(spec,out):
              ("return_loss_near_dB","Near return loss","dB"),("return_loss_far_dB","Far return loss","dB"),
              ("Scd21_dB","Differential to common","dB"),("group_delay_ps","Group delay","ps")]:
         charts.append(dict(name=label,x=f/1e9,xunit="GHz",yunit=unit,lines={k:v[key] for k,v in traces.items()}))
-    report.render(Path(out)/"report.html","Channel comparison",result,charts)
+    report.render(Path(out)/"report.html","Channel comparison",result,charts,acceptance=checks)
     return result

@@ -87,3 +87,26 @@ This estimates sensitivity of a static terminal model. It cannot detect every pr
 Use `anchor_grid: true` to place transverse constraints at the conductor boundaries on the two terminal faces and at any edge offsets. Each remaining gap is bisected until its width is at most mesh_mm. The solver partitions the full longitudinal span into equal intervals of at most mesh_mm. This keeps the transverse constraints in place as pitch decreases for fixed geometry and edge offsets. Longitudinal lines and the tetrahedral mesh can still move between levels. Small gaps can create narrow elements. Inspect element quality, compare successive complex S values and check vertical resolution independently.
 
 Set `large_mesh: true` to opt into up to 65,000 tetrahedra and 65,000 free edges for one differential pair with the extruded mesher and one frequency worker. The original limits remain the default. Factorization memory depends strongly on connectivity and ordering. Start small, allow several minutes and check available memory before using this option. See the [validation cases](PORTSTUDY.md#anchored-mesh-studies).
+
+## Local refinement around plated barrels
+
+On an extruded cutout use a fixed refinement such as
+`"via_refine": {"margin_mm": 0.16, "target_mm": 0.105, "passes": 3}`.
+For each plated barrel the mesher takes the largest known circular land,
+drill or backdrill radius and adds the margin. Footprint pins without
+circular land dimensions use the bore, so include extra margin for the
+actual pad and antipad. All regions must fit strictly inside the window.
+All barrels, including local returns, participate. Overlapping regions
+are combined. A window without barrels retains its original mesh.
+
+Each pass marks the longest edge of each triangle intersecting this
+region if longer than target_mm, then bisects that edge on both sides.
+The terminal face subdivisions remain fixed. Use 1 through 5 passes.
+Omitting target_mm marks eligible edges regardless of length. The
+threshold is a stopping rule for marking. Short edges, cells outside the
+region and frozen terminal edges may still limit accuracy. Refinement
+extends through the stack in Z. Vary cells_per_ply separately. Gmsh
+uses its own local refinement boxes.
+
+Use the [hybrid workflow](HYBRID.md#local-via-convergence) to test
+successive changes or vary via_refine between cutout studies in compare.
