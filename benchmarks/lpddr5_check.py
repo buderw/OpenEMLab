@@ -29,7 +29,20 @@ CASES = {
 }
 
 
-def run(folder, backend, compare_only):
+def interface_cases():
+    # Change edge resolution on both ends, preserving conductor geometry.
+    common = dict(port_mode="quasi_tem",port_refinements=5,local_port_mesh=True,
+                  edge_refinement_mm=[.0127,.0381])
+    for prefix,pitch,span in (("strip",.45,.075),("check",.42,.10)):
+        for key in ("step60","bridge60","end60"):
+            yield prefix+key, CASES[key], dict(common,mesh_mm=pitch,port_strip_mm=span)
+    control = dict(common,bisect_mesh=False,anchor_grid=True,reduce_to_reference_planes=True,
+                   air_cells=12,cells_per_ply=5,mesh_mm=.21)
+    yield "anchorline", CASES["bridge60"], control
+    yield "shortanchor", CASES["bridge60"], dict(control,bounds_mm=[0,0,1.71,2])
+
+
+def run(folder, backend, compare_only, interfaces=False):
     def execute(kind, key, spec):
         source = folder/(key+".json")
         source.write_text(json.dumps(spec, indent=2))
@@ -39,10 +52,14 @@ def run(folder, backend, compare_only):
     def block(key):
         return dict(file=(folder/key/"channel.s4p").as_posix(), order=[1,2,3,4])
 
-    for name,(window,pitch,dz,air) in CASES.items():
+    jobs = [(name,settings,{}) for name,settings in CASES.items()]
+    if interfaces:
+        jobs.extend(interface_cases())
+    for name,(window,pitch,dz,air),extra in jobs:
         case = json.loads((folder/window/"fine.json").read_text())
         case.update(mesh_mm=pitch, max_dielectric_step_mm=dz, air_cells=air,
                     bisect_mesh=True, backend=backend, max_free_edges=160000, max_tetrahedra=150000)
+        case.update(extra)
         if compare_only:
             manifest=json.loads((folder/name/"manifest.json").read_text())
             for path in (folder/(name+".json"),Path(case["board"])):
@@ -69,9 +86,20 @@ def run(folder, backend, compare_only):
     }.items():
         execute("cascade",name,dict(segments=segments))
     compare(folder)
+    if interfaces:
+        grid=json.loads((folder/"bridge"/"fine.json").read_text())["frequency_hz"]
+        execute("cascade","line2d",dict(frequency_hz=grid,segments=[line]))
+        half = dict(line,pair=dict(line["pair"],length_mm=1.71))
+        execute("cascade","short2d",dict(frequency_hz=grid,segments=[half]))
+        for prefix in ("","strip","check"):
+            left,right = block(prefix+"step60"),block(prefix+"end60")
+            for suffix,center in (("hybrid",line),("full",block(prefix+"bridge60")),
+                                  ("control",block("anchorline"))):
+                execute("cascade",prefix+suffix,dict(segments=[left,center,right]))
+        compare(folder,interfaces=True)
 
 
-def compare(folder):
+def compare(folder,interfaces=False):
     charts = []
     summary = dict(scope="RDQS0 via-to-via section, 7.53 mm longitudinal span. Excludes package launch and connector.",
                    limits="Numerical cross-check only. Sheet PEC, no mask or roughness. Adjacent traces truncated. Mesh and port effects remain.")
@@ -83,6 +111,16 @@ def compare(folder):
         ("Window width", {"b1":"2.09 mm","bw":"3.30 mm"}),
         ("First transition", {"b1":"80 µm","step60":"60 µm","step45":"45 µm","step40":"40 µm"}),
     ]
+    if interfaces:
+        summary["comparison"]="Change only the middle section within each connected comparison. Control uses a separately refined straight 3D mesh."
+        groups = [
+            ("Straight 3.42 mm",{"line2d":"2D","anchorline":"3D control"}),
+            ("Straight 1.71 mm",{"short2d":"2D","shortanchor":"3D control"}),
+            ("Original connections",{"full":"All 3D","hybrid":"2D middle"}),
+            ("Local strips 75 µm",{"stripfull":"All 3D","striphybrid":"2D middle","stripcontrol":"3D control middle"}),
+            ("Local strips 100 µm",{"checkfull":"All 3D","checkhybrid":"2D middle","checkcontrol":"3D control middle"}),
+            ("Hybrid mesh sensitivity",{"striphybrid":"75 µm","checkhybrid":"100 µm"}),
+        ]
     for group, names in groups:
         matrices = {}
         for key,label in names.items():
@@ -95,6 +133,9 @@ def compare(folder):
         for row,metric in ((1,"SDD21"),(0,"SDD11")):
             lines = {k:20*np.log10(np.maximum(1e-15,abs(v[:,row,0]))) for k,v in matrices.items()}
             charts.append(dict(name=f"{group} · {metric}",x=f/1e9,xunit="GHz",yunit="dB",lines=lines))
+            if interfaces and row==1:
+                phase={k:np.rad2deg(np.unwrap(np.angle(v[:,row,0]))) for k,v in matrices.items()}
+                charts.append(dict(name=f"{group} · transmission phase",x=f/1e9,xunit="GHz",yunit="deg",lines=phase))
             comparisons=list(zip(lines,list(lines)[1:]))
             if group=="Same mesh settings":
                 comparisons.append(("One volume","2D middle line"))
@@ -102,9 +143,12 @@ def compare(folder):
                 delta = abs(lines[a]-lines[b])
                 summary[f"{group} · {a} vs {b} · {metric}"] = dict(
                     max_dB=float(delta.max()),at_GHz=float(f[delta.argmax()]/1e9),
+                    max_phase_difference_deg=float(abs(np.angle(matrices[a][:,row,0]*
+                        matrices[b][:,row,0].conj(),deg=True)).max()),
                     max_complex=float(abs(matrices[a][:,row,0]-matrices[b][:,row,0]).max()))
-    report.render(folder/"sensitivity.html","LPDDR5 RDQS0 · numerical sensitivity",summary,charts)
-    (folder/"sensitivity.json").write_text(json.dumps(summary,indent=2))
+    stem="interfaces" if interfaces else "sensitivity"
+    report.render(folder/(stem+".html"),"LPDDR5 RDQS0 · "+stem,summary,charts)
+    (folder/(stem+".json")).write_text(json.dumps(summary,indent=2))
 
 
 if __name__=="__main__":
@@ -112,5 +156,6 @@ if __name__=="__main__":
     parser.add_argument("--folder",type=Path,default=Path("runs/lp5"))
     parser.add_argument("--backend",choices=["cpu","cuda","auto"],default="cuda")
     parser.add_argument("--reuse-cutouts",action="store_true")
+    parser.add_argument("--interfaces",action="store_true",help="Include two port meshes and two straight controls.")
     args=parser.parse_args()
-    run(args.folder,args.backend,args.reuse_cutouts)
+    run(args.folder,args.backend,args.reuse_cutouts,args.interfaces)

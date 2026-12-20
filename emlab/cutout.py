@@ -177,12 +177,19 @@ def _geometry(spec):
                 raise ValueError("Cut boundary intersects backdrill.")
             pieces.append((None,via.backdrill_bore))
     # Align transverse refinement with strip edges at both end planes.
+    span=spec.get("port_strip_mm")
+    if "port_strip_mm" in spec:
+        span=_positive(span,"port_strip_mm")
+        if "edge_refinement_mm" not in spec or 2*span>=x1-x0:
+            raise ValueError("port_strip_mm needs edge_refinement_mm and two disjoint end regions.")
     if "edge_refinement_mm" in spec:
         offsets=spec["edge_refinement_mm"]
         if not isinstance(offsets,list) or not 1<=len(offsets)<=8:
             raise ValueError("Use 1..8 positive edge offsets.")
         ys=set()
         for x in (x0,x1):
+            if span:
+                ys=set()
             edge=sh.LineString([(x,y0),(x,y1)])
             for (net,_),shape in metal.items():
                 if net not in spec["nets"]:
@@ -194,7 +201,11 @@ def _geometry(spec):
                     for distance in offsets:
                         step=_positive(distance,"edge refinement offset")
                         ys.update([round(y-step,6),round(y+step,6)])
-        pieces.extend((None,sh.box(x0,y0,x1,y)) for y in sorted(ys) if y0<y<y1)
+            if span:
+                a,b=(x0,x0+span) if x==x0 else (x1-span,x1)
+                pieces.extend((None,sh.box(a,y0,b,y)) for y in sorted(ys) if y0<y<y1)
+        if not span:
+            pieces.extend((None,sh.box(x0,y0,x1,y)) for y in sorted(ys) if y0<y<y1)
     # Grid tiles add constraints only. The window already selects every face.
     for region in spec.get("refine",[]):
         a,b,c,d=map(float,region["bounds_mm"])

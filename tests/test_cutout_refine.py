@@ -48,3 +48,30 @@ def test_refinement_controls(settings):
 def test_mesh_budget_before_solve():
     with pytest.raises(cutout.MeshLimitError,match="Requested"):
         cutout.solve(study(max_tetrahedra=10))
+
+
+@pytest.mark.parametrize("changes",[
+    {"port_strip_mm":.1},
+    {"edge_refinement_mm":[.01],"port_strip_mm":True},
+    {"edge_refinement_mm":[.01],"port_strip_mm":2.0},
+])
+def test_bad_port_strips(changes):
+    with pytest.raises(ValueError,match="port_strip_mm"):
+        cutout.solve(study(**changes))
+
+
+def test_local_strip_edges():
+    spec=study(port_strip_mm=.08,edge_refinement_mm=[.017],
+               port_mode="quasi_tem",local_port_mesh=True,port_refinements=4,
+               large_mesh=True)
+    _,metal,_,xy,_=cutout._geometry(spec)
+    for x,direction in ((12,1),(16,-1)):
+        from shapely import LineString
+        y=metal["DP+","F.Cu"].intersection(LineString([(x,9.11),(x,11.31)])).bounds[1]
+        on_offset=xy[np.isclose(xy[:,1],y-.017,rtol=0,atol=1e-6),0]
+        assert np.isclose(on_offset,x).any()
+        assert np.isclose(on_offset,x+direction*.08).any()
+    r=cutout.solve(spec)
+    assert r["max_relative_residual"]<1e-7
+    for port in r["ports"][::2]:
+        assert len(port["port_refinement"]["levels"])==5
