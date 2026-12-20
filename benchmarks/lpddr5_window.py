@@ -76,24 +76,29 @@ def crop(b, folder, window="original"):
         (folder/(name+".json")).write_text(json.dumps(dict(study,**options),indent=2))
 
 
+def load_board(path):
+    # This crop is specific to this revision. The copper text at y=67.95
+    # and footprint graphics near y=65 lie outside the window. Never apply
+    # this exception to a different design or a different revision.
+    data=path.read_bytes()
+    digest="0599e2f4bd58646c383337e14e19ac4b8eecf3604baff3d492a6391f260c89e2"
+    if digest not in {hashlib.sha256(d).hexdigest() for d in (data,data.replace(b"\r\n",b"\n"))}:
+        raise ValueError("Use the pinned Antmicro board revision.")
+    source=Board(dict(board=path))
+    inventory=source.inventory()
+    if inventory["unmodeled"]!={"gr_text":1,"fp_poly":23}:
+        raise ValueError("Unexpected copper graphics.")
+    source.build(set(inventory["named_nets"]))
+    return source
+
+
 if __name__=="__main__":
     args=argparse.ArgumentParser(description=__doc__)
     args.add_argument("board",type=Path)
     args.add_argument("--out",type=Path,default=Path("runs/lp5"))
     args.add_argument("--all",action="store_true",help="Also prepare the wider control and second transition.")
     options=args.parse_args()
-    # This crop is specific to this revision. The copper text at y=67.95
-    # and footprint graphics near y=65 lie outside the window. Never apply
-    # this exception to a different design or a different revision.
-    data=options.board.read_bytes()
-    digest="0599e2f4bd58646c383337e14e19ac4b8eecf3604baff3d492a6391f260c89e2"
-    if digest not in {hashlib.sha256(d).hexdigest() for d in (data,data.replace(b"\r\n",b"\n"))}:
-        raise ValueError("Use the pinned Antmicro board revision.")
-    source=Board(dict(board=options.board))
-    inventory=source.inventory()
-    if inventory["unmodeled"]!={"gr_text":1,"fp_poly":23}:
-        raise ValueError("Unexpected copper graphics.")
-    source.build(set(inventory["named_nets"]))
+    source=load_board(options.board)
     crop(source,options.out)
     if options.all:
         for window in ("wide","second","joined","bridge"):

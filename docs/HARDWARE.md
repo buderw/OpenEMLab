@@ -1,5 +1,8 @@
 # Correlation with measured PCBs
 
+See [open meanders and VNA reflection](MEANDERS.md) for two direct
+3D open-trace comparisons and their measurement limitations.
+
 See the [public coupon inventory](COUPONS.md) for additional measured channels, foil comparisons and geometry sources.
 
 Run these optional benchmarks in the Python environment from the project root.

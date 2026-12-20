@@ -461,12 +461,12 @@ def _audit_port(history, selected, tolerance):
     return result
 
 
-def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
+def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,*,open_end=False):
     from .portfield import project
     netlist=spec["nets"]
     ref=spec["reference_net"]
     n=len(netlist)
-    if not 2<=n<=32 or len(set([*netlist,ref]))!=n+1:
+    if not (1 if open_end else 2)<=n<=32 or len(set([*netlist,ref]))!=n+1:
         raise ValueError("Select 1 to 16 pairs of distinct signal nets and a separate reference net.")
     x0,y0,x1,y1=spec["bounds_mm"]
     i,j,k=mesh.facets[:,pec]
@@ -492,7 +492,8 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
     mode=spec.get("port_mode","auto")
     if mode not in ("auto","single","split","quasi_tem","wave"):
         raise ValueError("Choose auto, single, split, quasi_tem or wave port_mode.")
-    for x,end in [(x0,"near"),(x1,"far")]:
+    ends=[(x0,"near")] if open_end else [(x0,"near"),(x1,"far")]
+    for x,end in ends:
         layers=spec[end+"_layers"]
         if len(layers) not in (2,3) or len(set(layers))!=len(layers):
             raise ValueError("Supply signal and one or two adjacent reference layers.")
@@ -581,7 +582,7 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
             columns.extend(profile.T)
             for row,values in zip(info[-n:],cap):
                 row["port_capacitance_F_per_m"]=values.tolist()
-    if returns[0]!=returns[1] or len(set(signals))!=n or signals[:n]!=signals[n:] or returns[0].intersection(signals):
+    if (not open_end and (returns[0]!=returns[1] or signals[:n]!=signals[n:])) or len(set(signals))!=n or returns[0].intersection(signals):
         raise ValueError("Disconnected or shorted signal and return paths within the cutout.")
     return np.column_stack(columns),info,wave
 
@@ -652,9 +653,12 @@ def _perturb(basis,free,fields,surfaces,smooth,index,freq,z0):
     return correction,control,fractions
 
 
-def solve(spec,out=None,*,bank=False,bus=False):
+def solve(spec,out=None,*,bank=False,bus=False,open_end=False):
     count=len(spec["nets"])
-    if (count%2 and not bus) or not 2<=count<=(32 if bank or bus else 2):
+    if open_end:
+        if count!=1 or bank or bus or spec.get("port_mode")=="wave" or spec.get("conductor","pec")!="pec":
+            raise ValueError("Open-end extraction requires one PEC trace with a static feed.")
+    elif (count%2 and not bus) or not 2<=count<=(32 if bank or bus else 2):
         raise ValueError("Use one pair in cutout or 1 to 16 pairs in a channel cutout section.")
     lossy=spec.get("conductor","pec")=="perturbation"
     if not lossy and (spec.get("conductor","pec")!="pec" or any(k in spec for k in
@@ -706,10 +710,15 @@ def solve(spec,out=None,*,bank=False,bus=False):
         raise ValueError(f"max_free_edges must be an integer from 1 through {edge_limit}.")
     if len(free)>budget:
         raise MeshLimitError(f"Mesh has {len(free)} edges. Reduce mesh size below {budget} unconstrained edges for local direct solve.")
-    for end,x in zip(("near","far"),spec["bounds_mm"][::2]):
+    if open_end:
+        x0,y0,x1,y1=spec["bounds_mm"]
+        walls_xy=sh.LineString([(x0,y0),(x1,y0),(x1,y1),(x0,y1)])
+        if any(p.intersects(walls_xy) for (net,_),p in metal.items() if net==spec["nets"][0]):
+            raise ValueError("Keep the open trace inside the window except at the near feed.")
+    for end,x in zip(("near",) if open_end else ("near","far"),spec["bounds_mm"][::2]):
         if end+"_layers" not in spec:
             spec[end+"_layers"]=_infer_layers(spec,metal,board.layers,x)
-    G,ports,wave=_feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media)
+    G,ports,wave=_feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,open_end=open_end)
     K=asm(stiffness,basis)[free][:,free]
     terms=[]
     for i,mat in enumerate(media):
@@ -838,7 +847,7 @@ def solve(spec,out=None,*,bank=False,bus=False):
         if i==0 and out is not None:
             import meshio
             vector=np.zeros(basis.N,complex)
-            vector[free]=(fields[:,0]-fields[:,1])/np.sqrt(2)
+            vector[free]=fields[:,0] if open_end else (fields[:,0]-fields[:,1])/np.sqrt(2)
             electric=basis.interpolate(vector).mean(axis=-1).T
             meshio.write_points_cells(Path(out)/"field.vtu",xyz,[("tetra",cells)],
                 cell_data={"material_id":[tags],"mean_ratio":[quality],"E_real_V_m":[electric.real],"E_imag_V_m":[electric.imag]})

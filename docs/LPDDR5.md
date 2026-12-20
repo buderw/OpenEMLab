@@ -25,6 +25,36 @@ in dB and absolute complex S over 11 samples from 3 to 8 GHz. Use
 `--reuse-cutouts` with the same backend to redo the cascades from prior solves.
 This checks input hashes and settings. Rerun without that flag after solver changes.
 
+## Screen the entire board in one command
+
+With the same checkout, run the following from the project root.
+
+```sh
+python -m benchmarks.lpddr5_bus runs/lp5src/lpddr5-testbed.kicad_pcb
+```
+
+This board-specific study reads both channels and reset from KiCad.
+It identifies 75 conductors and 186 package and edge contacts.
+Separate inputs and additional monitor taps can give a conductor three
+ports. Read `runs/lp5bus/ports.csv` before assigning sources and loads.
+Every port has a 50 ohm single-ended reference. Port numbers are one-based,
+grouped by signal with U1 first. The length column is the sum over all
+modeled trace branches for the signal, repeated for each of its contacts.
+
+The script derives per-layer propagation from isolated cross-section
+solves, reuses those solutions across widths and frequencies, stamps
+transmission-line admittances and applies nominal series and shunt
+resistors. It uses the layout's DNP flags. Pads and vias are ideal nodes.
+Copper arcs retain their centerline lengths. The model assumes adjacent
+continuous reference planes. It omits return discontinuities, launches,
+bend effects, self-coupling of meanders and inter-signal coupling.
+The branch solver checks connectivity, reciprocity and sampled passivity.
+
+The resulting `screen.s186p` is block diagonal. Cross-signal zeros mean
+coupling was omitted. Do not use those zeros to evaluate crosstalk.
+The separate 3D studies below examine a smaller part of the same board.
+The [measured meander study](MEANDERS.md) uses a different board.
+
 ## Scope
 
 The four single-ended ports follow channel B RDQS0 from board Y 86.22 to
