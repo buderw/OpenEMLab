@@ -26,13 +26,14 @@ to identify the two eigenvectors V. Predict the intermediate channel as
     A V diag(exp(-gamma d), exp(+gamma d)) inverse(V)
 
 where d is the added backplane length beyond the short path, and gamma
-comes from the odd mode of emlab.pair. The two simulated cases use the
+comes from the odd mode of emlab.pair. The three simulated cases use the
 [existing model settings](../examples/twoline.json) and the same endpoint
 eigenvectors over the entire sweep. The nominal case has assumed geometry
-and materials. The calibrated case fits effective material and roughness
-parameters from endpoint data at 0.5 through 6 GHz. The interpolation
+and materials. The original fit uses effective material and roughness
+parameters from endpoint data at 0.5 through 6 GHz. The extended fit
+uses the same parameterization and 0.5 through 20 GHz. The interpolation
 control uses endpoint eigenvalues directly in place of simulated
-propagation. All three methods keep the short channel and assume shared
+propagation. All four methods keep the short channel and assume shared
 launches, reciprocal propagation and negligible common-mode coupling.
 These are hybrid channel predictions. They cannot establish standalone
 launch, via or 3D solver accuracy. The endpoint eigenvectors already
@@ -41,6 +42,7 @@ errors in simulated characteristic impedance.
 
 ## Measured comparison
 
+The baseline comparison uses the original calibration band.
 The full grid spans 10 MHz through 25 GHz. Scores below cover the 1,900
 samples above 6 GHz through 25 GHz. MAE denotes mean absolute error.
 Delay is measured minus predicted, estimated from the linear slope of
@@ -73,3 +75,26 @@ channel persists even with measured endpoint propagation. Investigate
 differences between the physical paths and their reference planes separately
 from high-frequency attenuation. The interpolation is a diagnostic prediction
 and is not independent hardware evidence.
+
+## Fit bandwidth sensitivity
+
+The extended fit uses the 20 GHz study boundary in examples/twoline.json.
+Both fits use the same geometry and the same assumed Huray radius. The
+intermediate channel is excluded from both calibrations. Evaluate the
+`extension` rows of band_scores.csv for the 500 samples strictly above
+20 GHz through 25 GHz. The `above_fit` rows overlap the extended training
+band. Endpoint measurements still supply launch information throughout.
+
+| Method | Mean absolute loss error (dB) | Peak loss error (dB) | Within 0.5 dB | Delay error (ps) |
+|---|---:|---:|---:|---:|
+| Nominal | 6.800 | 8.352 | 0% | 166.94 |
+| Fit through 6 GHz | 2.898 | 4.503 | 0% | 49.96 |
+| Fit through 20 GHz | 0.986 | 2.694 | 25.8% | 51.12 |
+| Endpoint interpolation | 0.614 | 1.514 | 40.8% | 46.66 |
+
+The extended fit still underpredicts loss by 0.790 dB on average. Its
+largest absolute error occurs at 20.57 GHz. All methods fail the proposed
+0.5 dB peak screen. Fitted roughness and dielectric parameters change
+substantially with the fit band. Keep them scoped to this effective
+model. Independent cross sections and material characterization are
+needed to separate geometry, dielectric and foil losses.

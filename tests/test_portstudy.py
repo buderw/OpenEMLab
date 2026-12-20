@@ -128,3 +128,63 @@ def test_require_consecutive_changes():
         s["control"]["required_changes"]=count
         with pytest.raises(ValueError,match="required_changes"):
             portstudy.solve(s)
+
+
+def auto_example():
+    return json.loads(Path("examples/portstudy_auto.json").read_text())
+
+
+def test_alternating_plan():
+    cfg=auto_example()["transition"]
+    levels=portstudy._plan(cfg)
+    assert [(round(5/x["mesh_mm"]),x["cells_per_ply"]) for x in levels]==[
+        (16,2),(20,2),(20,3),(24,3),(24,4),(28,4)]
+    for bad in (dict(levels=[]),dict(anchor_grid=False),
+                dict(auto_refine=dict(cfg["auto_refine"],column_step=0))):
+        with pytest.raises(ValueError,match="auto_refine"):
+            portstudy._plan(cfg|bad)
+
+
+@pytest.mark.parametrize("stop",["stable","level_limit","mesh_limit","control_failed"])
+def test_automatic_termination(monkeypatch,stop):
+    spec=auto_example()
+    original=portstudy.cutout.solve
+    calls=[]
+    def solve(job):
+        if job["board"]==spec["control"]["board"]:
+            return original(job)
+        calls.append(job)
+        if stop=="mesh_limit" and len(calls)==2:
+            raise portstudy.cutout.MeshLimitError("Budget exhausted")
+        m=np.zeros((len(job["frequency_hz"]),4,4))
+        m[:,:2,2:]=m[:,2:,:2]=np.eye(2)*.7
+        if stop=="level_limit":
+            m[:,0,0]=.15*(len(calls)%2)
+        return dict(frequency_hz=job["frequency_hz"],mesh=dict(free_edges=len(calls),tetrahedra=50),
+                    s_real=m,s_imag=m*0,warnings=[],max_relative_residual=1e-10)
+    monkeypatch.setattr(portstudy.cutout,"solve",solve)
+    if stop=="control_failed":
+        spec["limits"]["reflection"]=0.
+    result=portstudy.solve(spec)
+    info=result["refinement"]
+    assert info["stop"]==stop
+    assert bool(result["failed_checks"])==(stop!="stable")
+    assert ("cutout" in info)==(stop=="stable")
+    if stop=="stable":
+        assert info["cutout"]==calls[-1]
+        assert info["completed"]==len(calls)==4
+    elif stop=="mesh_limit":
+        assert info["completed"]==1
+    elif stop=="level_limit":
+        assert info["completed"]==6
+
+
+def test_edge_budget():
+    job=example()["control"]
+    job.update(job.pop("levels")[0])
+    with pytest.raises(portstudy.cutout.MeshLimitError):
+        portstudy.cutout.solve(dict(job,max_free_edges=1))
+    with pytest.raises(ValueError,match="max_free_edges"):
+        portstudy.cutout.solve(dict(job,max_free_edges=999999))
+    with pytest.raises(portstudy.cutout.MeshLimitError,match="Anchored grid"):
+        portstudy.cutout.solve(dict(job,anchor_grid=True,mesh_mm=.0001))

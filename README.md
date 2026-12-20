@@ -182,7 +182,9 @@ and **Via edge refinement** to check numerical sensitivity. Use
 obtained Touchstone files. The bundled references are synthetic. The coarse via
 examples expose convergence failures. Search for **Anchored via convergence**
 to repeat the test on finer grids. **Via volume convergence** also varies
-the dielectric subdivisions. These larger studies are opt-in and may take
+the dielectric subdivisions. **Automatic via refinement** alternates these
+steps and stops when a consecutive set of checks passes or a budget is
+reached. These larger studies are opt-in and may take
 several minutes. See the [measured backplane holdout](docs/FIELD_HOLDOUT.md)
 for a separate comparison with published hardware.
 

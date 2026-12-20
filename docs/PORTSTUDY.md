@@ -46,3 +46,31 @@ Within control or transition, set `required_changes` to the number of consecutiv
 * **Anchored via convergence** holds the depth mesh fixed. The first step from 12 to 16 longitudinal cells exceeds the reflection and transmission limits. All three subsequent steps through 20, 24 and 32 cells pass. Both the anchored grid and the maximum resolution changed relative to the old example.
 * **Via depth refinement** holds 16 longitudinal cells fixed. Moving from one to two subdivisions per dielectric changes transmission by about 0.0322, above the 0.02 limit. Moving from two to three changes it by about 0.00752. The first failure remains visible because this study checks both changes.
 * **Via volume convergence** alternates in-plane and depth refinement. All three changes passed at 2, 6 and 9 GHz. Across the three steps, peak absolute complex changes were 0.00703 in reflection, 0.00769 in transmission and 0.00619 in conversion. Peak delay change was 0.148 ps. The largest solve had 63,034 free edges. The simulated geometry uses lossless metal sheets and the same fixed air layers throughout. Agreement across these samples does not establish broadband accuracy, boundary independence or hardware agreement.
+
+## Automatic via refinement
+
+Run `python -m emlab portstudy examples/portstudy_auto.json -o runs/portstudy_auto`
+or select **Automatic via refinement** in the workbench. This is an opt-in
+global refinement study for an extruded transition. It may take several minutes.
+
+Replace the transition's manual levels with `auto_refine` from the
+[example](../examples/portstudy_auto.json) and enable `anchor_grid`.
+The solver starts with start_columns longitudinal intervals and
+start_cells_per_ply subdivisions per dielectric. It alternates adding
+column_step intervals and increasing each dielectric subdivision count
+by one. Decreasing XY pitch also refines transverse gaps as needed.
+
+Set max_levels from 3 through 8. Set required_changes to at least 2 and
+less than max_levels. The solver stops at the first window in which
+every change meets all four limits and the network samples satisfy the
+passivity and reciprocity screens. Both XY and depth must change in that
+window. Earlier errors remain visible. Check the chosen settings at
+additional frequencies and with different air and sidewall boundaries.
+
+An optional max_free_edges in the transition lowers the direct solver's
+edge budget. A budget failure before the first solve aborts the study.
+After a successful level, a mesh limit preserves previous results and
+marks the study incomplete. Check refinement.stop in summary.json.
+Only stable results include refinement.cutout, a direct cutout input
+with the selected mesh and frequencies. A failed straight reference,
+exhausted level count or exhausted mesh budget prevents selection.

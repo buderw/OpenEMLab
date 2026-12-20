@@ -1,0 +1,90 @@
+{
+  "control": {
+    "board": "examples/port_control.kicad_pcb",
+    "nets": [
+      "DP+",
+      "DP-"
+    ],
+    "reference_net": "GND",
+    "bounds_mm": [
+      2,
+      1.4,
+      6,
+      3.6
+    ],
+    "air_mm": 0.7,
+    "curve_tolerance_mm": 0.012,
+    "frequency_hz": [
+      2000000000.0,
+      4000000000.0,
+      6000000000.0,
+      8000000000.0,
+      9000000000.0
+    ],
+    "port_mode": "quasi_tem",
+    "ply_grading": "cosine",
+    "edge_refinement_mm": [
+      0.075
+    ],
+    "levels": [
+      {
+        "mesh_mm": 1.1,
+        "cells_per_ply": 1
+      },
+      {
+        "mesh_mm": 0.85,
+        "cells_per_ply": 2
+      },
+      {
+        "mesh_mm": 0.7,
+        "cells_per_ply": 3
+      }
+    ],
+    "port_refinements": 3
+  },
+  "reference_cells": 12,
+  "limits": {
+    "reflection": 0.02,
+    "transmission": 0.02,
+    "conversion": 0.01,
+    "delay_ps": 1.0
+  },
+  "transition": {
+    "board": "examples/transition.kicad_pcb",
+    "nets": [
+      "DP+",
+      "DP-"
+    ],
+    "reference_net": "GND",
+    "bounds_mm": [
+      1.5,
+      0.9,
+      6.5,
+      4.1
+    ],
+    "near_layers": [
+      "F.Cu",
+      "In1.Cu"
+    ],
+    "far_layers": [
+      "B.Cu",
+      "In1.Cu"
+    ],
+    "air_mm": 0.7,
+    "curve_tolerance_mm": 0.012,
+    "port_mode": "quasi_tem",
+    "port_refinements": 3,
+    "edge_refinement_mm": [
+      0.06
+    ],
+    "anchor_grid": true,
+    "large_mesh": true,
+    "required_changes": 3,
+    "auto_refine": {
+      "start_columns": 16,
+      "column_step": 4,
+      "start_cells_per_ply": 2,
+      "max_levels": 6
+    }
+  }
+}

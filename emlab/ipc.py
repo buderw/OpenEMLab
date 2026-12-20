@@ -338,6 +338,8 @@ def _convert(spec):
     pours=[]
     negative=spec.get("negative_planes",{})
     exclusions=defaultdict(list)
+    flash_count=defaultdict(int)
+    stroke_count=defaultdict(int)
     pads=defaultdict(dict)
     holes={}
     for block in step.findall("LayerFeature"):
@@ -417,14 +419,32 @@ def _convert(spec):
                 regions[net,layer].append(geom)
                 pads[center][layer]=(net,key,kind,w,h,angle,stack,group.get("padUsage"))
             for feature in group.findall("Features"):
+                primitives=("Circle","RectCenter","StandardPrimitiveRef")
+                if any(v.tag in primitives for v in feature):
+                    _only(feature,"Xform","Location",*primitives)
+                    kind,w,h=shape(feature)
+                    angle=rotation(feature)
+                    base=(sh.Point(0,0).buffer(w/2) if kind=="circle" else
+                          affinity.rotate(sh.box(-w/2,-h/2,w/2,h/2),-angle))
+                    locations=feature.findall("Location")
+                    if not locations:
+                        raise ValueError("Provide explicit flash locations.")
+                    for pos in locations:
+                        geom=affinity.translate(base,*xy(pos))
+                        if not profile.covers(geom):
+                            raise ValueError("Flash outside board profile")
+                        if source_layer in negative:
+                            exclusions[source_layer].append(geom)
+                            flash_count[source_layer]+=1
+                        else:
+                            pours.append((net,layer,geom))
+                    continue
                 _only(feature,"Location","Contour","Line","Arc")
                 location=xy(_one(feature,"Location")) if feature.find("Location") is not None else (0.,0.)
                 items=[v for v in feature if v.tag!="Location"]
                 if len(items)!=1:
                     raise ValueError("Expected one geometry per Features")
                 obj=items[0]
-                if source_layer in negative and obj.tag!="Contour":
-                    raise ValueError("Negative plane requires filled Contour exclusions")
                 if obj.tag in ("Line","Arc"):
                     if len(obj)!=1 or obj[0].tag not in ("LineDesc","LineDescRef"):
                         raise ValueError("Expected one line description")
@@ -447,6 +467,12 @@ def _convert(spec):
                     else:
                         geom=sh.LineString([a,b]).buffer(w/2)
                         path=f"segment (start {a[0]} {a[1]}) (end {b[0]} {b[1]})"
+                    if source_layer in negative:
+                        if not profile.covers(geom):
+                            raise ValueError("Exclusion stroke outside board profile")
+                        exclusions[source_layer].append(geom)
+                        stroke_count[source_layer]+=1
+                        continue
                     output.append(f'({path} (width {w}) (layer "{layer}") (net {nets[net]}))')
                 else:
                     geom=contour(obj,location)
@@ -471,7 +497,9 @@ def _convert(spec):
         if plane.is_empty or not plane.is_valid or plane.geom_type not in ("Polygon","MultiPolygon"):
             raise ValueError("No valid copper remains on negative plane")
         layer=layers[source]
-        planes.append(dict(source=source,layer=layer,net=net,contours=len(exclusions[source]),
+        planes.append(dict(source=source,layer=layer,net=net,
+                           contours=len(exclusions[source])-flash_count[source]-stroke_count[source],
+                           flashes=flash_count[source],strokes=stroke_count[source],
                            profile_mm2=profile.area,excluded_mm2=mask.area,
                            before_drilling_mm2=plane.area))
         pours.append((net,layer,plane))
@@ -670,7 +698,7 @@ def solve(spec,out=None):
                 max_area_error_mm2=max(v["area_error_mm2"] for v in records),stackup=rows,copper=records,
                 **inventory,warnings=["Simulation geometry only. Y is reversed. Verify dielectric source and measurement frequency in the stackup. Package bodies and manufacturing details excluded."])
     if inventory["negative_planes"]:
-        result["warnings"].append("Negative planes use the closed profile minus contour artwork. Verify net assignments and edge clearances.")
+        result["warnings"].append("Negative planes use the closed profile minus exclusion artwork. Verify net assignments and edge clearances.")
     if inventory["ignored_layers"]:
         result["warnings"].append("Excluded non-stack artwork layers: "+", ".join(inventory["ignored_layers"]))
     if out is not None:

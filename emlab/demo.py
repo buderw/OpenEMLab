@@ -14,6 +14,7 @@ STUDIES = [
     ("allegro","allegro","allegro","Allegro route bridge","Synthetic CSV with explicit stack and reference assumptions"),
     ("odb","odb","odb","ODB++ copper import","Single-step planar archive and explicit stack"),
     ('gerber', 'gerber', 'gerber', 'Gerber X2 artwork', 'Named planar copper, flashes, traces and clearances'),
+    ("ipc_clearances","ipc","ipc_clearances","IPC-2581 flashed voids","Check repeated openings and overlapping clearance strokes"),
     ("ipc_negative","ipc","ipc_negative","IPC-2581 negative plane","Reconstruct a named plane inside the board profile"),
     ("ipc_extended","ipc","ipc_extended","IPC-2581 plane clearances","Check retained lands and clearance voids"),
     ("ipc_vias","ipc","ipc_vias","IPC-2581 connectors and vias","Check pins, drill spans and copper areas"),

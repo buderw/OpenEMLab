@@ -35,3 +35,16 @@ def test_delay_sign_and_magnitude():
     r = errors(f, measured, a)
     assert r["measured_minus_predicted_delay_ps"] == pytest.approx(200)
     assert r["insertion_MAE_dB"] == pytest.approx(-20 * np.log10(.9))
+
+
+def test_signed_loss_and_peak_frequency():
+    f=np.arange(1.,5.)
+    measured=np.zeros((4,2,2),complex)
+    measured[:,1,0]=.5
+    predicted=measured.copy()
+    predicted[1,1,0]=.25
+    result=errors(f,measured,predicted)
+    assert result["within_half_dB_percent"]==75
+    assert result["insertion_peak_hz"]==2
+    assert result["insertion_bias_dB"]==pytest.approx(20*np.log10(2)/4)
+    assert errors(f,predicted,measured)["insertion_bias_dB"]<0

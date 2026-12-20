@@ -62,6 +62,30 @@ def _errors(f,s,ref):
                 worst_complex_hz=float(f[idx]))
 
 
+def _plan(cfg):
+    plan=cfg["auto_refine"]
+    keys={"start_columns","column_step","start_cells_per_ply","max_levels"}
+    if ("levels" in cfg or not isinstance(plan,dict) or set(plan)!=keys or
+            any(type(v)!=int or v<1 for v in plan.values()) or not cfg.get("anchor_grid")):
+        raise ValueError("auto_refine needs anchor_grid, positive integer plan fields and no levels.")
+    n=plan["max_levels"]
+    start=plan["start_cells_per_ply"]
+    if not 3<=n<=8 or start+(n-1)//2>8:
+        raise ValueError("Use 3 to 8 levels and at most 8 cells per ply.")
+    width=cfg["bounds_mm"][2]-cfg["bounds_mm"][0]
+    return [dict(mesh_mm=width/(plan["start_columns"]+((i+1)//2)*plan["column_step"]),
+                 cells_per_ply=start+i//2) for i in range(n)]
+
+
+def _stable(rows,steps,limits):
+    if len(rows)<=steps:
+        return False
+    return all(row["max_singular_value"]<=1.00001 and row["max_reciprocity_error"]<=1e-6
+               for row in rows[-steps-1:]) and all(
+        row["change"][key]<=limits[key] for row in rows[-steps:]
+        for key in ("reflection","transmission","conversion","delay_ps"))
+
+
 def solve(spec,out=None):
     base=spec["control"]
     f=np.asarray(base["frequency_hz"],float)
@@ -72,6 +96,7 @@ def solve(spec,out=None):
     charts=[]
     curves={}
     summaries={}
+    refinement={}
     warnings=["Independent 2D line and 3D finite window. Differences include boundary and model error.",
               "Interval delays require resolved phase. Repeat with finer frequency spacing to exclude aliasing.",
               "The last mesh change cannot bound common systematic errors. No measurement or launch calibration."]
@@ -98,19 +123,30 @@ def solve(spec,out=None):
             raise ValueError("Use a common frequency grid.")
         if cfg.get("z0_ohm",50)!=base.get("z0_ohm",50):
             raise ValueError("Use a common port impedance.")
-        levels=cfg["levels"]
-        if not 2<=len(levels)<=6:
+        auto="auto_refine" in cfg
+        if auto and case!="transition":
+            raise ValueError("Use auto_refine only for the transition.")
+        levels=_plan(cfg) if auto else cfg["levels"]
+        if not auto and not 2<=len(levels)<=6:
             raise ValueError("Specify two to six mesh levels.")
-        steps=cfg.get("required_changes",1)
-        if type(steps)!=int or not 1<=steps<len(levels):
-            raise ValueError("required_changes must be positive and smaller than the number of levels.")
-        settings={k:v for k,v in cfg.items() if k not in ("levels","required_changes")}
+        steps=cfg.get("required_changes",2 if auto else 1)
+        if type(steps)!=int or not (2 if auto else 1)<=steps<len(levels):
+            raise ValueError("Invalid required_changes for this mesh plan.")
+        settings={k:v for k,v in cfg.items() if k not in ("levels","required_changes","auto_refine")}
+        stop="level_limit"
         rows=[]
         previous=None
         for i,level in enumerate(levels):
             if not isinstance(level,dict) or not level or set(level)-_MESH:
                 raise ValueError("Only mesh controls may vary by level.")
-            model=cutout.solve(dict(settings,frequency_hz=f.tolist())|level)
+            try:
+                model=cutout.solve(dict(settings,frequency_hz=f.tolist())|level)
+            except cutout.MeshLimitError as exc:
+                if not auto or not rows:
+                    raise
+                warnings.append(str(exc))
+                stop="mesh_limit"
+                break
             if not np.array_equal(model["frequency_hz"],f):
                 raise ValueError("Frequency mismatch.")
             mesh=model["mesh"]
@@ -119,7 +155,7 @@ def solve(spec,out=None):
             label=f"{case} {i+1}"
             s=_modes(model)
             curves[label]=s
-            row=dict(label=label,free_edges=mesh["free_edges"],tetrahedra=mesh["tetrahedra"],
+            row=dict(label=label,mesh_settings=level,free_edges=mesh["free_edges"],tetrahedra=mesh["tetrahedra"],
                      max_residual=model["max_relative_residual"],
                      max_singular_value=float(np.linalg.svd(s,compute_uv=False).max()),
                      max_reciprocity_error=float(abs(s-s.transpose(0,2,1)).max()),
@@ -130,7 +166,7 @@ def solve(spec,out=None):
                     check("3D control vs 2D",row["reference_error"])
             if previous is not None:
                 row["change"]=_errors(f,s,previous)
-                if i>=len(levels)-steps:
+                if not auto and i>=len(levels)-steps:
                     label_change="last mesh change" if steps==1 else f"meshes {i} to {i+1}"
                     check(case+" "+label_change,row["change"])
             if row["max_singular_value"]>1.00001 or row["max_reciprocity_error"]>1e-6:
@@ -138,10 +174,26 @@ def solve(spec,out=None):
             warnings.extend(model["warnings"])
             previous=s
             rows.append(row)
+            if auto and _stable(rows,steps,spec["limits"]):
+                stop="stable"
+                break
+        if auto:
+            if stop=="stable" and not all(item["passed"] for item in checks):
+                stop="control_failed"
+            for j in range(max(1,len(rows)-steps),len(rows)):
+                check(f"transition meshes {j} to {j+1}",rows[j]["change"])
+            refinement=dict(stop=stop,completed=len(rows),planned=len(levels),required_changes=steps,
+                            selected_mesh=rows[-1]["mesh_settings"] if stop=="stable" else None)
+            checks.append(dict(comparison="Automatic refinement",metric="unmet stability requirement",
+                               value=int(stop!="stable"),limit=0,passed=stop=="stable"))
+            if stop=="stable":
+                refinement["cutout"]=dict(settings,frequency_hz=f.tolist())|rows[-1]["mesh_settings"]
+            else:
+                warnings.append(f"Automatic refinement stopped ({stop}). No mesh selected.")
         summaries[case]=rows
     failed=sum(not row["passed"] for row in checks)
     result=dict(headline=f"{failed} of {len(checks)} sampled comparisons outside tolerance",
-                failed_checks=failed,checks=checks,studies=summaries,reference_change=resolution,
+                failed_checks=failed,checks=checks,studies=summaries,refinement=refinement,reference_change=resolution,
                 reference_impedance_ohm=reference["impedance_diff_ohm"],
                 warnings=list(dict.fromkeys(warnings)),assumptions=spec)
     if out:

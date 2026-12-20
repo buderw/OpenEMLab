@@ -14,6 +14,10 @@ from .wave import stiffness, mass
 from .pair import _frequencies
 
 
+class MeshLimitError(ValueError):
+    """The requested mesh exceeds the direct solve budget."""
+
+
 @LinearForm
 def vertical(v,w):
     return v[2]
@@ -45,7 +49,7 @@ def _anchored_grid(pieces,box,pitch):
     for a,b in zip(anchors,anchors[1:]):
         count=2**max(0,int(np.ceil(np.log2((b-a)/pitch)-1e-10)))
         if (count+len(grid)-2)*nx>4000:
-            raise ValueError("Anchored grid too dense. Increase mesh_mm.")
+            raise MeshLimitError("Anchored grid too dense. Increase mesh_mm.")
         grid.extend(np.linspace(a,b,count+1)[1:-1])
     pieces.extend((None,sh.box(x0,y0,x1,y)) for y in grid if y0<y<y1)
     pieces.extend((None,sh.box(x0,y0,x,y1)) for x in np.linspace(x0,x1,nx+1)[1:-1])
@@ -223,7 +227,7 @@ def _volume(board,spec,xy,tri,metal=None,holes=None):
             raise ValueError("Nonconforming Gmsh interior interface.")
         return mesh,xyz,cells,depths,media,np.asarray(tags)[regions]
     if len(tags)*len(tri)*3>limit:
-        raise ValueError(f"Preview limit of {limit} tetrahedra. Reduce the window or coarsen the mesh.")
+        raise MeshLimitError(f"Preview limit of {limit} tetrahedra. Reduce the window or coarsen the mesh.")
     xyz=np.vstack([np.column_stack((xy,np.full(len(xy),h))) for h in z])
     rows=[]
     for ii in range(len(tags)):
@@ -591,8 +595,11 @@ def solve(spec,out=None,*,bank=False):
     basis=Basis(mesh,ElementTetN1())
     free=basis.complement_dofs(basis.get_dofs(facets=np.flatnonzero(pec)))
     edge_limit=65000 if spec.get("large_mesh") else (36000 if bank else 17000)
-    if len(free)>edge_limit:
-        raise ValueError(f"Mesh has {len(free)} edges. Reduce mesh size below {edge_limit} unconstrained edges for local direct solve.")
+    budget=spec.get("max_free_edges",edge_limit)
+    if type(budget)!=int or not 1<=budget<=edge_limit:
+        raise ValueError(f"max_free_edges must be an integer from 1 through {edge_limit}.")
+    if len(free)>budget:
+        raise MeshLimitError(f"Mesh has {len(free)} edges. Reduce mesh size below {budget} unconstrained edges for local direct solve.")
     for end,x in zip(("near","far"),spec["bounds_mm"][::2]):
         if end+"_layers" not in spec:
             spec[end+"_layers"]=_infer_layers(spec,metal,board.layers,x)
