@@ -1,4 +1,4 @@
-"""Bidirectional mesh sensitivity of a coupled 32-port channel."""
+"""Bidirectional mesh sensitivity of a coupled differential channel."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -34,22 +34,23 @@ def validate(cfg, sections):
 
 
 def peaks(f, a, b, labels):
-    """Compare mixed modes for all 16 differential drives, including reverse crosstalk."""
+    """Compare mixed modes for all differential drives, including reverse crosstalk."""
     if len(f)<3 or not np.isfinite(f).all() or np.any(np.diff(f)<=0):
         raise ValueError("Use at least three increasing frequencies for via convergence.")
-    if a.shape != b.shape or a.shape != (len(f), 32, 32) or not np.isfinite([a, b]).all():
-        raise ValueError("Expected two finite 32-port sweeps on the same grid.")
-    delta = abs(a[:, :, :16] - b[:, :, :16])
-    dst, src = np.indices((16, 16))
-    same_lane = dst % 8 == src % 8
-    same_end = dst // 8 == src // 8
+    n=len(labels)
+    if a.shape != b.shape or a.shape != (len(f), 4*n, 4*n) or not np.isfinite([a, b]).all():
+        raise ValueError("Expected two finite 4*N-port sweeps on the same grid.")
+    delta = abs(a[:, :, :2*n] - b[:, :, :2*n])
+    dst, src = np.indices((2*n, 2*n))
+    same_lane = dst % n == src % n
+    same_end = dst // n == src // n
     results = {}
 
     def record(key, values, targets, drives):
         k, j = np.unravel_index(values.argmax(), values.shape)
         d, s = int(targets[j]), int(drives[j])
-        row = dict(value=float(values[k, j]), driven=labels[s % 8], observed=labels[d % 8],
-                   drive_end="near" if s < 8 else "far", output_end="near" if d % 16 < 8 else "far",
+        row = dict(value=float(values[k, j]), driven=labels[s % n], observed=labels[d % n],
+                   drive_end="near" if s < n else "far", output_end="near" if d % (2*n) < n else "far",
                    frequency_Hz=float(f[k]))
         if key == "delay_ps":
             row["interval_end_Hz"] = float(f[k + 1])
@@ -58,8 +59,9 @@ def peaks(f, a, b, labels):
     for key, mask in (("reflection", same_lane & same_end), ("transmission", same_lane & ~same_end),
                       ("NEXT", ~same_lane & same_end), ("FEXT", ~same_lane & ~same_end)):
         d, s = np.nonzero(mask)
-        record(key, delta[:, d, s], d, s)
-    record("conversion", delta[:, 16:, :].reshape(len(f), -1), dst.ravel()+16, src.ravel())
+        if len(s):
+            record(key, delta[:, d, s], d, s)
+    record("conversion", delta[:, 2*n:, :].reshape(len(f), -1), dst.ravel()+2*n, src.ravel())
     d, s = np.nonzero(same_lane & ~same_end)
     delay = np.column_stack([abs(portstudy._delay(f, a[:, i, j]) - portstudy._delay(f, b[:, i, j]))
                              for i, j in zip(d, s)])
@@ -82,7 +84,8 @@ def window(item, f, z, out, cfg, labels):
         for n in range(cfg["max_passes"]+1):
             local = dict(margin_mm=cfg["margin_mm"], target_mm=cfg["target_mm"], passes=n)
             section = dict(item, via_refine=local) if n else item
-            _, s, details = osfp._section(section, f, z, Path(tmp) if out else None)
+            opts={} if len(labels)==8 else {"lanes":len(labels)}
+            _, s, details = osfp._section(section, f, z, Path(tmp) if out else None, **opts)
             info = details["details"]
             if not info["via_geometry"]:
                 if out:

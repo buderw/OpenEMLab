@@ -10,7 +10,7 @@ const groups=[
  ['Fields & RF','#19748a','#e0f3f8','M9 8a5 5 0 000 8 M15 8a5 5 0 010 8 M6 4a10 10 0 000 16 M18 4a10 10 0 010 16 M12 11v2'],
  ['Validation & sweeps','#6252a9','#edeafa','M3 3v17h18 M7 15l4-6 4 3 6-8 M16 4h5v5']
 ];
-const priority=['osfp','correlation','portstudy','strobe','board','assembly3d','ipc_extended','network','cutout','timing','pdn','portstudy_edges','ami','linkmargin','port_control'];
+const priority=['osfp','channels','correlation','portstudy','strobe','board','assembly3d','ipc_extended','network','cutout','timing','pdn','portstudy_edges','ami','linkmargin','port_control'];
 let group=0,historyMode=false,jobs=[],running=false,previousScroll=0,starred=new Set();
 try{starred=new Set(JSON.parse(localStorage.getItem('emlab-stars')||'[]'))}catch{}
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
@@ -171,6 +171,9 @@ function preview(p){
  top.append(badge(p),node('h2',p.title),node('p',p.description));
  const key=node('div',undefined,'key');
  let fields=[['Solver',p.kind],['Input',p.kind==='network'?'Touchstone required':p.custom?'Edited settings':'Example settings']];
+ if(p.kind==='osfp'&&Number.isInteger(p.spec.lanes)&&p.spec.lanes>0){
+  fields.push(['Full network','channel.s'+4*p.spec.lanes+'p'],['Differential only','differential.s'+2*p.spec.lanes+'p']);
+ }
  for(const [k,v] of Object.entries(p.spec)){
   if(typeof v==='number'||typeof v==='string')fields.push([k.replaceAll('_',' '),v]);
  }

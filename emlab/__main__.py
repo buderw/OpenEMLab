@@ -44,6 +44,11 @@ def run(args):
         inputs.add(Path(args.mask))
     names=("convergence.csv","correlation.csv","thermal_block.json","package.pkg","design.kicad_pcb","trajectories.vtu","impulse.csv","prism.vtu","surface.vtu","filter.kicad_pcb","filter.s2p","impedance.json","channel.s2p","windows.csv","rom.json","rom.mat","assembly.vtu","fabrication.kicad_dru","sidebands.csv","planar.geojson","rails.json","checks.csv","events.jsonl","pattern.csv","edited.kicad_pcb","buildup.kicad_pcb","review.sqlite","review.docx","review.csv","selected.json","solver.jsonl","connections.svg","flow.vtu","modes.vtu","die.cir","driven.cir","assembly.cir","progress.html","progress.json","thermal_terminals.csv","components.csv","temperatures.html","laminate.html","laminate.vtu","import_report.html","connectivity.json","import_summary.json","report.pdf","ports.csv","channel.s32p","crosstalk.csv",*(f"lane{i}.s4p" for i in range(1,9)),"model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
            "tdr.json","manifest.json","report.html","channel.s4p","channel.ts","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv","comparison.csv","populations.csv","cases.csv","violations.csv","rails.cir","tree.svg","stackup.csv","plane.vtu","findings.csv","transient.csv","circuit.cir","fields.csv","variants.csv","imported.kicad_pcb","memory.csv","paths.csv","model.cir","state.json","heatnet.json","interconnects.csv","active.cir","passive.cir","matching.cir","switched.cir","digital.json")
+    if kind=="osfp":
+        lanes=spec.get("lanes",8)
+        if type(lanes)!=int or not 1<=lanes<=1024:
+            raise ValueError("Specify 1 to 1024 differential lanes.")
+        names+=(f"channel.s{4*lanes}p",f"differential.s{2*lanes}p",*(f"lane{i+1}.s4p" for i in range(lanes)))
     targets={(out/name).resolve() for name in names}
     if any(p.resolve() in targets for p in inputs):
         raise ValueError("Choose a separate output folder to preserve inputs.")
@@ -263,7 +268,9 @@ def arguments(argv=None):
     parser=argparse.ArgumentParser(description="OpenEMLab Â· headless engineering preview")
     sub=parser.add_subparsers(dest="study",required=True)
     for kind in ("dc","board","solid","pair","route","autopair","network","cascade","timing","wave","workflow","charging","rfscene","assembly3d","jobqueue","pdnedit","rom","electromotor","scatter","foil","package3d","powerfault","flex","heatcontrol","planarfilter","ami","prism","mcad","codesign","touchcell","particle","linkmargin","thermalblock","ibispkg","planarwave","pads","defgrid","multipole","correlation","portstudy","wavecell","cosim","fabcheck","harmonic","busbar","magnetics","cadbridge","powerchain","fieldwire","boardedit","buildup","vibration","thermobow","rfarray","cable","optimize","review","escalate","duct","cavity","statistical","interposer","pdn","airflow","diegrid","gerber","burst","serial","powergrid","enclosure","warpage","weave","memorycheck","scope","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline","condition"):
-        p=sub.add_parser(kind)
+        p=sub.add_parser(kind,aliases=["channels"] if kind=="osfp" else [])
+        if kind=="osfp":
+            p.set_defaults(study="osfp")
         p.add_argument("--log-level",choices=["info","warning","error"],default="info",help="Minimum severity in events.jsonl")
         p.add_argument("--log-contains",default="",help="Keep log messages containing this text, ignoring case")
         p.add_argument("--pdf",action="store_true",help="Print generated report to PDF via optional Playwright and Chromium")

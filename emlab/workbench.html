@@ -27,12 +27,12 @@
 <label class="check"><input type=checkbox id="provenance">I verified source, role, stackup, reference planes and port orders.</label>
 </div>
 <div id=bank hidden>
-<small>Optional local overrides for the eight-pair study. Edit net names, planes and sweep in JSON below. Each map needs 32 one-based port numbers in near P/N lane order followed by far P/N.</small>
+<small>Optional local overrides for the differential channel study. Edit net names, planes and sweep in JSON below. Each map needs four one-based entries per lane. Enter port numbers in near P/N lane order followed by far P/N.</small>
 <label>Board<input id=pcb type=file accept=".kicad_pcb"></label>
 <label>Add or replace demo connector<input id=conn type=file></label>
-<label>Connector map<input id=connOrder placeholder="1 2 ... 32"></label>
+<label>Connector map<input id=connOrder placeholder="1 2 ... 4N"></label>
 <label>Independent full channel<input id=ref type=file></label>
-<label>Reference map<input id=refOrder placeholder="1 2 ... 32"></label>
+<label>Reference map<input id=refOrder placeholder="1 2 ... 4N"></label>
 <small>Use project paths under runs/ in JSON for uploads over 32 MiB total.</small>
 </div>
 <div id=params></div>
@@ -134,10 +134,10 @@ function configure(){
  if(!el('materials').hidden)materialControls(p.spec);
  for(let [key,v] of Object.entries(p.spec)){
   if(typeof v!=='number'||!['width_mm','gap_mm','height_mm','length_mm','er','tan_delta','thickness_mm',
-      'baud_GBd','rate_mtps','training_ps','rise_ps','setup_ps','hold_ps','mesh_mm','plating_mm','uncertainty_ps'].includes(key))continue;
+      'baud_GBd','rate_mtps','training_ps','rise_ps','setup_ps','hold_ps','mesh_mm','plating_mm','uncertainty_ps','lanes'].includes(key))continue;
   let l=document.createElement('label'),a=document.createElement('input');
   l.textContent=key.replaceAll('_',' ');a.type='number';a.step='any';a.value=v;
-  a.onchange=()=>{try{let obj=JSON.parse(raw.value);obj[key]=a.valueAsNumber;raw.value=JSON.stringify(obj,null,2)}
+  a.onchange=()=>{try{let obj=JSON.parse(raw.value);obj[key]=a.valueAsNumber;raw.value=JSON.stringify(obj,null,2);if(key==='lanes')raw.onchange()}
     catch(e){el('state').textContent=e.message}};
   a.dataset.key=key;l.append(a);el('params').append(l);
  }
@@ -185,7 +185,8 @@ run.onclick=async()=>{
    for(let id of ['pcb','conn','ref']){
     let file=el(id).files[0];if(!file)continue;
     let order=id==='pcb'?null:el(id+'Order').value.trim().split(/[,\s]+/).map(Number);
-    if(order && order.length!==32)throw Error('Enter all 32 port numbers for '+file.name);
+    const ports=4*(payload.spec.lanes??8);
+    if(order && order.length!==ports)throw Error('Enter all '+ports+' port numbers for '+file.name);
     payload[id]={name:file.name,text:await file.text(),order};
    }
   }

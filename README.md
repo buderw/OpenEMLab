@@ -77,6 +77,8 @@ to compare a synthetic straight line against a separate cross-section
 calculation. Open `runs/port_benchmark/report.html` to inspect complex errors.
 The [refined port example](examples/port_refined.json) estimates the effect
 of finer transverse meshes on terminal impedance without growing the 3D mesh.
+Use [variable-count channels](docs/CHANNELS.md) to export a full 4N-port network
+and its 2N-port differential block for N pairs.
 For a 32-port example, run [eight-pair via convergence](docs/HYBRID.md#eight-pair-via-convergence)
 to check local refinement and crosstalk from both ends before accepting
 the cascaded channel.

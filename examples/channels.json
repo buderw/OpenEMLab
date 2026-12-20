@@ -1,0 +1,24 @@
+{
+  "lanes": 3,
+  "baud_GBd": 56,
+  "start_hz": 100000000.0,
+  "stop_hz": 40000000000.0,
+  "points": 400,
+  "sections": [
+    {
+      "type": "bundle",
+      "name": "Coupled microstrips",
+      "width_mm": 0.16,
+      "gap_mm": 0.18,
+      "pair_gap_mm": 0.36,
+      "height_mm": 0.1,
+      "thickness_mm": 0.018,
+      "length_mm": 45,
+      "er": 3.65,
+      "tan_delta": 0.008,
+      "cells_per_height": 8,
+      "dielectric_model": "wideband",
+      "reference_hz": 1000000000.0
+    }
+  ]
+}

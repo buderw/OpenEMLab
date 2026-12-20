@@ -1,5 +1,7 @@
 # Eight-pair channel and Ansys comparison
 
+For other lane counts, see [variable-count channels](CHANNELS.md).
+
 Use one 32-port network to retain reflections, mode conversion and coupling
 between lanes as each PCB, launch and connector section is joined. This is
 an engineering comparison workflow. It includes no vendor OSFP model or

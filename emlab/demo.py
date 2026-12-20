@@ -30,6 +30,7 @@ STUDIES = [
     ("component_heat","solid","component_heat","Component heating","Steady temperature and transient energy from prescribed component power"),
     ("ipc_heat","solid","ipc_heat","IPC-2581 electrothermal","Import materials and plated vias, solve voltage drop and copper temperature"),
     ("ipc_dc","board","ipc_vias_dc","DC on imported IPC-2581","Five ampere load between connector pins"),
+    ("channels","osfp","channels","Variable lane count","Set the number of coupled differential pairs and export full and differential Touchstone networks"),
     ("osfp","osfp","osfp","Eight pairs to a connector","Coupled KiCad traces and a synthetic connector"),
     ("hybrid","osfp","hybrid","Hybrid eight-pair route","Automatically bound a via bank and join two uniform line sections"),
     ("bank3d","osfp","bank3d","32-port full-wave window","Three frequency samples on a short eight-pair coupon"),
@@ -279,6 +280,11 @@ def dashboard():
                            ("review.sqlite","SQLite"),("selected.json","Selected studies"),("solver.jsonl","Solver log"),("die.cir","Die RC"),("driven.cir","Transient deck"),("assembly.cir","SPICE"),("progress.json","Convergence"),("channel.s32p","S32P"),("ports.csv","Ports"),("crosstalk.csv","Crosstalk"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations"),("cases.csv","Cases"),("violations.csv","Violations"),("stackup.csv","Plies"),("rails.cir","SPICE"),("tree.svg","Power paths"),("findings.csv","Findings"),("plane.vtu","Plane VTU"),("modes.vtu","Mode VTU"),("flow.vtu","Flow VTU"),("connections.svg","Loop schematic"),("transient.csv","Transient"),("circuit.cir","SPICE"),("fields.csv","Fields"),("variants.csv","Variants"),("imported.kicad_pcb","KiCad"),("memory.csv","Timing"),("paths.csv","Paths"),("model.cir","SPICE"),("state.json","State space"),("heatnet.json","Thermal model"),("interconnects.csv","Interconnects"),("digital.json","Digital"),("active.cir","Active"),("passive.cir","Passive"),("switched.cir","Switched"),("matching.cir","Match")]:
             if (root/name).exists():
                 cards+=f'<a href="{folder}/{name}" download>{label}</a> '
+        if kind=="osfp":
+            for key in ("channel_file","differential_file"):
+                file=result.get(key)
+                if file and file not in ("channel.s4p","channel.s32p") and (root/file).is_file():
+                    cards+=f'<a href="{folder}/{html.escape(file)}" download>{html.escape(file)}</a> '
         cards+="</footer></article>"
     Path("runs/index.html").write_text("""<!doctype html><html lang=en><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>OpenEMLab · Study library</title>

@@ -12,9 +12,9 @@ def extract(spec: dict) -> dict:
     """Return bundle.solve inputs in the supplied physical [P, N] lane order."""
     pairs = spec.get('nets')
     ref = spec.get('reference_net')
-    if (not isinstance(pairs, list) or not 2 <= len(pairs) <= 16 or
+    if (not isinstance(pairs, list) or not 1 <= len(pairs) <= 1024 or
             any(not isinstance(pair, list) or len(pair) != 2 for pair in pairs)):
-        raise ValueError("Expected a list of 2 to 16 [P, N] net pairs")
+        raise ValueError("Expected a list of 1 to 1024 [P, N] net pairs")
     names = [net for pair in pairs for net in pair]
     if (not all(isinstance(s, str) and s.strip() for s in [*names, ref]) or
             len(set([*names, ref])) != len(names) + 1):
@@ -55,7 +55,7 @@ def extract(spec: dict) -> dict:
     if meta['sha256'] != board.digest:
         raise ValueError("Board changed during extraction")
     params.update(lanes=len(pairs), gap_mm=round(float(pitch[0] - width), 12),
-                  pair_gap_mm=round(float(pitch[1] - width), 12))
+                  pair_gap_mm=round(float(pitch[1 if len(pairs)>1 else 0] - width), 12))
     plies = [params['below_layers']]
     if params['kind'] == 'stripline':
         plies.append(params['above_layers'])

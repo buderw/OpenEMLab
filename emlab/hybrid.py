@@ -167,7 +167,7 @@ def _features(board, signals, area, margin):
     return merged
 
 
-def expand(item, *, single=False):
+def expand(item, *, single=False, lanes=8):
     required = {"board", "nets", "reference_net", "bounds_mm"}
     if not isinstance(item, dict) or required - set(item) or item.get("type", "hybrid") != "hybrid":
         raise ValueError("Hybrid requires board, nets, reference_net and bounds_mm.")
@@ -179,9 +179,9 @@ def expand(item, *, single=False):
     if set(item) - allowed - shared:
         raise ValueError("Unsupported hybrid settings. Put model options in line or window.")
     pairs = [item["nets"]] if single else item["nets"]
-    if (not isinstance(pairs, list) or len(pairs) != (1 if single else 8) or
+    if (not isinstance(pairs, list) or len(pairs) != (1 if single else lanes) or
             any(not isinstance(pair, list) or len(pair) != 2 for pair in pairs)):
-        raise ValueError("Expected a single [P,N] pair." if single else "Hybrid requires eight ordered pairs.")
+        raise ValueError("Expected a single [P,N] pair." if single else f"Hybrid requires {lanes} ordered pairs.")
     names = [n for pair in pairs for n in pair]
     ref = item["reference_net"]
     if (not all(isinstance(n, str) and n.strip() for n in [*names, ref]) or

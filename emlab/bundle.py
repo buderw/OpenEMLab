@@ -33,7 +33,7 @@ def _section(w, g, spacing, lanes, stack, padding, n):
     x = np.cumsum(np.r_[0, x])
     x -= x[-1]/2
     nx, ny = len(x), len(y)
-    if nx*ny > 250_000 or nx*ny*2*lanes > 4_000_000:
+    if nx*ny > 250_000 or nx*ny*2*lanes > 16_000_000:
         raise ValueError("Bundle mesh too large. Reduce cells_per_height or check dimensions.")
     if np.diff(x).min() < h*1e-10:
         raise ValueError("Degenerate horizontal mesh")
@@ -65,27 +65,43 @@ def _section(w, g, spacing, lanes, stack, padding, n):
     return mesh, ids.ravel(), faces
 
 
-def _field(mesh, ids, er):
+def _field(mesh, ids, er, surface=None, batch=8):
+    """Factor once. Retain only the surface charges needed by the loss model."""
     matrix = mesh.assemble(er)
     free = (ids < 0) & ~mesh.ground.ravel()
-    phi = (ids[:, None] == np.arange(ids.max()+1)).astype(float)
-    rhs = -(matrix @ phi)[free]
-    phi[free] = splu(matrix[free][:, free].tocsc()).solve(rhs)
-    charge = _EPS * (matrix @ phi)
-    cap = phi[ids >= 0].T @ charge[ids >= 0]
+    lu = splu(matrix[free][:, free].tocsc())
+    count = int(ids.max()+1)
+    phi = np.empty((len(ids),count))
+    if surface is not None:
+        charge = np.empty((surface.sum(),count))
+        cap = np.zeros((count,count))
+        signal = ids>=0
+    for start in range(0,count,batch):
+        sl = slice(start,min(start+batch,count))
+        block = (ids[:,None]==np.arange(sl.start,sl.stop)).astype(float)
+        block[free] = lu.solve(-(matrix @ block)[free])
+        phi[:,sl] = block
+        if surface is not None:
+            q = _EPS * (matrix @ block)
+            charge[:,sl] = q[surface]
+            np.add.at(cap[:,sl],ids[signal],q[signal])
+    if surface is None:
+        return phi, None, None
     return phi, charge, (cap + cap.T)/2
 
 
 def _extract(mesh, ids, faces, stack):
-    phi, charge, vacuum = _field(mesh, ids, np.ones_like(stack.er))
-    inv = np.linalg.inv(vacuum)
-    # Unit current excitations in vacuum give normalized longitudinal sheet currents.
     ds = sum(faces.values()).ravel()
     surface = ds > 0
-    density = (charge[surface] @ inv)/ds[surface, None]
+    phi, charge, vacuum = _field(mesh, ids, np.ones_like(stack.er),surface)
+    inv = np.linalg.inv(vacuum)
+    # Unit current excitations in vacuum give normalized longitudinal sheet currents.
+    density = (charge @ inv)/ds[surface, None]
     factors = {key: density.T @ (density*value.ravel()[surface, None])
                for key, value in faces.items()}
+    del charge, density
     if np.ptp(stack.er):
+        del phi
         phi, _, _ = _field(mesh, ids, stack.er)
     # Integrate the cross terms for all excitations to preserve mutual losses.
     layers = np.zeros((len(stack.er), len(inv), len(inv)))
@@ -134,7 +150,7 @@ def solve(spec):
     """Compute single-ended S parameters, near lanes first then far lanes."""
     if not isinstance(spec, dict):
         raise ValueError("Expected a bundle specification object")
-    lanes = pair._count(spec, "lanes", None, 1, 16)
+    lanes = pair._count(spec, "lanes", None, 1, 1024)
     n = pair._count(spec, "cells_per_height", 8, 4, 128)
     padding = _number(spec, "padding_heights", 10, minimum=2, maximum=100)
     w, g, spacing, length = [_number(spec, key, minimum=1e-6, maximum=1e6)*1e-3

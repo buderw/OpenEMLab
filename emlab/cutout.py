@@ -276,7 +276,7 @@ def _volume(board,spec,xy,tri,metal=None,holes=None):
                 tags.insert(where,tags[where-1])
     z.append(z[-1]+air)
     tags.append(0)
-    limit=34000 if len(spec.get("nets",[]))==16 else 24000
+    limit=34000 if len(spec.get("nets",[]))>2 else 24000
     if spec.get("large_mesh"):
         limit=65000
     if spec.get("volume_mesher")=="gmsh":
@@ -426,8 +426,8 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
     netlist=spec["nets"]
     ref=spec["reference_net"]
     n=len(netlist)
-    if n not in (2,16) or len(set([*netlist,ref]))!=n+1:
-        raise ValueError("Select two or sixteen distinct signal nets and a separate reference net.")
+    if n%2 or not 2<=n<=32 or len(set([*netlist,ref]))!=n+1:
+        raise ValueError("Select 1 to 16 pairs of distinct signal nets and a separate reference net.")
     x0,y0,x1,y1=spec["bounds_mm"]
     i,j,k=mesh.facets[:,pec]
     graph=coo_matrix((np.ones(2*len(i)),(np.r_[i,j],np.r_[j,k])),shape=(mesh.nvertices,)*2)
@@ -613,8 +613,9 @@ def _perturb(basis,free,fields,surfaces,smooth,index,freq,z0):
 
 
 def solve(spec,out=None,*,bank=False):
-    if len(spec["nets"])!=(16 if bank else 2):
-        raise ValueError("Use one pair in cutout or eight pairs in an osfp cutout section.")
+    count=len(spec["nets"])
+    if count%2 or not 2<=count<=(32 if bank else 2):
+        raise ValueError("Use one pair in cutout or 1 to 16 pairs in a channel cutout section.")
     lossy=spec.get("conductor","pec")=="perturbation"
     if not lossy and (spec.get("conductor","pec")!="pec" or any(k in spec for k in
             ("trace_roughness","plane_roughness","barrel_roughness","rho_ohm_m","plating_mm","face_roughness"))):
