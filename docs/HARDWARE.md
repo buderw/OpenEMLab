@@ -51,6 +51,8 @@ attenuation discrepancy.
 
 ## Differential backplane
 
+See the [field solver holdout](FIELD_HOLDOUT.md) for a comparison of simulated propagation and measured interpolation on the intermediate channel.
+
 The [IEEE 802.3cd channel archive](https://www.ieee802.org/3/cd/public/channel/index.html)
 hosts [TE Connectivity's measured backplane channels](https://www.ieee802.org/3/cd/public/channel/Reference_document_for_TE_Connectivity_Backplane_S-Parameter_Channels_07_28_16.pdf).
 The benchmark reads only the G14/G15 through paths. Keep publisher data

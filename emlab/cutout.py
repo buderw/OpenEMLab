@@ -28,6 +28,29 @@ def shift_reference(s,f,delays_ps):
     return phase[:,:,None]*s*phase[:,None,:]
 
 
+def _anchored_grid(pieces,box,pitch):
+    """Fill gaps between terminal features by bisection, retaining earlier Y lines."""
+    x0,y0,x1,y1=box.bounds
+    anchors={y0,y1}
+    for x in (x0,x1):
+        edge=sh.LineString([(x,y0),(x,y1)])
+        for _,shape in pieces:
+            crossing=shape.intersection(edge)
+            for part in sh.get_parts(crossing):
+                if not part.is_empty:
+                    anchors.update(part.bounds[1::2])
+    anchors=sorted(anchors)
+    nx=max(1,int(np.ceil((x1-x0)/pitch-1e-10)))
+    grid=list(anchors)
+    for a,b in zip(anchors,anchors[1:]):
+        count=2**max(0,int(np.ceil(np.log2((b-a)/pitch)-1e-10)))
+        if (count+len(grid)-2)*nx>4000:
+            raise ValueError("Anchored grid too dense. Increase mesh_mm.")
+        grid.extend(np.linspace(a,b,count+1)[1:-1])
+    pieces.extend((None,sh.box(x0,y0,x1,y)) for y in grid if y0<y<y1)
+    pieces.extend((None,sh.box(x0,y0,x,y1)) for x in np.linspace(x0,x1,nx+1)[1:-1])
+
+
 def _geometry(spec):
     board=Board(spec)
     inventory=board.inventory()
@@ -71,6 +94,9 @@ def _geometry(spec):
     unstructured=spec.get("volume_mesher","extruded")=="gmsh"
     if spec.get("volume_mesher","extruded") not in ("extruded","gmsh"):
         raise ValueError("Choose extruded or gmsh volume_mesher.")
+    anchored=spec.get("anchor_grid",False)
+    if type(anchored)!=bool or anchored and unstructured:
+        raise ValueError("anchor_grid requires a boolean and the extruded mesher.")
     if unstructured and (spec.get("finite_foil") or "edge_refinement_mm" in spec or any(v.backdrill for v,_ in holes)):
         raise ValueError("Gmsh supports sheet copper without backdrills. Use refine boxes instead of edge_refinement_mm.")
     pieces=[(None,p) for p in [box,*metal.values(),*(b for _,b in holes)]]
@@ -115,7 +141,9 @@ def _geometry(spec):
         pieces.extend((None,sh.box(u,v,w,h)) for u,w in zip(xs,xs[1:]) for v,h in zip(ys,ys[1:]))
     if unstructured:
         return board,metal,holes,None,None
-    xy,tri,_=_planar(pieces,{},pitch)
+    if anchored:
+        _anchored_grid(pieces,box,pitch)
+    xy,tri,_=_planar(pieces,{},pitch,background=not anchored)
     if not np.allclose([*xy.min(axis=0),*xy.max(axis=0)],box.bounds,atol=2e-6,rtol=0):
         raise ValueError("Window coordinates failed mesh checks.")
     return board,metal,holes,xy,tri
@@ -182,6 +210,8 @@ def _volume(board,spec,xy,tri,metal=None,holes=None):
     z.append(z[-1]+air)
     tags.append(0)
     limit=34000 if len(spec.get("nets",[]))==16 else 24000
+    if spec.get("large_mesh"):
+        limit=65000
     if spec.get("volume_mesher")=="gmsh":
         from .unstructured import generate
         xyz,cells,regions=generate(spec,z,depths,metal,holes,limit)
@@ -535,6 +565,9 @@ def solve(spec,out=None,*,bank=False):
     if walls not in ("pmc","radiation"):
         raise ValueError("Choose pmc or radiation sidewalls.")
     workers=spec.get("frequency_workers",1)
+    large=spec.get("large_mesh",False)
+    if type(large)!=bool or large and (bank or workers!=1 or spec.get("volume_mesher","extruded")!="extruded"):
+        raise ValueError("large_mesh is a boolean for single-worker extruded pair solves.")
     if type(workers)!=int or not 1<=workers<=4 or workers>1 and (adaptive is not None or lossy):
         raise ValueError("Use 1..4 workers. Adaptive and perturbation studies require one worker.")
     z0=_positive(spec.get("z0_ohm",50),"z0_ohm")
@@ -557,7 +590,7 @@ def solve(spec,out=None,*,bank=False):
     quality,quality_stats=_quality(xyz,cells,tags)
     basis=Basis(mesh,ElementTetN1())
     free=basis.complement_dofs(basis.get_dofs(facets=np.flatnonzero(pec)))
-    edge_limit=36000 if bank else 17000
+    edge_limit=65000 if spec.get("large_mesh") else (36000 if bank else 17000)
     if len(free)>edge_limit:
         raise ValueError(f"Mesh has {len(free)} edges. Reduce mesh size below {edge_limit} unconstrained edges for local direct solve.")
     for end,x in zip(("near","far"),spec["bounds_mm"][::2]):
@@ -689,7 +722,8 @@ def solve(spec,out=None,*,bank=False):
     s=shift_reference(np.array(samples),f,delays)
     result=dict(frequency_hz=f.tolist(),s_real=s.real.tolist(),s_imag=s.imag.tolist(),z0_ohm=z0,
                 field_frequency_hz=float(f[0]),window_mm=spec["bounds_mm"],dielectrics=media,
-                mesh=dict(mean_ratio=quality_stats,volume_mesher=spec.get("volume_mesher","extruded"),peak_factor_nnz=max(nnz.values()),tetrahedra=len(cells),free_edges=len(free),copper_facets=coverage,barrel_facets=barrels,
+                mesh=dict(mean_ratio=quality_stats,anchor_grid=spec.get("anchor_grid",False),
+                          large_mesh=large,volume_mesher=spec.get("volume_mesher","extruded"),peak_factor_nnz=max(nnz.values()),tetrahedra=len(cells),free_edges=len(free),copper_facets=coverage,barrel_facets=barrels,
                           material_ids={i:m["name"] for i,m in enumerate(media)}),
                 shield=shield_info,ports=ports,removed_delay_ps=delays,max_relative_residual=max(residual.values()),
                 frequency_workers=workers,sidewalls=walls,adaptive_sweep=sweep_info,

@@ -99,15 +99,26 @@ def _curve(start,end,center,clockwise,tolerance=.001):
 
 def _stack(data,spec,scale,header):
     layers={}
+    negative=spec.get("negative_planes",{})
+    if not isinstance(negative,dict) or any(not isinstance(net,str) or not net.strip()
+                                            for net in negative.values()):
+        raise ValueError("negative_planes must map source layer names to nonblank net names")
     for layer in data.findall("Layer"):
         name=layer.attrib["name"]
         if layer.get("layerFunction")=="DRILL":
             _only(layer,"SpecRef","Span")
         else:
             _only(layer,"SpecRef")
-        if layer.get("polarity")!="POSITIVE" or name in layers:
-            raise ValueError("Expected unique positive layers")
+        if name in layers:
+            raise ValueError("Expected unique layers")
+        if name in negative:
+            if layer.get("polarity")!="NEGATIVE" or layer.get("layerFunction")!="PLANE":
+                raise ValueError("negative_planes requires a NEGATIVE PLANE layer")
+        elif layer.get("polarity")!="POSITIVE":
+            raise ValueError("Expected positive layer or explicit negative_planes mapping")
         layers[name]=layer
+    if set(negative)-set(layers):
+        raise ValueError("Unknown layer in negative_planes")
     stack=_one(data,"Stackup")
     group=_one(stack,"StackupGroup")
     _only(group,"StackupLayer","SpecRef")
@@ -325,6 +336,8 @@ def _convert(spec):
         raise ValueError(f"Unsupported Pad shape {primitive.tag}")
 
     pours=[]
+    negative=spec.get("negative_planes",{})
+    exclusions=defaultdict(list)
     pads=defaultdict(dict)
     holes={}
     for block in step.findall("LayerFeature"):
@@ -339,6 +352,11 @@ def _convert(spec):
             net=group.get("net","")
             if group.get("polarity","POSITIVE")!="POSITIVE":
                 raise ValueError("Each set needs positive polarity")
+            if source_layer in negative:
+                _only(group,"Features","NonstandardAttribute","SpecRef")
+                if group.get("componentRef") or group.get("padUsage") or net not in ("",negative[source_layer]):
+                    raise ValueError("Negative plane requires a single unambiguous net without pad metadata")
+                net=negative[source_layer]
             if source_layer in drills:
                 _only(group,"Hole","NonstandardAttribute","SpecRef")
                 for hole in group.findall("Hole"):
@@ -405,6 +423,8 @@ def _convert(spec):
                 if len(items)!=1:
                     raise ValueError("Expected one geometry per Features")
                 obj=items[0]
+                if source_layer in negative and obj.tag!="Contour":
+                    raise ValueError("Negative plane requires filled Contour exclusions")
                 if obj.tag in ("Line","Arc"):
                     if len(obj)!=1 or obj[0].tag not in ("LineDesc","LineDescRef"):
                         raise ValueError("Expected one line description")
@@ -432,11 +452,29 @@ def _convert(spec):
                     geom=contour(obj,location)
                     if not profile.covers(geom):
                         raise ValueError("Copper outside board profile")
-                    pours.append((net,layer,geom))
+                    if source_layer in negative:
+                        exclusions[source_layer].append(geom)
+                    else:
+                        pours.append((net,layer,geom))
                     continue
                 if not profile.covers(geom):
                     raise ValueError("Copper outside board profile")
                 regions[net,layer].append(geom)
+    planes=[]
+    for source,net in negative.items():
+        if not exclusions[source]:
+            raise ValueError("Negative plane requires explicit exclusion artwork")
+        # Invert once per layer, after combining all blocks. Overlapping
+        # clearances must never toggle copper back on.
+        mask=sh.union_all(exclusions[source])
+        plane=profile.difference(mask)
+        if plane.is_empty or not plane.is_valid or plane.geom_type not in ("Polygon","MultiPolygon"):
+            raise ValueError("No valid copper remains on negative plane")
+        layer=layers[source]
+        planes.append(dict(source=source,layer=layer,net=net,contours=len(exclusions[source]),
+                           profile_mm2=profile.area,excluded_mm2=mask.area,
+                           before_drilling_mm2=plane.area))
+        pours.append((net,layer,plane))
     if not regions and not pours:
         raise ValueError("No copper features")
     footprints=defaultdict(list)
@@ -594,7 +632,7 @@ def _convert(spec):
     for key,items in regions.items():
         if key[1] in cut:
             regions[key]=[sh.union_all(items).difference(cut[key[1]])]
-    inventory=dict(antipads=removed,ignored_layers=ignored,components=components,pins=contacts,component_count=len(components),**counts)
+    inventory=dict(negative_planes=planes,antipads=removed,ignored_layers=ignored,components=components,pins=contacts,component_count=len(components),**counts)
     return "\n".join(output+[')','']),rows,regions,inventory
 
 
@@ -631,6 +669,8 @@ def solve(spec,out=None):
                 copper_area_mm2=sum(v["area_mm2"] for v in records),
                 max_area_error_mm2=max(v["area_error_mm2"] for v in records),stackup=rows,copper=records,
                 **inventory,warnings=["Simulation geometry only. Y is reversed. Verify dielectric source and measurement frequency in the stackup. Package bodies and manufacturing details excluded."])
+    if inventory["negative_planes"]:
+        result["warnings"].append("Negative planes use the closed profile minus contour artwork. Verify net assignments and edge clearances.")
     if inventory["ignored_layers"]:
         result["warnings"].append("Excluded non-stack artwork layers: "+", ".join(inventory["ignored_layers"]))
     if out is not None:

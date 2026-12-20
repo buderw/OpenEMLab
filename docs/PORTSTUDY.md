@@ -30,3 +30,19 @@ python -m emlab portstudy examples/portstudy_edges.json -o runs/portstudy_edges
 The second study keeps the same control and adds a 0.06 mm edge refinement to the transition. Inspect the transition rows in summary.json. Between 1.2 and 0.9 mm global pitch, peak complex reflection change falls from about 0.139 to 0.016 with local refinement. The next step to 0.75 mm gives about 0.028. This reversal illustrates why one small change cannot establish convergence.
 
 The acceptance table evaluates the last step in each study. At 0.75 to 0.6 mm with local refinement, transmission and delay pass. Reflection and conversion still exceed their example limits. These differences use linear complex wave amplitudes and delay in ps. They quantify mesh sensitivity on synthetic geometry only.
+
+## Anchored mesh studies
+
+The three studies below use the same physical board, terminal calibration, frequency samples and limits as the edge refinement example. Search for them in the workbench or run them explicitly. They are excluded from routine demo regeneration due to solver cost.
+
+```sh
+python -m emlab portstudy examples/portstudy_anchored.json -o runs/portstudy_anchored
+python -m emlab portstudy examples/portstudy_depth.json -o runs/portstudy_depth
+python -m emlab portstudy examples/portstudy_joint.json -o runs/portstudy_joint
+```
+
+Within control or transition, set `required_changes` to the number of consecutive final changes to check. The default is one. Each change gets its own four checks. All changes including earlier ones remain in summary.json. Evaluate the full history before accepting a result.
+
+* **Anchored via convergence** holds the depth mesh fixed. The first step from 12 to 16 longitudinal cells exceeds the reflection and transmission limits. All three subsequent steps through 20, 24 and 32 cells pass. Both the anchored grid and the maximum resolution changed relative to the old example.
+* **Via depth refinement** holds 16 longitudinal cells fixed. Moving from one to two subdivisions per dielectric changes transmission by about 0.0322, above the 0.02 limit. Moving from two to three changes it by about 0.00752. The first failure remains visible because this study checks both changes.
+* **Via volume convergence** alternates in-plane and depth refinement. All three changes passed at 2, 6 and 9 GHz. Across the three steps, peak absolute complex changes were 0.00703 in reflection, 0.00769 in transmission and 0.00619 in conversion. Peak delay change was 0.148 ps. The largest solve had 63,034 free edges. The simulated geometry uses lossless metal sheets and the same fixed air layers throughout. Agreement across these samples does not establish broadband accuracy, boundary independence or hardware agreement.

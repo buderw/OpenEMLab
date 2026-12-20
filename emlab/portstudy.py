@@ -101,7 +101,10 @@ def solve(spec,out=None):
         levels=cfg["levels"]
         if not 2<=len(levels)<=6:
             raise ValueError("Specify two to six mesh levels.")
-        settings={k:v for k,v in cfg.items() if k!="levels"}
+        steps=cfg.get("required_changes",1)
+        if type(steps)!=int or not 1<=steps<len(levels):
+            raise ValueError("required_changes must be positive and smaller than the number of levels.")
+        settings={k:v for k,v in cfg.items() if k not in ("levels","required_changes")}
         rows=[]
         previous=None
         for i,level in enumerate(levels):
@@ -127,8 +130,9 @@ def solve(spec,out=None):
                     check("3D control vs 2D",row["reference_error"])
             if previous is not None:
                 row["change"]=_errors(f,s,previous)
-                if i==len(levels)-1:
-                    check(case+" last mesh change",row["change"])
+                if i>=len(levels)-steps:
+                    label_change="last mesh change" if steps==1 else f"meshes {i} to {i+1}"
+                    check(case+" "+label_change,row["change"])
             if row["max_singular_value"]>1.00001 or row["max_reciprocity_error"]>1e-6:
                 warnings.append(label+" has a passivity or reciprocity discrepancy.")
             warnings.extend(model["warnings"])

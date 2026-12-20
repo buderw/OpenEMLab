@@ -21,8 +21,8 @@ before widening the supported geometry.
 
 | Area | Working baseline | Next implementation and acceptance check |
 |---|---|---|
-| Board interchange | [IPC materials and mixed via clearances](IPC.md), [connectivity groups](LAYOUT.md), planar ODB++ | Support negative copper within closed profiles. Compare island counts, void areas and drill spans with source fixtures. |
-| Signal integrity and RF | [Hybrid planning](HYBRID.md), [port convergence](PORTSTUDY.md), [channel correlation](CORRELATION.md) | Resolve via reflection and conversion sensitivity on successive meshes. Repeat against independent hardware with known reference planes before adding rotated segments. |
+| Board interchange | [IPC materials and mixed via clearances](IPC.md), [connectivity groups](LAYOUT.md), planar ODB++ | Extend [negative planes](IPC.md) to mixed pad flashes and thermals. Compare island counts, void areas and drill spans with source fixtures. |
+| Signal integrity and RF | [Hybrid planning](HYBRID.md), [port convergence](PORTSTUDY.md), [channel correlation](CORRELATION.md) | Repeat anchored convergence checks on measured via coupons with known reference planes. Resolve the [backplane holdout](FIELD_HOLDOUT.md) phase and upper-band loss discrepancies. |
 | Power integrity | [3D copper current and voltage](SOLID.md), [plane analysis](PLANES.md) | Link package and VRM terminals to the physical copper groups. Verify DC resistance and low-frequency impedance against the same source and load definitions. |
 | Thermal and reliability | [Board conduction and component heat](THERMAL.md), [cooling](COOLING.md) | Validate compact junctions and spatial cooling against hardware. Extend to nonuniform sink temperatures and resolved package geometry. |
 | Timing and memory | [Device models](BUFFERS.md), [rank timing](MEMORY.md) | Connect package and channel networks to the buffer model. Test DDR turnaround, switching noise and protocol-aware timing. |

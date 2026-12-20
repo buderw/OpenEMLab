@@ -179,8 +179,12 @@ For a channel review, start with the [IPC padstack example](docs/IPC.md#internal
 and check land retention and plane voids. Run [3D port convergence](docs/PORTSTUDY.md)
 and **Via edge refinement** to check numerical sensitivity. Use
 [Measurement correlation](docs/CORRELATION.md) to compare independently
-obtained Touchstone files. The bundled references are synthetic. The via
-examples intentionally display outstanding convergence failures.
+obtained Touchstone files. The bundled references are synthetic. The coarse via
+examples expose convergence failures. Search for **Anchored via convergence**
+to repeat the test on finer grids. **Via volume convergence** also varies
+the dielectric subdivisions. These larger studies are opt-in and may take
+several minutes. See the [measured backplane holdout](docs/FIELD_HOLDOUT.md)
+for a separate comparison with published hardware.
 
 ## Choose a study
 

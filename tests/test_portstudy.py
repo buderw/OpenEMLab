@@ -99,3 +99,32 @@ def test_impedance_audit_resolves_mixed_terminals():
     result=portstudy.cutout._audit_port(history,0,.15)
     assert result["max_relative_change"]==pytest.approx(.2)
     assert not result["within_tolerance"]
+
+
+def test_anchored_grid_preserves_transverse_trace_edges():
+    spec=json.loads(Path("examples/portstudy_anchored.json").read_text())
+    t=spec["transition"]
+    previous=set()
+    for level in t["levels"]:
+        *_,xy,tri=portstudy.cutout._geometry(t|level)
+        ys=set(np.round(xy[xy[:,0]==xy[:,0].min(),1],6))
+        assert previous<=ys and {1.68,1.92,2.48,2.72}<=ys
+        assert np.max(np.diff(sorted(ys)))<=level["mesh_mm"]+2e-6
+        previous=ys
+    with pytest.raises(ValueError,match="anchor_grid"):
+        portstudy.cutout._geometry(dict(t,mesh_mm=.5,volume_mesher="gmsh"))
+    with pytest.raises(ValueError,match="large_mesh"):
+        portstudy.cutout.solve(dict(t,mesh_mm=.5,frequency_workers=2,
+                                     frequency_hz=spec["control"]["frequency_hz"]))
+
+
+def test_require_consecutive_changes():
+    s=example()
+    del s["transition"]
+    s["control"]["required_changes"]=2
+    checks=portstudy.solve(s)["checks"]
+    assert len([c for c in checks if "control meshes" in c["comparison"]])==8
+    for count in (0,True,3):
+        s["control"]["required_changes"]=count
+        with pytest.raises(ValueError,match="required_changes"):
+            portstudy.solve(s)

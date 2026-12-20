@@ -93,7 +93,7 @@ def _regions(board, spec):
     return pieces, layers
 
 
-def _planar(pieces, pads, pitch):
+def _planar(pieces, pads, pitch, *, background=True):
     """Node all boundaries on one grid, then triangulate once for every layer."""
     shapes = [shape for _,shape in pieces] + [shape for _,shape in pads.values()]
     xmin, ymin, xmax, ymax = sh.total_bounds(shapes)
@@ -102,9 +102,10 @@ def _planar(pieces, pads, pitch):
         raise ValueError("Increase mesh_mm or use a smaller XY cutout")
     # Half-cell offset reduces grid coincidences with rounded features.
     lines = [shape.boundary for shape in shapes]
-    lines.extend(sh.LineString([(x,ymin-pitch),(x,ymax+pitch)])
+    if background:
+        lines.extend(sh.LineString([(x,ymin-pitch),(x,ymax+pitch)])
                  for x in xmin + pitch*(.5+np.arange(nx)) if x < xmax)
-    lines.extend(sh.LineString([(xmin-pitch,y),(xmax+pitch,y)])
+        lines.extend(sh.LineString([(xmin-pitch,y),(xmax+pitch,y)])
                  for y in ymin + pitch*(.5+np.arange(ny)) if y < ymax)
     noded = sh.union_all(lines, grid_size=GRID)
     faces = sh.get_parts(sh.polygonize(sh.get_parts(noded)))

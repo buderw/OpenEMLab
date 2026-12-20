@@ -15,20 +15,26 @@ import secrets
 
 
 GROUPS={
-    "Layout & import":"layout buildup boardedit fabcheck cadbridge allegro odb gerber ipc_vias ipc_extended antipads ipc rules audit schematic codesign pads",
+    "Layout & import":"layout buildup boardedit fabcheck cadbridge allegro odb gerber ipc_vias ipc_negative ipc_extended antipads ipc rules audit schematic codesign pads",
     "Signal integrity":"osfp hybrid bank3d strobe cascade deembed escalate autopair route network cable serial filters condition materials weave library synthesis stackup mask xtalk foil package3d amilink ami linkmargin ibispkg macromodel",
     "Power integrity":"ipc_dc board diegrid powergrid dc_batch rails circuit planes broadplane interposer copper solid dc pdn decaps regulator cosim powerchain busbar magnetics harmonic pdnedit rom powerfault defgrid",
     "Timing & memory":"timing training poweraware memory burst memorycheck scope serialrx receiver statistical buffer eye",
     "Thermal & mechanical":"laminate warpage thermobow vibration enclosure airflow duct assembly_heat component_heat ipc_heat boardheat reliability mission package cooling heatnet thermal feedback assembly3d electromotor flex heatcontrol prism mcad thermalblock rfheat",
     "Fields & RF":"wave charging rfscene scatter planarfilter touchcell particle planarwave multipole wavecell fieldwire rfarray cavity shunt fdtd pair3d layered3d wave_port port_refined port_control cutout rough_transition transition",
-    "Validation & sweeps":"review campaign boardsearch corners optimize yield workflow jobqueue refine wavecheck edgecheck compare portstudy portstudy_edges correlation"
+    "Validation & sweeps":"review campaign boardsearch corners optimize yield workflow jobqueue refine wavecheck edgecheck compare portstudy portstudy_anchored portstudy_depth portstudy_joint portstudy_edges correlation"
 }
 CATEGORY={name:group for group,names in GROUPS.items() for name in names.split()}
 
 
 def presets():
     options={}
-    for folder,kind,src,title,desc in STUDIES:
+    # These opt-in studies are too expensive for a routine demo regeneration.
+    heavy=[(name,"portstudy",name,title,"Large mesh study. "+desc+" Allow several minutes.")
+           for name,title,desc in [
+               ("portstudy_anchored","Anchored via convergence","Check three in-plane refinements."),
+               ("portstudy_depth","Via depth refinement","Subdivide each dielectric at fixed XY pitch."),
+               ("portstudy_joint","Via volume convergence","Check changes in pitch and dielectric depth.")]]
+    for folder,kind,src,title,desc in [*STUDIES,*heavy]:
         if folder in ("flight","trained","multiport"):
             continue
         path=Path(command(folder,kind,src)[1])

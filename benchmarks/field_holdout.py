@@ -1,0 +1,126 @@
+"""Use measured launch bases with field-solved propagation for a held-out length."""
+import csv
+import json
+from pathlib import Path
+
+import numpy as np
+from skrf.network import s2t, t2s
+
+from emlab import linefit, network, report, twoline
+from .backplane import CHECKS, fetch
+
+
+def propagate(short, long, tracked, solved, extra_m):
+    """Keep the endpoint eigenvectors, replacing the propagation eigenvalues."""
+    if not np.isfinite(extra_m) or extra_m <= 0 or np.shape(solved) != (len(short),):
+        raise ValueError("Supply a positive added length and one propagation sample per frequency.")
+    if not np.isfinite(solved).all() or np.any(solved.real < 0):
+        raise ValueError("Require finite passive propagation.")
+    base = s2t(short)
+    roots, vectors = np.linalg.eig(np.linalg.solve(base, s2t(long)))
+    condition = np.linalg.cond(vectors)
+    if condition.max() > 1e7 or np.min(abs(roots[:, 0] - roots[:, 1])) < 1e-8:
+        raise ValueError("Ambiguous endpoint eigenbasis.")
+    forward = np.argmin(abs(roots - np.exp(-tracked[:, None])), axis=1)
+    sign = np.where(np.arange(2) == forward[:, None], -1., 1.)
+    scale = np.exp(sign * solved[:, None] * extra_m)
+    result = t2s(base @ (vectors * scale[:, None, :]) @ np.linalg.inv(vectors))
+    if not np.isfinite(result).all():
+        raise ValueError("Invalid predicted scattering.")
+    return result, condition
+
+
+def predict(spec, f, short, long, z):
+    length = (spec["long"]["length_mm"] - spec["short"]["length_mm"]) * .001
+    extra = (spec["holdout"]["length_mm"] - spec["short"]["length_mm"]) * .001
+    if not 0 < extra < length:
+        raise ValueError("Holdout length must lie inside the endpoints.")
+    g, separation, det = twoline.extract(f, short, long, length, spec["effective_er_estimate"])
+    nominal, impedance = linefit.simulate(spec["pair"], f, extra * 1000)
+    fitted, audit = linefit.calibrate(spec["pair"], f, g, long, z, spec["endpoint_fit"])
+    predictions = {}
+    for key, model in (("Nominal", nominal), ("Endpoint fit", fitted)):
+        predictions[key], cond = propagate(short, long, g * length, model, extra)
+    predictions["Interpolation"] = twoline.interpolate(short, long, g * length, extra / length)
+    return predictions, dict(nominal_impedance_ohm=impedance, calibration=audit, extra_m=extra,
+                             min_root_separation=float(separation.min()), peak_condition=float(cond.max()),
+                             peak_determinant_error=float(det.max()))
+
+
+def errors(f, measured, predicted):
+    a, b = measured[:, 1, 0], predicted[:, 1, 0]
+    if min(abs(a).min(), abs(b).min()) < 1e-6:
+        raise ValueError("Transmission null prevents phase comparison.")
+    residual = np.unwrap(np.angle(b * a.conj()))
+    slope = np.polyfit(f, residual, 1)[0]
+    result = dict(measured_minus_predicted_delay_ps=float(slope * 1e12 / (2 * np.pi)),
+                  insertion_MAE_dB=float(abs(network.db(a) - network.db(b)).mean()),
+                  phase_MAE_deg=float(abs(np.angle(a * b.conj(), deg=True)).mean()),
+                  peak_singular_value=float(np.linalg.svd(predicted, compute_uv=False).max()))
+    for key, i, j in (("SDD21", 1, 0), ("SDD11", 0, 0), ("SDD22", 1, 1)):
+        result[key + "_complex_RMS"] = float(np.sqrt(np.mean(abs(measured[:, i, j] - predicted[:, i, j])**2)))
+    return result
+
+
+def run(out):
+    out.mkdir(parents=True, exist_ok=True)
+    fetch(Path("runs/te_measured"))
+    spec = json.loads(Path("examples/twoline.json").read_text())
+
+    def read(key):
+        row = spec[key]
+        f, s, z = network.read(row["file"], row["order"])
+        keep = (f >= spec["band_hz"][0]) & (f <= 25e9)
+        m = network.T @ s[keep] @ network.T.T
+        return f[keep], m[:, :2, :2], z, float(network.db(abs(m[:, 2:, :2]).max()))
+
+    f, a, z, ca = read("short")
+    grid, b, zb, cb = read("long")
+    if not np.array_equal(grid, f) or z != zb:
+        raise ValueError("Endpoint grids and references must match.")
+    predictions, result = predict(spec, f, a, b, z)
+    grid, h, zh, ch = read("holdout")
+    if not np.array_equal(grid, f) or z != zh or f[-1] != 25e9:
+        raise ValueError("Require matching holdout through 25 GHz.")
+    result.update(inputs_sha256=CHECKS, samples=len(f), peak_conversion_dB=max(ca, cb, ch),
+                  warnings=["Endpoint eigenvectors and the short path use measurements across the entire band.",
+                            "Interpolation uses measured propagation. Both other methods use the pair solver.",
+                            "Assumes repeated launches and negligible common-mode coupling. No delay correction.",
+                            "The same middle channel has been studied previously. This is retrospective validation."])
+    result["relative_to_interpolation"] = {}
+    for key, use in (("full", f > 0), ("above_fit", f > spec["endpoint_fit"]["band_hz"][1]),
+                     ("extension", f > spec["band_hz"][1])):
+        result[key] = {k: errors(f[use], h[use], s[use]) for k, s in predictions.items()}
+        # A common launch basis isolates the effect of changing the propagation model.
+        reference = predictions["Interpolation"][use]
+        result["relative_to_interpolation"][key] = {
+            k: errors(f[use], reference, predictions[k][use]) for k in ("Nominal", "Endpoint fit")
+        }
+    phase = {k: np.rad2deg(np.unwrap(np.angle(v[:, 1, 0] * h[:, 1, 0].conj()))) for k, v in predictions.items()}
+    charts = [dict(name="Unwrapped SDD21 phase error", x=f / 1e9, xunit="GHz", yunit="deg", lines=phase)]
+    relative = predictions["Endpoint fit"][:, 1, 0] / predictions["Interpolation"][:, 1, 0]
+    charts.append(dict(name="Endpoint fit relative to measured interpolation", x=f / 1e9,
+                       xunit="GHz", yunit="dB", lines={"SDD21 magnitude difference": network.db(relative)}))
+    charts.append(dict(name="Endpoint fit relative to measured interpolation", x=f / 1e9,
+                       xunit="GHz", yunit="deg", lines={"SDD21 phase difference": np.rad2deg(np.unwrap(np.angle(relative)))}))
+    columns = {"frequency_hz": f}
+    for term, i, j in (("SDD21", 1, 0), ("SDD11", 0, 0), ("SDD22", 1, 1)):
+        values = {k: s[:, i, j] for k, s in {"Measured": h, **predictions}.items()}
+        for k, v in values.items():
+            columns[k + "_" + term + "_real"] = v.real
+            columns[k + "_" + term + "_imag"] = v.imag
+        for suffix, unit, lines in (
+                ("", "dB", {k: network.db(v) for k, v in values.items()}),
+                (" complex error", "linear", {k: abs(values[k] - values["Measured"]) for k in predictions})):
+            charts.append(dict(name=term + suffix, x=f / 1e9, xunit="GHz", yunit=unit, lines=lines))
+    with (out / "comparison.csv").open("w", newline="") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(columns)
+        writer.writerows(zip(*columns.values()))
+    (out / "summary.json").write_text(json.dumps(result, indent=2, allow_nan=False))
+    report.render(out / "report.html", "Differential backplane length holdout", result, charts)
+    return result
+
+
+if __name__ == "__main__":
+    print(json.dumps(run(Path("runs/field_holdout"))["above_fit"], indent=2))
