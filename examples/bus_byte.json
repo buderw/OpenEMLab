@@ -1,0 +1,54 @@
+{
+  "signals": [
+    [
+      "DQ0"
+    ],
+    [
+      "DQ1"
+    ],
+    [
+      "DQ2"
+    ],
+    [
+      "DQ3"
+    ],
+    [
+      "DQ4"
+    ],
+    [
+      "DQ5"
+    ],
+    [
+      "DQ6"
+    ],
+    [
+      "DQ7"
+    ],
+    [
+      "DQS_P",
+      "DQS_N"
+    ],
+    [
+      "DM"
+    ]
+  ],
+  "start_hz": 100000000.0,
+  "stop_hz": 12000000000.0,
+  "points": 120,
+  "sections": [
+    {
+      "type": "bundle",
+      "width_mm": 0.16,
+      "gap_mm": 0.18,
+      "pair_gap_mm": 0.22,
+      "height_mm": 0.1,
+      "thickness_mm": 0.018,
+      "length_mm": 32,
+      "er": 3.65,
+      "tan_delta": 0.008,
+      "cells_per_height": 8,
+      "dielectric_model": "wideband",
+      "reference_hz": 1000000000.0
+    }
+  ]
+}

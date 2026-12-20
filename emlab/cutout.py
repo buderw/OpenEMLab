@@ -426,7 +426,7 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
     netlist=spec["nets"]
     ref=spec["reference_net"]
     n=len(netlist)
-    if n%2 or not 2<=n<=32 or len(set([*netlist,ref]))!=n+1:
+    if not 2<=n<=32 or len(set([*netlist,ref]))!=n+1:
         raise ValueError("Select 1 to 16 pairs of distinct signal nets and a separate reference net.")
     x0,y0,x1,y1=spec["bounds_mm"]
     i,j,k=mesh.facets[:,pec]
@@ -612,9 +612,9 @@ def _perturb(basis,free,fields,surfaces,smooth,index,freq,z0):
     return correction,control,fractions
 
 
-def solve(spec,out=None,*,bank=False):
+def solve(spec,out=None,*,bank=False,bus=False):
     count=len(spec["nets"])
-    if count%2 or not 2<=count<=(32 if bank else 2):
+    if (count%2 and not bus) or not 2<=count<=(32 if bank or bus else 2):
         raise ValueError("Use one pair in cutout or 1 to 16 pairs in a channel cutout section.")
     lossy=spec.get("conductor","pec")=="perturbation"
     if not lossy and (spec.get("conductor","pec")!="pec" or any(k in spec for k in
@@ -695,6 +695,17 @@ def solve(spec,out=None,*,bank=False):
             raise ValueError("Recycled sweeps require one worker.")
         from .recycle import Snapshots
         recycle=Snapshots(nports)
+    device=spec.get("backend","cpu")
+    if device not in ("cpu","auto","cuda"):
+        raise ValueError("Use cpu, auto or cuda for cutout backend.")
+    gpu=None
+    gpu_indices=[]
+    gpu_error=[]
+    if device!="cpu":
+        if workers!=1 or backend=="pivoted":
+            raise ValueError("CUDA and auto require one worker and auto or recycled factorization.")
+        from .gpu import Direct
+        gpu=Direct()
     fallbacks=[]
     nnz={}
     residual={}
@@ -722,9 +733,30 @@ def solve(spec,out=None,*,bank=False):
         scales=np.linalg.norm(2*drive*profiles,axis=0)
         trial=recycle.trial(base,profiles,drive,rhs) if recycle else None
         options_list=[False] if backend=="pivoted" else [True,False]
+        if gpu and not gpu_error:
+            options_list.insert(0,"cuda")
         if trial is not None:
             options_list.insert(0,None)
         for symmetric in options_list:
+            if symmetric=="cuda":
+                try:
+                    solution,nnz[i]=gpu.solve(A,rhs)
+                    delta=A@solution-rhs
+                    fields=solution[:-nports]
+                    sample=profiles.T@fields-np.eye(nports)
+                    residual[i]=float(np.maximum(np.linalg.norm(delta[:-nports],axis=0)/scales,
+                                                 np.linalg.norm(delta[-nports:],axis=0)/2).max())
+                    if not (residual[i]<1e-8 and np.max(abs(sample-sample.T))<1e-8
+                            and np.linalg.norm(sample,ord=2)<=1.000001):
+                        raise ValueError("Residual, reciprocity or passivity check failed.")
+                except Exception as exc:
+                    if device=="cuda":
+                        raise ValueError(f"CUDA solve failed at {freq:g} Hz. {exc}") from exc
+                    gpu_error.append(f"CUDA fallback to CPU from {freq:g} Hz. {exc}")
+                    gpu.close()
+                    continue
+                gpu_indices.append(i)
+                break
             options=dict(diag_pivot_thresh=0.,options={"SymmetricMode":True}) if symmetric else {}
             try:
                 if symmetric is None:
@@ -769,26 +801,30 @@ def solve(spec,out=None,*,bank=False):
             meshio.write_points_cells(Path(out)/"field.vtu",xyz,[("tetra",cells)],
                 cell_data={"material_id":[tags],"mean_ratio":[quality],"E_real_V_m":[electric.real],"E_imag_V_m":[electric.imag]})
         return sample
-    sweep_info=None
-    if adaptive is not None:
-        from .adaptive import sweep
-        samples,sweep_info=sweep(f,evaluate,adaptive)
-    elif recycle and len(f)>6:
-        # Seed the space across the band before attempting intermediate points.
-        seeds=np.unique(np.rint((len(f)-1)*np.array([0,1,.5,.15,.85])).astype(int))
-        order=[*map(int,seeds),*sorted(set(range(len(f)))-set(seeds))]
-        samples=[None]*len(f)
-        for i in order:
-            samples[i]=evaluate(i)
-        if lossy:
-            controls=[controls[i] for i in np.argsort(order)]
-            losses=[losses[i] for i in np.argsort(order)]
-    elif workers>1:
-        from concurrent.futures import ThreadPoolExecutor
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            samples=list(pool.map(evaluate,range(len(f))))
-    else:
-        samples=[evaluate(i) for i in range(len(f))]
+    try:
+        sweep_info=None
+        if adaptive is not None:
+            from .adaptive import sweep
+            samples,sweep_info=sweep(f,evaluate,adaptive)
+        elif recycle and len(f)>6:
+            # Seed the space across the band before attempting intermediate points.
+            seeds=np.unique(np.rint((len(f)-1)*np.array([0,1,.5,.15,.85])).astype(int))
+            order=[*map(int,seeds),*sorted(set(range(len(f)))-set(seeds))]
+            samples=[None]*len(f)
+            for i in order:
+                samples[i]=evaluate(i)
+            if lossy:
+                controls=[controls[i] for i in np.argsort(order)]
+                losses=[losses[i] for i in np.argsort(order)]
+        elif workers>1:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                samples=list(pool.map(evaluate,range(len(f))))
+        else:
+            samples=[evaluate(i) for i in range(len(f))]
+    finally:
+        if gpu:
+            gpu.close()
     delays=spec.get("remove_delay_ps",[0]*G.shape[1])
     s=shift_reference(np.array(samples),f,delays)
     result=dict(frequency_hz=f.tolist(),s_real=s.real.tolist(),s_imag=s.imag.tolist(),z0_ohm=z0,
@@ -798,6 +834,11 @@ def solve(spec,out=None,*,bank=False):
                           material_ids={i:m["name"] for i,m in enumerate(media)}),
                 shield=shield_info,ports=ports,removed_delay_ps=delays,max_relative_residual=max(residual.values()),
                 frequency_workers=workers,sidewalls=walls,adaptive_sweep=sweep_info,
+                acceleration=dict(requested=device,cuda_indices=sorted(gpu_indices),
+                                  cpu_indices=sorted(set(nnz)-set(gpu_indices)),
+                                  symbolic_plans=gpu.plans if gpu else 0,
+                                  estimated_peak_device_bytes=gpu.peak_bytes if gpu else 0,
+                                  fallback=gpu_error),
                 factorization=backend,pivot_fallback_indices=sorted(fallbacks),
                 via_geometry=[dict(name=v.name,land_layers=v.land_layers,backdrill=v.backdrill,
                                    tip_depth_mm=_tip(v,depths) if v.backdrill else None) for v,_ in holes],
@@ -805,6 +846,7 @@ def solve(spec,out=None,*,bank=False):
                           "Port truncation and sidewall choice affect reflection. Sweep window and mesh before relying on results.",
                           "Matched delay removal shifts phase only. It does not correct port mismatch."])
 
+    result["warnings"].extend(gpu_error)
     if spec.get("volume_mesher")=="gmsh":
         result["warnings"].append("Unstructured mesh. Refine along the full signal path and at transitions. Refining only the port regions can worsen reflection. Check a straight control and compare complex S across meshes.")
     if recycle:

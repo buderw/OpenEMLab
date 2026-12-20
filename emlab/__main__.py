@@ -49,6 +49,9 @@ def run(args):
         if type(lanes)!=int or not 1<=lanes<=1024:
             raise ValueError("Specify 1 to 1024 differential lanes.")
         names+=(f"channel.s{4*lanes}p",f"differential.s{2*lanes}p",*(f"lane{i+1}.s4p" for i in range(lanes)))
+    if kind=="bus":
+        from .bus import conductors
+        names+=(f"bus.s{2*len(conductors(spec))}p",)
     targets={(out/name).resolve() for name in names}
     if any(p.resolve() in targets for p in inputs):
         raise ValueError("Choose a separate output folder to preserve inputs.")
@@ -109,7 +112,7 @@ def _execute(args,source,out,kind,spec,hashes,event):
             raise ValueError("Heat transfer requires an electrical solve.")
         result=solid.solve(spec,out)
         solid_view.render(result,out)
-    elif kind in ("wave","workflow","charging","rfscene","assembly3d","jobqueue","pdnedit","rom","electromotor","scatter","foil","package3d","powerfault","flex","heatcontrol","planarfilter","ami","prism","mcad","codesign","touchcell","particle","linkmargin","thermalblock","ibispkg","planarwave","pads","defgrid","multipole","correlation","portstudy","wavecell","cosim","fabcheck","harmonic","busbar","magnetics","cadbridge","powerchain","fieldwire","boardedit","buildup","vibration","thermobow","rfarray","cable","optimize","review","escalate","duct","cavity","statistical","interposer","pdn","airflow","diegrid","gerber","burst","serial","powergrid","enclosure","warpage","weave","memorycheck","scope","audit","compare","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline"):
+    elif kind in ("wave","workflow","charging","rfscene","assembly3d","jobqueue","pdnedit","rom","electromotor","scatter","foil","package3d","powerfault","bus","flex","heatcontrol","planarfilter","ami","prism","mcad","codesign","touchcell","particle","linkmargin","thermalblock","ibispkg","planarwave","pads","defgrid","multipole","correlation","portstudy","wavecell","cosim","fabcheck","harmonic","busbar","magnetics","cadbridge","powerchain","fieldwire","boardedit","buildup","vibration","thermobow","rfarray","cable","optimize","review","escalate","duct","cavity","statistical","interposer","pdn","airflow","diegrid","gerber","burst","serial","powergrid","enclosure","warpage","weave","memorycheck","scope","audit","compare","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline"):
         result = import_module("emlab."+kind).solve(spec,out)
     else:
         from . import network
@@ -226,7 +229,7 @@ def _execute(args,source,out,kind,spec,hashes,event):
                 extra.append(dict(name=end+" wave port · projection mismatch",x=axis,
                                   xunit="GHz",yunit="fraction",lines={
                                       "Worst terminal":np.asarray([max(m["projection_error"]) for m in modes])}))
-            for key in ("recycling","adaptive_sweep","factorization","pivot_fallback_indices","sidewalls","shield","frequency_workers","via_geometry","foil_thickness_mm"):
+            for key in ("acceleration","recycling","adaptive_sweep","factorization","pivot_fallback_indices","sidewalls","shield","frequency_workers","via_geometry","foil_thickness_mm"):
                 if key in details:
                     result[key]=details[key]
             for key in ("window_mm","ports","mesh","removed_delay_ps","max_relative_residual","field_frequency_hz","dielectrics"):
@@ -267,7 +270,7 @@ def _execute(args,source,out,kind,spec,hashes,event):
 def arguments(argv=None):
     parser=argparse.ArgumentParser(description="OpenEMLab Â· headless engineering preview")
     sub=parser.add_subparsers(dest="study",required=True)
-    for kind in ("dc","board","solid","pair","route","autopair","network","cascade","timing","wave","workflow","charging","rfscene","assembly3d","jobqueue","pdnedit","rom","electromotor","scatter","foil","package3d","powerfault","flex","heatcontrol","planarfilter","ami","prism","mcad","codesign","touchcell","particle","linkmargin","thermalblock","ibispkg","planarwave","pads","defgrid","multipole","correlation","portstudy","wavecell","cosim","fabcheck","harmonic","busbar","magnetics","cadbridge","powerchain","fieldwire","boardedit","buildup","vibration","thermobow","rfarray","cable","optimize","review","escalate","duct","cavity","statistical","interposer","pdn","airflow","diegrid","gerber","burst","serial","powergrid","enclosure","warpage","weave","memorycheck","scope","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline","condition"):
+    for kind in ("dc","board","solid","pair","route","autopair","network","cascade","timing","wave","workflow","charging","rfscene","assembly3d","jobqueue","pdnedit","rom","electromotor","scatter","foil","package3d","powerfault","bus","flex","heatcontrol","planarfilter","ami","prism","mcad","codesign","touchcell","particle","linkmargin","thermalblock","ibispkg","planarwave","pads","defgrid","multipole","correlation","portstudy","wavecell","cosim","fabcheck","harmonic","busbar","magnetics","cadbridge","powerchain","fieldwire","boardedit","buildup","vibration","thermobow","rfarray","cable","optimize","review","escalate","duct","cavity","statistical","interposer","pdn","airflow","diegrid","gerber","burst","serial","powergrid","enclosure","warpage","weave","memorycheck","scope","audit","pair3d","cutout","compare","deembed","rules","heatnet","rails","experiment","schematic","planes","circuit","campaign","fdtd","reliability","ipc","ibis","cooling","memory","macromodel","receiver","rfheat","poweraware","package","filters","mission","osfp","layout","allegro","odb","mtrl","twoline","condition"):
         p=sub.add_parser(kind,aliases=["channels"] if kind=="osfp" else [])
         if kind=="osfp":
             p.set_defaults(study="osfp")

@@ -1,0 +1,33 @@
+{
+  "signals": [
+    ["DQ0"], ["DQ1"], ["DQ2"], ["DQ3"], ["DQ4"], ["DQ5"], ["DQ6"], ["DQ7"], ["DQS0_P", "DQS0_N"], ["DM0"],
+    ["DQ8"], ["DQ9"], ["DQ10"], ["DQ11"], ["DQ12"], ["DQ13"], ["DQ14"], ["DQ15"], ["DQS1_P", "DQS1_N"], ["DM1"],
+    ["DQ16"], ["DQ17"], ["DQ18"], ["DQ19"], ["DQ20"], ["DQ21"], ["DQ22"], ["DQ23"], ["DQS2_P", "DQS2_N"], ["DM2"],
+    ["DQ24"], ["DQ25"], ["DQ26"], ["DQ27"], ["DQ28"], ["DQ29"], ["DQ30"], ["DQ31"], ["DQS3_P", "DQS3_N"], ["DM3"],
+    ["DQ32"], ["DQ33"], ["DQ34"], ["DQ35"], ["DQ36"], ["DQ37"], ["DQ38"], ["DQ39"], ["DQS4_P", "DQS4_N"], ["DM4"],
+    ["DQ40"], ["DQ41"], ["DQ42"], ["DQ43"], ["DQ44"], ["DQ45"], ["DQ46"], ["DQ47"], ["DQS5_P", "DQS5_N"], ["DM5"],
+    ["DQ48"], ["DQ49"], ["DQ50"], ["DQ51"], ["DQ52"], ["DQ53"], ["DQ54"], ["DQ55"], ["DQS6_P", "DQS6_N"], ["DM6"],
+    ["DQ56"], ["DQ57"], ["DQ58"], ["DQ59"], ["DQ60"], ["DQ61"], ["DQ62"], ["DQ63"], ["DQS7_P", "DQS7_N"], ["DM7"],
+    ["CK_P", "CK_N"], ["CA0"], ["CA1"], ["CA2"], ["CA3"], ["CA4"], ["CA5"], ["CA6"], ["CA7"], ["CA8"],
+    ["CA9"], ["CA10"], ["CA11"], ["CA12"], ["CA13"]
+  ],
+  "start_hz": 100000000.0,
+  "stop_hz": 12000000000.0,
+  "points": 41,
+  "sections": [
+    {
+      "type": "bundle",
+      "width_mm": 0.16,
+      "gap_mm": 0.18,
+      "pair_gap_mm": 0.22,
+      "height_mm": 0.1,
+      "thickness_mm": 0.018,
+      "length_mm": 32,
+      "er": 3.65,
+      "tan_delta": 0.008,
+      "cells_per_height": 8,
+      "dielectric_model": "wideband",
+      "reference_hz": 1000000000.0
+    }
+  ]
+}

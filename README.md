@@ -77,6 +77,10 @@ to compare a synthetic straight line against a separate cross-section
 calculation. Open `runs/port_benchmark/report.html` to inspect complex errors.
 The [refined port example](examples/port_refined.json) estimates the effect
 of finer transverse meshes on terminal impedance without growing the 3D mesh.
+For data lines, strobes and clocks, run a [mixed bus extraction](docs/BUS.md).
+The [3D CUDA backend](docs/CUDA.md) can factor a local via window once per
+frequency and solve all port drives together.
+
 Use [variable-count channels](docs/CHANNELS.md) to export a full 4N-port network
 and its 2N-port differential block for N pairs.
 For a 32-port example, run [eight-pair via convergence](docs/HYBRID.md#eight-pair-via-convergence)

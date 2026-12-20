@@ -9,7 +9,7 @@ from .materials import _number
 from .pair import _C, _EPS, _MU, _dual_length, _segment
 
 
-def _section(w, g, spacing, lanes, stack, padding, n):
+def _section(w, g, spacing, lanes, stack, padding, n, gaps=None):
     """Use the pair solver's vertical discretization across the entire bundle."""
     h = stack.h
     half = pair._mesh(w, g, stack, padding*h, n)
@@ -20,9 +20,10 @@ def _section(w, g, spacing, lanes, stack, padding, n):
     margin = np.diff(np.r_[0, _segment(padding*h, h, n, outer=True)])
     x = list(margin[::-1])
     edges = []
-    for i in range(2*lanes):
+    count = len(gaps)+1 if gaps is not None else 2*lanes
+    for i in range(count):
         if i:
-            gap = g if i % 2 else spacing
+            gap = gaps[i-1] if gaps is not None else (g if i % 2 else spacing)
             dx = np.diff(np.r_[0, _segment(gap/2, h, n)])
             x.extend(dx)
             x.extend(dx[::-1])
@@ -33,7 +34,7 @@ def _section(w, g, spacing, lanes, stack, padding, n):
     x = np.cumsum(np.r_[0, x])
     x -= x[-1]/2
     nx, ny = len(x), len(y)
-    if nx*ny > 250_000 or nx*ny*2*lanes > 16_000_000:
+    if nx*ny > 250_000 or nx*ny*count > 16_000_000:
         raise ValueError("Bundle mesh too large. Reduce cells_per_height or check dimensions.")
     if np.diff(x).min() < h*1e-10:
         raise ValueError("Degenerate horizontal mesh")
@@ -136,21 +137,28 @@ def _wave(z, y, length, z0):
     return np.block([[r, t], [t, r]])
 
 
-def _nominal(inductance, cap):
+def _nominal(inductance, cap, diff=None):
     # SPD characteristic impedance satisfies Zc C Zc = L.
     root = np.linalg.cholesky(cap)
     values, vectors = np.linalg.eigh(root.T @ inductance @ root)
     transform = np.linalg.solve(root.T, vectors)
     zc = (transform * np.sqrt(values)) @ transform.T
-    diff = np.eye(len(cap))[::2] - np.eye(len(cap))[1::2]
+    if diff is None:
+        diff = np.eye(len(cap))[::2] - np.eye(len(cap))[1::2]
     return np.diag(diff @ zc @ diff.T), np.sqrt(values[-1]), zc
 
 
-def solve(spec):
+def solve(spec, *, groups=None):
     """Compute single-ended S parameters, near lanes first then far lanes."""
     if not isinstance(spec, dict):
         raise ValueError("Expected a bundle specification object")
-    lanes = pair._count(spec, "lanes", None, 1, 1024)
+    if groups is None:
+        lanes = pair._count(spec, "lanes", None, 1, 1024)
+        groups = [[f"{i}+",f"{i}-"] for i in range(1,lanes+1)]
+    else:
+        lanes = len(groups)
+    names = [net for group in groups for net in group]
+    count = len(names)
     n = pair._count(spec, "cells_per_height", 8, 4, 128)
     padding = _number(spec, "padding_heights", 10, minimum=2, maximum=100)
     w, g, spacing, length = [_number(spec, key, minimum=1e-6, maximum=1e6)*1e-3
@@ -161,10 +169,22 @@ def solve(spec):
         raise ValueError("A zero-thickness trace requires rho_ohm_m=0")
     z0 = _number(spec, "z0_ohm", 50, minimum=1e-6, maximum=1e6)
     f = pair._frequencies(spec)
-    if len(f)*(4*lanes)**2 > 5_000_000:
+    if len(f)*(2*count)**2 > 5_000_000:
         raise ValueError("Reduce the number of frequency samples or lanes")
     stack = materials.stack(spec, t, f, padding)
-    mesh, ids, faces = _section(w, g, spacing, lanes, stack, padding, n)
+    gaps = []
+    diff = []
+    offset = 0
+    for group in groups:
+        if offset:
+            gaps.append(spacing)
+        if len(group)==2:
+            gaps.append(g)
+            row = np.zeros(count)
+            row[offset:offset+2] = [1,-1]
+            diff.append(row)
+        offset += len(group)
+    mesh, ids, faces = _section(w, g, spacing, lanes, stack, padding, n, gaps)
     trace = spec.get("trace_roughness", {"model":"smooth"})
     plane = spec.get("plane_roughness", {"model":"smooth"})
     overrides = spec.get("face_roughness", {})
@@ -179,9 +199,9 @@ def solve(spec):
             face_z[name] = materials.surface_impedance(overrides.get(name, plane), f, rho)
     vacuum, inductance, layers, factors = _extract(mesh, ids, faces, stack)
     cap = layers.sum(axis=0)
-    impedance, delay, zc = _nominal(inductance, cap)
+    impedance, delay, zc = _nominal(inductance, cap, np.asarray(diff).reshape(-1,count))
     eigen, vectors = np.linalg.eigh(sum(v for k, v in factors.items() if k.startswith("trace")))
-    s = np.empty((len(f), 4*lanes, 4*lanes), complex)
+    s = np.empty((len(f), 2*count, 2*count), complex)
     for i, omega in enumerate(2*np.pi*f):
         z = 1j*omega*inductance
         if rho:
@@ -215,8 +235,7 @@ def solve(spec):
         warnings.append("Local transverse dimension exceeds one tenth of a dielectric wavelength. Check full wave.")
     return dict(frequency_hz=f.tolist(), s_real=s.real.tolist(), s_imag=s.imag.tolist(),
                 z0_ohm=z0, lanes=lanes, impedance_diff_ohm=impedance.tolist(),
-                port_order=[f"{end}{lane}{pol}" for end in ("near", "far")
-                            for lane in range(1, lanes+1) for pol in ("+", "-")],
+                port_order=[end+net for end in ("near","far") for net in names],
                 characteristic_impedance_ohm=zc.tolist(),
                 c_f_per_m=cap.tolist(), c_vacuum_f_per_m=vacuum.tolist(),
                 l_external_h_per_m=inductance.tolist(),
