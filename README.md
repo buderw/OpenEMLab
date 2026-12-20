@@ -78,6 +78,8 @@ calculation. Open `runs/port_benchmark/report.html` to inspect complex errors.
 The [refined port example](examples/port_refined.json) estimates the effect
 of finer transverse meshes on terminal impedance without growing the 3D mesh.
 For data lines, strobes and clocks, run a [mixed bus extraction](docs/BUS.md).
+The [LPDDR5 read-strobe benchmark](docs/LPDDR5.md) compares one routed
+3D window with three cascaded sections from a released KiCad layout.
 The [3D CUDA backend](docs/CUDA.md) can factor a local via window once per
 frequency and solve all port drives together.
 

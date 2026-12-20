@@ -77,8 +77,13 @@ def _via_mesh(xy,tri,holes,settings,box):
     if not sh.contains_properly(box,zone):
         raise ValueError("Via refinement reaches a boundary. Widen the cutout or reduce margin_mm.")
     sh.prepare(zone)
+    return _bisect(xy,tri,target,passes,zone)
+
+
+def _bisect(xy,tri,target,passes,zone=None):
+    """Conforming refinement without cutting copper with a background grid."""
     for _ in range(passes):
-        active=tri[sh.intersects(zone,sh.polygons(xy[tri]))]
+        active=tri if zone is None else tri[sh.intersects(zone,sh.polygons(xy[tri]))]
         edges=active[:,[[0,1],[1,2],[0,2]]]
         lengths=np.linalg.norm(xy[edges[:,:,0]]-xy[edges[:,:,1]],axis=2)
         marked=edges[np.arange(len(edges)),lengths.argmax(axis=1)]
@@ -86,12 +91,13 @@ def _via_mesh(xy,tri,holes,settings,box):
         if not len(marked):
             break
         # Keep the two terminal meshes intact even on coarse bordering cells.
-        x=xy[marked,0]
-        marked=marked[~((x[:,0]==x[:,1]) & np.isin(x[:,0],(xy[:,0].min(),xy[:,0].max())))]
+        if zone is not None:
+            x=xy[marked,0]
+            marked=marked[~((x[:,0]==x[:,1]) & np.isin(x[:,0],(xy[:,0].min(),xy[:,0].max())))]
         if not len(marked):
             raise ValueError("No interior edges for local via refinement.")
         if len(tri)+2*len(marked)>11000:
-            raise MeshLimitError("Local via refinement exceeds the planar triangle budget.")
+            raise MeshLimitError("Mesh refinement exceeds the planar triangle budget.")
         mid={tuple(edge):i+len(xy) for i,edge in enumerate(marked)}
         # Split each original edge once in both incident triangles. Process
         # longer diagonals first to limit skew in multiply marked cells.
@@ -204,11 +210,18 @@ def _geometry(spec):
             raise ValueError("Too many refinement tiles for a local solve.")
         xs,ys=np.linspace(a,c,nx+1),np.linspace(b,d,ny+1)
         pieces.extend((None,sh.box(u,v,w,h)) for u,w in zip(xs,xs[1:]) for v,h in zip(ys,ys[1:]))
+    bisect=spec.get("bisect_mesh",False)
+    if type(bisect)!=bool or bisect and (unstructured or anchored):
+        raise ValueError("bisect_mesh requires an extruded mesh without anchor_grid.")
     if unstructured:
         return board,metal,holes,None,None
     if anchored:
         _anchored_grid(pieces,box,pitch)
-    xy,tri,_=_planar(pieces,{},pitch,background=not anchored)
+    xy,tri,_=_planar(pieces,{},pitch,background=not (anchored or bisect))
+    if bisect:
+        xy,tri=_bisect(xy,tri,pitch,40)
+        if np.max(np.linalg.norm(xy[tri]-xy[np.roll(tri,1,axis=1)],axis=2))>pitch*(1+1e-10):
+            raise MeshLimitError("Could not reach the requested bisection pitch.")
     if not np.allclose([*xy.min(axis=0),*xy.max(axis=0)],box.bounds,atol=2e-6,rtol=0):
         raise ValueError("Window coordinates failed mesh checks.")
     if "via_refine" in spec:
@@ -233,17 +246,22 @@ def _volume(board,spec,xy,tri,metal=None,holes=None):
     if type(subdivisions)!=int or not 1<=subdivisions<=8:
         raise ValueError("Use 1..8 cells per ply.")
     layers=board.layers
-    z=[-air,0.]
+    air_cells=spec.get("air_cells",1)
+    if type(air_cells)!=int or not 1<=air_cells<=16:
+        raise ValueError("Use 1..16 air_cells on each side.")
+    dz=spec.get("max_dielectric_step_mm")
+    if "max_dielectric_step_mm" in spec:
+        dz=_positive(dz,"max_dielectric_step_mm")
+    z=list(np.linspace(-air,0.,air_cells+1))
     depths={}
     media=[dict(name="Air",er=1.,tan_delta=0.)]
-    tags=[0]
+    tags=[0]*air_cells
     foils=spec.get("_foil",{})
     grading=spec.get("ply_grading","uniform")
     if grading not in ("uniform","cosine"):
         raise ValueError("Use uniform or cosine ply_grading.")
-    intervals=np.linspace(0.,1.,subdivisions+1)[1:]
-    if grading=="cosine":
-        intervals=(1-np.cos(np.pi*intervals))/2
+    if dz and grading!="uniform":
+        raise ValueError("max_dielectric_step_mm requires uniform grading.")
     for i,layer in enumerate(layers):
         depths[layer]=z[-1]
         if layer in foils:
@@ -262,8 +280,15 @@ def _volume(board,spec,xy,tri,metal=None,holes=None):
                 media.append(dict(name=layer+" fill",er=er,tan_delta=df))
         if i+1<len(layers):
             for ply in _dielectric(board,layer,layers[i+1],spec):
-                z.extend(z[-1]+ply["thickness_mm"]*intervals)
-                tags.extend([len(media)]*subdivisions)
+                thickness=ply["thickness_mm"]
+                if dz and thickness>32*dz:
+                    raise ValueError("max_dielectric_step_mm requires more than 32 cells in a ply.")
+                count=max(subdivisions,int(np.ceil(thickness/dz))) if dz else subdivisions
+                intervals=np.linspace(0.,1.,count+1)[1:]
+                if grading=="cosine":
+                    intervals=(1-np.cos(np.pi*intervals))/2
+                z.extend(z[-1]+thickness*intervals)
+                tags.extend([len(media)]*count)
                 media.append(ply)
     # Insert a common XY plane at every residual barrel tip.
     window=sh.box(*spec["bounds_mm"])
@@ -274,11 +299,15 @@ def _volume(board,spec,xy,tri,metal=None,holes=None):
             if not np.isclose(z[where],tip,rtol=0,atol=1e-10):
                 z.insert(where,tip)
                 tags.insert(where,tags[where-1])
-    z.append(z[-1]+air)
-    tags.append(0)
+    z.extend(z[-1]+np.linspace(0.,air,air_cells+1)[1:])
+    tags.extend([0]*air_cells)
     limit=34000 if len(spec.get("nets",[]))>2 else 24000
     if spec.get("large_mesh"):
         limit=65000
+    ceiling=150000 if spec.get("large_mesh") else limit
+    limit=spec.get("max_tetrahedra",limit)
+    if type(limit)!=int or not 1<=limit<=ceiling:
+        raise ValueError(f"max_tetrahedra must be an integer from 1 through {ceiling}.")
     if spec.get("volume_mesher")=="gmsh":
         from .unstructured import generate
         xyz,cells,regions=generate(spec,z,depths,metal,holes,limit)
@@ -290,7 +319,7 @@ def _volume(board,spec,xy,tri,metal=None,holes=None):
             raise ValueError("Nonconforming Gmsh interior interface.")
         return mesh,xyz,cells,depths,media,np.asarray(tags)[regions]
     if len(tags)*len(tri)*3>limit:
-        raise MeshLimitError(f"Preview limit of {limit} tetrahedra. Reduce the window or coarsen the mesh.")
+        raise MeshLimitError(f"Preview limit of {limit} tetrahedra. Requested {len(tags)*len(tri)*3}. Reduce the window or coarsen the mesh.")
     xyz=np.vstack([np.column_stack((xy,np.full(len(xy),h))) for h in z])
     rows=[]
     for ii in range(len(tags)):
@@ -660,6 +689,8 @@ def solve(spec,out=None,*,bank=False,bus=False):
     free=basis.complement_dofs(basis.get_dofs(facets=np.flatnonzero(pec)))
     edge_limit=65000 if spec.get("large_mesh") else (36000 if bank else 17000)
     budget=spec.get("max_free_edges",edge_limit)
+    if large:
+        edge_limit=160000
     if type(budget)!=int or not 1<=budget<=edge_limit:
         raise ValueError(f"max_free_edges must be an integer from 1 through {edge_limit}.")
     if len(free)>budget:
@@ -829,7 +860,7 @@ def solve(spec,out=None,*,bank=False,bus=False):
     s=shift_reference(np.array(samples),f,delays)
     result=dict(frequency_hz=f.tolist(),s_real=s.real.tolist(),s_imag=s.imag.tolist(),z0_ohm=z0,
                 field_frequency_hz=float(f[0]),window_mm=spec["bounds_mm"],dielectrics=media,
-                mesh=dict(mean_ratio=quality_stats,via_refine=spec.get("via_refine"),anchor_grid=spec.get("anchor_grid",False),
+                mesh=dict(mean_ratio=quality_stats,z_planes_mm=np.unique(xyz[:,2]).tolist() if spec.get("volume_mesher","extruded")=="extruded" else None,via_refine=spec.get("via_refine"),anchor_grid=spec.get("anchor_grid",False),
                           large_mesh=large,volume_mesher=spec.get("volume_mesher","extruded"),peak_factor_nnz=max(nnz.values()),tetrahedra=len(cells),free_edges=len(free),copper_facets=coverage,barrel_facets=barrels,
                           material_ids={i:m["name"] for i,m in enumerate(media)}),
                 shield=shield_info,ports=ports,removed_delay_ps=delays,max_relative_residual=max(residual.values()),
