@@ -111,7 +111,7 @@ limits, and passing reciprocity and passivity screens. A failed window
 stops the cascade. Windows without barrels are solved once. In summary.json
 inspect route_plan.sections for the history of each window. The chosen
 local settings are also recorded in model.json under section_inputs.
-The eight-pair workflow accepts fixed via_refine only.
+For eight pairs see [bank convergence](#eight-pair-via-convergence).
 
 Optional line_audit_mm checks a centered sample of each uniform section,
 capped at its length. The solver compares the original quasi-TEM cross
@@ -154,3 +154,44 @@ The second local pass changes reflection by 0.02718 and transmission
 by 0.02398, above the 0.02 limits. Only the next two changes pass.
 The lead audits and full-window comparison measure different effects.
 Neither can substitute for a measurement on characterized hardware.
+
+## Eight-pair via convergence
+
+Select **Eight-pair via convergence** in the workbench or run the
+[synthetic bank](../examples/hybrid_local.json) from the project root.
+
+```sh
+python -m emlab osfp examples/hybrid_local.json -o runs/hybrid_local
+```
+
+Set via_convergence on the whole OSFP study. Each extruded cutout containing
+a plated barrel is solved first on its base mesh and then on successive
+local refinements. Use at least three direct frequency samples. The example
+opts into large_mesh for the bank with one frequency worker. Select a
+smaller max_free_edges in the window if needed. The existing mesh_check
+option is for quasi-TEM studies without cutouts.
+
+The solver drives each of the eight differential lanes from both ends.
+Reflection and transmission compare the same lane. NEXT and FEXT compare
+the seven other lanes at the driven and opposite ends respectively.
+Conversion checks every common-mode output. Limits on these five metrics
+are absolute complex wave changes in linear units. Delay uses the largest
+absolute change in transmission group delay in ps between adjacent samples.
+A small absolute crosstalk change can correspond to a large change in dB
+for weak coupling. Inspect the coupling curves separately.
+
+Each via window must pass the configured number of consecutive changes,
+including passivity and reciprocity screens. The complete channel is then
+compared with a second cascade in which every refined window is replaced
+by its preceding mesh. Other sections are held fixed. A failed check
+stops the run before it writes a new channel network. Use a fresh output
+directory so earlier results cannot be mistaken for the current run.
+
+Inspect via_mesh_check in summary.json for the worst drive, receiver,
+end and frequency per metric. Section details retain the mesh history
+and selected settings. The acceptance table covers the final cascade.
+For the synthetic 1, 2 and 3 GHz samples the first refinement misses
+reflection and delay. The next two pass, reaching 63,737 free edges.
+The final comparison also passes. These checks cover local XY sensitivity
+only. Check terminal placement, depth, frequency resolution and hardware
+independently before relying on absolute values.

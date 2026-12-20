@@ -188,6 +188,7 @@ def solve(spec,out):
     out=Path(out)
     out.mkdir(parents=True,exist_ok=True)
     from .hybrid import expand
+    from . import bankmesh
     sections=[s for item in spec["sections"] for s in (expand(item) if item["type"]=="hybrid" else [item])]
     labels=spec.get("labels",[f"Lane {i+1}" for i in range(8)])
     if not isinstance(labels,list) or len(labels)!=8 or not all(isinstance(a,str) and a and a[0].isalnum() and len(a)<=64 for a in labels) or len(set(labels))!=8:
@@ -196,7 +197,7 @@ def solve(spec,out):
     baud=float(spec["baud_GBd"])
     if not np.isfinite([baud,z]).all() or min(baud,z)<=0 or not 1<=len(sections)<=32:
         raise ValueError("Use positive baud_GBd and z0_ohm and 1..32 sections.")
-    unknown=set(spec)-{"sections","baud_GBd","labels","z0_ohm","reference","frequency_hz","start_hz","stop_hz","points","planes","mesh_check"}
+    unknown=set(spec)-{"sections","baud_GBd","labels","z0_ohm","reference","frequency_hz","start_hz","stop_hz","points","planes","mesh_check","via_convergence"}
     if unknown:
         raise ValueError("Unsupported osfp settings: "+str(sorted(unknown)))
     f=_frequencies(spec) if set(spec)&{"start_hz","stop_hz","points","frequency_hz"} else None
@@ -226,6 +227,10 @@ def solve(spec,out):
         raise ValueError("This folder contains a previous comparison. Choose a fresh output directory.")
     if all(item["type"] in ("bundle","kicad","cutout") for item in sections):
         notices.append("PCB traces only. No connector or launch model included.")
+    policy=spec.get("via_convergence")
+    if "via_convergence" in spec:
+        bankmesh.validate(policy,sections)
+        notices.append("Via checks vary local XY resolution only. Verify depth, terminal profiles and window placement separately.")
     check=spec.get("mesh_check",False)
     if type(check)!=bool or (check and not any(i["type"] in ("bundle","kicad") for i in sections)):
         raise ValueError("mesh_check requires a boolean and a geometric section when enabled.")
@@ -234,11 +239,20 @@ def solve(spec,out):
     if any(item["type"]=="hybrid" for item in spec["sections"]):
         notices.append("Hybrid sections use matched terminal planes. Check modal truncation and shift each window boundary for sensitivity.")
     count=0
-    chain=coarse=None
+    chain=coarse=prior_chain=None
+    verified=0
     for item in sections:
         if item["type"]=="cutout":
             count+=1
-        f,s,details=_section(item,f,z,out if count<=1 else None)
+        prior=None
+        if policy and item["type"]=="cutout":
+            s,details,prior=bankmesh.window(item,f,z,out if count==1 else None,policy,labels)
+            verified+=int(prior is not None)
+        else:
+            f,s,details=_section(item,f,z,out if count<=1 else None)
+        if policy:
+            block=s if prior is None else prior
+            prior_chain=block if prior_chain is None else bankio.cascade(prior_chain,block)
         if item["type"]=="cutout":
             details["field_export"]="field.vtu" if count==1 else None
         info=details["details"]
@@ -262,6 +276,14 @@ def solve(spec,out):
     if not np.isfinite(chain).all():
         raise ValueError("Nonfinite cascaded network.")
     m=modes(chain)
+    if policy:
+        if not verified:
+            raise ValueError("No plated barrels in the bank windows for via_convergence.")
+        changes=bankmesh.peaks(f,m,modes(prior_chain),labels)
+        reasons=bankmesh.failures(changes,policy["limits"])
+        if reasons:
+            raise ValueError("Cascaded bank exceeds via mesh limits. "+", ".join(reasons))
+        results["via_mesh_check"]=dict(windows=verified,peaks=changes,limits=policy["limits"])
     curves=quantities(f,m)
     results.update(diagnostics(chain),samples=len(f),synthetic_connector=any(item["type"]=="demo_connector" for item in sections))
     if results["max_singular_value"]>1.00001:
@@ -309,7 +331,7 @@ def solve(spec,out):
             delta["delta_"+key]=curves[key]-external[key]
         combined={**{"model_"+k:v for k,v in curves.items()},**{"ref_"+k:v for k,v in external.items()},**delta}
         _table(out/"comparison.csv",labels,f,combined)
-        for key,title,unit in [("delta_IL_dB","Model minus reference ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· insertion loss","dB"),
+        for key,title,unit in [("delta_IL_dB","Model minus reference · insertion loss","dB"),
                                ("complex_Sdd11_error","Near complex reflection error","absolute"),
                                ("complex_Sdd22_error","Far complex reflection error","absolute"),
                                ("phase_error_deg","Forward transmission phase error","degrees")]:
@@ -330,7 +352,7 @@ def solve(spec,out):
             if in_band:
                 row["reference_nyquist"]=sample(external,i)
                 row["difference_nyquist"]=sample(delta,i)
-            charts.append(_chart(f,label+" ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· insertion and near return loss","dB",
+            charts.append(_chart(f,label+" · insertion and near return loss","dB",
                     {"IL model":curves["IL_dB"][:,i],"IL reference":external["IL_dB"][:,i],
                      "RL model":curves["RL_near_dB"][:,i],"RL reference":external["RL_near_dB"][:,i]}))
         p=np.array(row["ports"])-1
@@ -375,7 +397,22 @@ def _ports(out,results):
 def _render(out,results,charts):
     from html import escape
     path=out/"report.html"
-    report.render(path,"Eight-pair differential channel",results,charts)
+    acceptance=[]
+    policy=results.get("via_mesh_check")
+    if policy:
+        for i,section in enumerate(results["sections"],1):
+            study=section["details"].get("via_convergence")
+            if study:
+                rows=study["history"][1:]
+                ratios={k:[row["peaks"][k]["value"]/limit for row in rows] for k,limit in policy["limits"].items()}
+                ratios["Limit"]=[1.]*len(rows)
+                charts.append(dict(name=f"Section {i} via mesh change relative to limit",
+                                   x=[r["free_edges"] for r in rows],xunit="edges",yunit="ratio",lines=ratios))
+        for key,row in results["via_mesh_check"]["peaks"].items():
+            label=f"{row['drive_end']} {row['driven']} to {row['output_end']} {row['observed']}"
+            acceptance.append(dict(comparison=label,metric=key,value=row["value"],
+                                   limit=policy["limits"][key],passed=row["value"]<=policy["limits"][key]))
+    report.render(path,"Eight-pair differential channel",results,charts,acceptance=acceptance)
     parts=['<section style="overflow:auto"><h3>Channel review</h3>']
     parts.extend('<p style="color:#92420d">'+escape(msg)+'</p>' for msg in results["warnings"])
     if "nyquist" in results["lanes"][0]:

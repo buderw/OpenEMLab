@@ -16,7 +16,7 @@ import secrets
 
 GROUPS={
     "Layout & import":"layout buildup boardedit fabcheck cadbridge allegro odb gerber ipc_vias ipc_negative ipc_clearances ipc_extended antipads ipc rules audit schematic codesign pads",
-    "Signal integrity":"osfp hybrid bank3d strobe cascade deembed escalate autopair autopair_local route network cable serial filters condition materials weave library synthesis stackup mask xtalk foil package3d amilink ami linkmargin ibispkg macromodel",
+    "Signal integrity":"osfp hybrid hybrid_local bank3d strobe cascade deembed escalate autopair autopair_local route network cable serial filters condition materials weave library synthesis stackup mask xtalk foil package3d amilink ami linkmargin ibispkg macromodel",
     "Power integrity":"ipc_dc board diegrid powergrid dc_batch rails circuit planes broadplane interposer copper solid dc pdn decaps regulator cosim powerchain busbar magnetics harmonic pdnedit rom powerfault defgrid",
     "Timing & memory":"timing training poweraware memory burst memorycheck scope serialrx receiver statistical buffer eye",
     "Thermal & mechanical":"laminate warpage thermobow vibration enclosure airflow duct assembly_heat component_heat ipc_heat boardheat reliability mission package cooling heatnet thermal feedback assembly3d electromotor flex heatcontrol prism mcad thermalblock rfheat",
@@ -35,6 +35,8 @@ def presets():
                ("portstudy_anchored","Anchored via convergence","Check three in-plane refinements."),
                ("portstudy_depth","Via depth refinement","Subdivide each dielectric at fixed XY pitch."),
                ("portstudy_joint","Via volume convergence","Check changes in pitch and dielectric depth.")]]
+    heavy.append(("hybrid_local","osfp","hybrid_local","Eight-pair via convergence",
+                  "Check all eight lanes, both directions and the combined channel after local refinement."))
     heavy.append(("autopair_local","autopair","autopair_local","Hybrid route with via refinement",
                   "Refine each via window and verify three successive changes before cascading."))
     for folder,kind,src,title,desc in [*STUDIES,*heavy]:

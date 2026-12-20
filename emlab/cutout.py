@@ -633,8 +633,8 @@ def solve(spec,out=None,*,bank=False):
         raise ValueError("Choose pmc or radiation sidewalls.")
     workers=spec.get("frequency_workers",1)
     large=spec.get("large_mesh",False)
-    if type(large)!=bool or large and (bank or workers!=1 or spec.get("volume_mesher","extruded")!="extruded"):
-        raise ValueError("large_mesh is a boolean for single-worker extruded pair solves.")
+    if type(large)!=bool or large and (workers!=1 or spec.get("volume_mesher","extruded")!="extruded"):
+        raise ValueError("large_mesh is a boolean for single-worker extruded solves.")
     if type(workers)!=int or not 1<=workers<=4 or workers>1 and (adaptive is not None or lossy):
         raise ValueError("Use 1..4 workers. Adaptive and perturbation studies require one worker.")
     z0=_positive(spec.get("z0_ohm",50),"z0_ohm")

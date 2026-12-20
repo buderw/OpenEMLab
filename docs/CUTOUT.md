@@ -86,7 +86,7 @@ This estimates sensitivity of a static terminal model. It cannot detect every pr
 
 Use `anchor_grid: true` to place transverse constraints at the conductor boundaries on the two terminal faces and at any edge offsets. Each remaining gap is bisected until its width is at most mesh_mm. The solver partitions the full longitudinal span into equal intervals of at most mesh_mm. This keeps the transverse constraints in place as pitch decreases for fixed geometry and edge offsets. Longitudinal lines and the tetrahedral mesh can still move between levels. Small gaps can create narrow elements. Inspect element quality, compare successive complex S values and check vertical resolution independently.
 
-Set `large_mesh: true` to opt into up to 65,000 tetrahedra and 65,000 free edges for one differential pair with the extruded mesher and one frequency worker. The original limits remain the default. Factorization memory depends strongly on connectivity and ordering. Start small, allow several minutes and check available memory before using this option. See the [validation cases](PORTSTUDY.md#anchored-mesh-studies).
+Set `large_mesh: true` to opt into up to 65,000 tetrahedra and 65,000 free edges for a differential pair or an eight-pair bank with the extruded mesher and one frequency worker. The original limits remain the default. Factorization memory depends strongly on connectivity and ordering. Start small, allow several minutes and check available memory before using this option. See the [validation cases](PORTSTUDY.md#anchored-mesh-studies).
 
 ## Local refinement around plated barrels
 

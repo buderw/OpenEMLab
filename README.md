@@ -77,6 +77,10 @@ to compare a synthetic straight line against a separate cross-section
 calculation. Open `runs/port_benchmark/report.html` to inspect complex errors.
 The [refined port example](examples/port_refined.json) estimates the effect
 of finer transverse meshes on terminal impedance without growing the 3D mesh.
+For a 32-port example, run [eight-pair via convergence](docs/HYBRID.md#eight-pair-via-convergence)
+to check local refinement and crosstalk from both ends before accepting
+the cascaded channel.
+
 For one differential pair, [local via convergence](docs/HYBRID.md#local-via-convergence)
 checks successive barrel refinements and compares straight lead sections
 with 3D cutouts. Run the full-window comparison separately to check the joins.
