@@ -73,3 +73,11 @@ samples exercise the solver and port mapping only. Check mesh, frequency
 and domain convergence independently. Copper sheets and drill walls use
 the same approximations as the single-pair case. The model omits connector
 bodies, contact geometry and arbitrary 3D solids.
+
+## Audit terminal impedance without changing the network
+
+For quasi_tem or wave feeds, add `"port_audit":{"levels":2,"max_relative_change":0.03}` to an unrefined job. The audit level must exceed port_refinements. The same upper limits apply to both settings. The audit is disabled by default.
+
+Each end face gets a separate electrostatic refinement. The solver discards its trial terminal transform and retains the original Maxwell drive and observation. Examine port_audit in the first terminal record for each end. max_relative_change gives the largest relative impedance change between the selected level and the trial level for any linear combination of terminal currents. It is the largest absolute deviation from unity among the generalized eigenvalues of the two symmetric impedance matrices, with the trial matrix as denominator. last_relative_change repeats this check for the final trial refinement step. Either value above the supplied tolerance generates a warning. For two terminals the record also gives differential impedances in ohms.
+
+This estimates sensitivity of a static terminal model. It cannot detect every propagation, material, modal or reference-plane error. Use the [control and transition study](PORTSTUDY.md) to compare complex scattering on successive volume meshes.

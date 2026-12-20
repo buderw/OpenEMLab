@@ -307,6 +307,23 @@ def _infer_layers(spec,metal,layers,x):
     return choices[0]
 
 
+def _audit_port(history, selected, tolerance):
+    """Worst relative static impedance change over arbitrary terminal currents."""
+    from scipy.linalg import eigvalsh
+    target=np.asarray(history[-1]["impedance_ohm"])
+    def change(row):
+        return float(max(abs(eigvalsh(np.asarray(row["impedance_ohm"]),target)-1)))
+    shift=change(history[selected])
+    tail=change(history[-2])
+    result=dict(selected_level=selected,probe_level=len(history)-1,probe_triangles=history[-1]["triangles"],
+                max_relative_change=shift,last_relative_change=tail,tolerance=tolerance,
+                within_tolerance=bool(max(shift,tail)<=tolerance))
+    if len(target)==2:
+        result.update(selected_diff_ohm=history[selected]["differential_ohm"],
+                      probe_diff_ohm=history[-1]["differential_ohm"])
+    return result
+
+
 def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
     from .portfield import project
     netlist=spec["nets"]
@@ -328,6 +345,13 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
     local=spec.get("local_port_mesh",False)
     if type(local)!=bool or type(levels) is not int or not 0<=levels<=(7 if local else 3):
         raise ValueError("port_refinements must be an integer from 0 through 3 (7 with local_port_mesh).")
+    audit=spec.get("port_audit")
+    if "port_audit" in spec:
+        if not isinstance(audit,dict) or set(audit)!={"levels","max_relative_change"}:
+            raise ValueError("port_audit requires levels and max_relative_change.")
+        if type(audit["levels"])!=int or not levels<audit["levels"]<=(7 if local else 3):
+            raise ValueError("port_audit levels must exceed port_refinements and respect the port mesh limit.")
+        tolerance=_positive(audit["max_relative_change"],"port_audit max_relative_change")
     mode=spec.get("port_mode","auto")
     if mode not in ("auto","single","split","quasi_tem","wave"):
         raise ValueError("Choose auto, single, split, quasi_tem or wave port_mode.")
@@ -353,7 +377,7 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
         if (mode=="single" and len(grounds)!=1) or (mode=="split" and len(grounds)!=2):
             raise ValueError("Single needs one return and split needs two returns.")
         actual=("quasi_tem" if len(grounds)==2 else "single") if mode=="auto" else mode
-        if levels and actual not in ("quasi_tem","wave"):
+        if (levels or audit) and actual not in ("quasi_tem","wave"):
             raise ValueError("port_refinements requires quasi_tem or wave profiles at both ends.")
         side=np.all(abs(faces[:,:,0]-x)<2e-6,axis=1)
         electrodes=[]
@@ -411,6 +435,12 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media):
             profile,cap,calibration=project(mesh,basis,free,np.flatnonzero(side&~pec),tags,media,electrodes,levels,wave if actual=="wave" else None,local)
             if calibration:
                 info[-n]["port_refinement"]=calibration
+            if audit:
+                # Discard the trial profile. Only the selected level contributes
+                # to the Maxwell operator, wave modes, sources and observations.
+                _,_,trial=project(mesh,basis,free,np.flatnonzero(side&~pec),tags,media,
+                                  electrodes,audit["levels"],None,local)
+                info[-n]["port_audit"]=_audit_port(trial["levels"],levels,tolerance)
             columns.extend(profile.T)
             for row,values in zip(info[-n:],cap):
                 row["port_capacitance_F_per_m"]=values.tolist()
@@ -693,6 +723,10 @@ def solve(spec,out=None,*,bank=False):
         result["warnings"].append("Vector wave profiles use real permittivity and magnetic lateral boundaries. Only the selected terminals are loaded.")
     if any(p["port_mode"]=="quasi_tem" for p in ports):
         result["warnings"].append("Static port profiles at nominal permittivity. No higher-order modal termination.")
+    for port in ports:
+        audit=port.get("port_audit")
+        if audit and not audit["within_tolerance"]:
+            result["warnings"].append(f'{port["end"]} port impedance audit exceeded tolerance. Compare calibrated and refined volume solutions.')
     if spec.get("port_refinements"):
         result["warnings"].append("Experimental reciprocal terminal scaling from transverse mesh refinement. Verify against volume refinement.")
     if sweep_info:

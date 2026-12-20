@@ -1,0 +1,47 @@
+{
+  "band_hz": [
+    100000000.0,
+    4000000000.0
+  ],
+  "max_delay_ps": 600,
+  "z0_ohm": 50,
+  "limits": {
+    "SDD21": 0.05,
+    "SDD11": 0.025,
+    "SDD22": 0.025,
+    "SCD21": 0.01,
+    "insertion_dB": 0.15,
+    "phase_deg": 3,
+    "delay_ps": 3
+  },
+  "cases": [
+    {
+      "name": "Synthetic lane",
+      "role": "holdout",
+      "kind": "synthetic",
+      "coupon": "Demo A",
+      "stackup": "Ideal uniform lines in a homogeneous dielectric",
+      "model_revision": "Synthetic v1",
+      "reference_planes": "Trace ends",
+      "source": "Analytic delay fixture",
+      "reference": {
+        "file": "examples/correlation_reference.s4p",
+        "order": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "simulation": {
+        "file": "examples/correlation_simulation.s4p",
+        "order": [
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    }
+  ]
+}

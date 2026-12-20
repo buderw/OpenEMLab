@@ -4,7 +4,21 @@ import json
 import numpy as np
 
 
-def render(path, title, summary, charts, field=None):
+def _acceptance(rows):
+    if not rows:
+        return ""
+    content=[]
+    for row in rows:
+        cells="".join("<td>"+html.escape(str(row[k]))+"</td>" for k in ("comparison","metric"))
+        cells+="".join(f"<td>{v:.5g}</td>" for v in (row["value"],row["limit"],row["limit"]-row["value"]))
+        status="Pass" if row["passed"] else "Fail"
+        content.append(f'<tr>{cells}<td class="{status}">{status}</td></tr>')
+    return ('<section style="overflow:auto"><h3>Acceptance checks</h3><table><thead><tr>'
+            '<th>Comparison</th><th>Metric</th><th>Peak error</th><th>Limit</th><th>Margin</th>'
+            '<th>Status</th></tr></thead><tbody>'+"".join(content)+"</tbody></table></section>")
+
+
+def render(path, title, summary, charts, field=None, *, acceptance=None):
     cards = ""
     for key,val in summary.items():
         if isinstance(val,(int,float)) and not isinstance(val,bool):
@@ -19,9 +33,13 @@ section,pre{background:white;border:1px solid #dbe1eb;border-radius:12px;margin:
 article{display:flex;flex-wrap:wrap;gap:10px}article div{background:#122f49;color:white;padding:12px 18px;
 border-radius:8px;flex:auto}small{color:#a7c8db}strong{display:block;font-size:21px}
 canvas{width:100%;height:290px;touch-action:pan-y}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+td,th{padding:8px 10px;text-align:right;border-bottom:1px solid #e6ebf1;white-space:nowrap}
+td:nth-child(-n+2),th:nth-child(-n+2){text-align:left}
+th{color:#53697b;background:#f6f9fb}.Fail{color:#a83218;background:#fff1ed;font-weight:700}.Pass{color:#087467}
 h3{margin:0 0 8px}output{display:block;min-height:26px;font-variant-numeric:tabular-nums}
 </style><b>OPENEMLAB &nbsp; / &nbsp; ENGINEERING PREVIEW</b><h1>"""+html.escape(title)+"""</h1>
-<article>"""+cards+"""</article><main></main><details open><summary>Measurements and assumptions</summary>
+<article>"""+cards+"""</article>"""+_acceptance(acceptance)+"""<main></main><details open><summary>Measurements and assumptions</summary>
 <pre>"""+html.escape(json.dumps(summary,indent=2,allow_nan=False))+"""</pre></details>
 <script>
 const charts="""+payload+""";

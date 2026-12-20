@@ -14,6 +14,18 @@ import re
 import secrets
 
 
+GROUPS={
+    "Layout & import":"layout buildup boardedit fabcheck cadbridge allegro odb gerber ipc_vias ipc_extended antipads ipc rules audit schematic codesign pads",
+    "Signal integrity":"osfp hybrid bank3d strobe cascade deembed escalate autopair route network cable serial filters condition materials weave library synthesis stackup mask xtalk foil package3d amilink ami linkmargin ibispkg macromodel",
+    "Power integrity":"ipc_dc board diegrid powergrid dc_batch rails circuit planes broadplane interposer copper solid dc pdn decaps regulator cosim powerchain busbar magnetics harmonic pdnedit rom powerfault defgrid",
+    "Timing & memory":"timing training poweraware memory burst memorycheck scope serialrx receiver statistical buffer eye",
+    "Thermal & mechanical":"laminate warpage thermobow vibration enclosure airflow duct assembly_heat component_heat ipc_heat boardheat reliability mission package cooling heatnet thermal feedback assembly3d electromotor flex heatcontrol prism mcad thermalblock rfheat",
+    "Fields & RF":"wave charging rfscene scatter planarfilter touchcell particle planarwave multipole wavecell fieldwire rfarray cavity shunt fdtd pair3d layered3d wave_port port_refined port_control cutout rough_transition transition",
+    "Validation & sweeps":"review campaign boardsearch corners optimize yield workflow jobqueue refine wavecheck edgecheck compare portstudy portstudy_edges correlation"
+}
+CATEGORY={name:group for group,names in GROUPS.items() for name in names.split()}
+
+
 def presets():
     options={}
     for folder,kind,src,title,desc in STUDIES:
@@ -21,7 +33,7 @@ def presets():
             continue
         path=Path(command(folder,kind,src)[1])
         spec={} if kind=="network" else json.loads(path.read_text(encoding="utf-8-sig"))
-        options[folder]=dict(kind=kind,title=title,description=desc,spec=spec)
+        options[folder]=dict(kind=kind,title=title,description=desc,spec=spec,group=CATEGORY.get(folder,"Other"))
     return options
 
 
@@ -60,7 +72,7 @@ def study(payload, options, root):
         path.write_text(payload["upload"],encoding="utf-8")
     else:
         uploaded_key=None
-        if kind in ("layout","board","audit","route","autopair","solid","cutout","rules","planes","fabcheck") and payload.get("upload"):
+        if kind in ("layout","board","audit","route","autopair","solid","cutout","rules","planes","fabcheck","planarwave","pdnedit","assembly3d") and payload.get("upload"):
             uploaded_key="board"
             if isinstance(spec.get("board"),dict):
                 if spec["board"].get("format")!="ipc" or not payload.get("filename","").lower().endswith(".xml"):
@@ -81,9 +93,14 @@ def study(payload, options, root):
             source.write_bytes(base64.b64decode(payload["upload"],validate=True))
             uploaded_key="file"
             spec["file"]=str(source)
-        if kind in ("ibis","ipc","allegro","circuit","macromodel","condition") and payload.get("upload"):
+        if kind in ("ibis","ipc","allegro","circuit","macromodel","condition","defgrid","pads","mcad") and payload.get("upload"):
             suffix=Path(payload.get("filename","")).suffix.lower()
             required={"allegro":".csv","ibis":".ibs","ipc":".xml","circuit":".cir"}.get(kind)
+            if kind in ("defgrid","pads","mcad"):
+                allowed={"defgrid":(".def",),"pads":(".asc",),"mcad":(".step",".stp",".iges",".igs")}
+                if suffix not in allowed[kind]:
+                    raise ValueError("Unexpected file format.")
+                required=suffix
             if required and suffix!=required:
                 raise ValueError("Expected "+required)
             if not required and not re.fullmatch(r"[.](s[0-9]+p|ts)",suffix):
@@ -133,6 +150,20 @@ def study(payload, options, root):
         validate_files({k:v for k,v in spec.items() if k!=uploaded_key})
         if maps:
             spec["thermal"].update(maps)
+        if kind=="correlation" and payload.get("channels"):
+            channels=payload["channels"]
+            if len(spec["cases"])!=1 or set(channels)!={"reference","simulation"}:
+                raise ValueError("Upload both channels for a single case.")
+            case=spec["cases"][0]
+            if payload.get("provenance_checked") is not True:
+                raise ValueError("Verify reference type, source, stackup, reference planes and port orders first.")
+            for label,item in channels.items():
+                suffix=Path(item["name"]).suffix.lower()
+                if not re.fullmatch(r"[.](s[0-9]+p|ts)",suffix):
+                    raise ValueError("Expected two Touchstone networks.")
+                target=folder/(label+suffix)
+                target.write_bytes(base64.b64decode(item["base64"],validate=True))
+                case[label]["file"]=str(target)
         path.write_text(json.dumps(spec,indent=2,allow_nan=False),encoding="utf-8")
     order=payload.get("order") if kind=="network" else None
     def number(k):
@@ -140,7 +171,27 @@ def study(payload, options, root):
     run(SimpleNamespace(study=kind,input=path,out=folder,pdf=bool(payload.get("pdf")),fields=True,order=order,
                         rate=number("rate"),tdr_ps=number("rise"),max_il=number("max_il"),
                         min_rl=number("min_rl"),z0=number("z0") if kind=="network" else None))
-    return {"id":folder.name,"files":[p.name for p in folder.iterdir() if p.is_file()]}
+    summary=json.loads((folder/"summary.json").read_text(encoding="utf8"))
+    entry=dict(id=folder.name,preset=payload["preset"],timestamp=(folder/"summary.json").stat().st_mtime,
+               headline=summary.get("headline",""),warning_count=len(summary.get("warnings",[])),
+               files=sorted(p.name for p in folder.iterdir() if p.is_file()))
+    (folder/"job.json").write_text(json.dumps(entry),encoding="utf8")
+    return entry
+
+
+def recent(root):
+    jobs=[]
+    for path in root.glob("*/job.json"):
+        if not re.fullmatch("[a-f0-9]{16}",path.parent.name):
+            continue
+        try:
+            record=json.loads(path.read_text(encoding="utf8"))
+            if (record["id"]==path.parent.name and (path.parent/"report.html").is_file()
+                    and isinstance(record["timestamp"],(float,int))):
+                jobs.append(record)
+        except (OSError,ValueError,KeyError,TypeError):
+            continue
+    return sorted(jobs,key=lambda job:job["timestamp"],reverse=True)[:100]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -168,9 +219,16 @@ class Handler(BaseHTTPRequestHandler):
         path=urlsplit(self.path).path
         if path=="/":
             return self.send(200,Path(__file__).with_name("workbench.html").read_bytes(),"text/html; charset=utf-8")
+        if path=="/history":
+            if self.headers.get("X-Study-Token")!=self.server.token:
+                return self.send(403,{})
+            return self.send(200,{"jobs":recent(self.server.root)})
+        if path in ("/studio.css","/studio.js"):
+            mime="text/css" if path.endswith("css") else "text/javascript"
+            return self.send(200,Path(__file__).with_name(path[1:]).read_bytes(),mime+"; charset=utf-8")
         if path=="/presets":
             return self.send(200,{"token":self.server.token,"options":self.server.options})
-        if re.fullmatch(r"/jobs/[a-f0-9]{16}/[a-z0-9_]+[.](html|pdf|csv|docx|sqlite|jsonl|cir|svg|ibs|xml|json|s[0-9]+p|ts|kicad_pcb|vtu)",path):
+        if re.fullmatch(r"/jobs/[a-f0-9]{16}/[a-zA-Z0-9_-]+(?:[.][a-zA-Z0-9_-]+)*[.](html|pdf|csv|docx|sqlite|jsonl|cir|svg|ibs|xml|json|s[0-9]+p|ts|kicad_pcb|kicad_dru|geojson|mat|pkg|vtu|igs|iges|step|stp|asc|def|zip|tgz|gz|tar|gbr)",path,re.I):
             target=self.server.root/path[6:]
             if target.is_file():
                 return self.send(200,target.read_bytes(),mimetypes.guess_type(target.name)[0] or "application/octet-stream")

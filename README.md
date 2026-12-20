@@ -171,6 +171,17 @@ job folders there. Regenerating the library overwrites named demo outputs.
 Review files before sharing reports, which can include input paths and
 model details.
 
+Search the library with **/**, filter by engineering area or star frequently
+used studies in this browser. **Recent runs** reopens up to 100 completed
+jobs saved by this version. Open **Files** to download reports and data.
+
+For a channel review, start with the [IPC padstack example](docs/IPC.md#internal-via-clearances)
+and check land retention and plane voids. Run [3D port convergence](docs/PORTSTUDY.md)
+and **Via edge refinement** to check numerical sensitivity. Use
+[Measurement correlation](docs/CORRELATION.md) to compare independently
+obtained Touchstone files. The bundled references are synthetic. The via
+examples intentionally display outstanding convergence failures.
+
 ## Choose a study
 
 | Workflow | Start here |

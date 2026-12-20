@@ -1,6 +1,7 @@
 // Optional headless smoke test. Run from the project directory after emlab.demo.
 const fs=require('fs'), vm=require('vm'), assert=require('assert');
 const read=p=>fs.readFileSync(p,"utf8");
+new vm.Script(read("emlab/studio.js"));
 const links=Array.from(read("runs/index.html").matchAll(/href="([^"]+)"/g),m=>m[1]);
 const noop=()=>{};
 for(const path of links){

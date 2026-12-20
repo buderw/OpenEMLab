@@ -14,6 +14,7 @@ STUDIES = [
     ("allegro","allegro","allegro","Allegro route bridge","Synthetic CSV with explicit stack and reference assumptions"),
     ("odb","odb","odb","ODB++ copper import","Single-step planar archive and explicit stack"),
     ('gerber', 'gerber', 'gerber', 'Gerber X2 artwork', 'Named planar copper, flashes, traces and clearances'),
+    ("ipc_extended","ipc","ipc_extended","IPC-2581 plane clearances","Check retained lands and clearance voids"),
     ("ipc_vias","ipc","ipc_vias","IPC-2581 connectors and vias","Check pins, drill spans and copper areas"),
     ('antipads', 'ipc', 'antipads', 'Inner antipad import', 'Inspect land removal and circular plane clearances on a four-layer IPC board'),
     ("laminate","solid","laminate","Board temperature","Copper, resin and dielectric heat flow with component power"),
@@ -131,6 +132,9 @@ STUDIES = [
     ("pads","pads","pads","PADS ASCII routing","Import and check straight route coupons"),
     ("defgrid","defgrid","defgrid","IC power routing","Solve a DEF power stripe network"),
     ("multipole","multipole","multipole","Multipole electrostatics","Compare hierarchical capacitance extraction with direct interactions"),
+    ("correlation","correlation","correlation","Measurement correlation","Compare complex S-parameters and delay against a holdout"),
+    ("portstudy_edges","portstudy","portstudy_edges","Via edge refinement","Test via scattering across four meshes with local copper edge refinement"),
+    ("portstudy","portstudy","portstudy","3D port convergence","Check a straight control across mesh refinements"),
     ("wavecell","wavecell","wavecell","Periodic wave cell","Resolve reflected and transmitted power with absorbing layers"),
     ("fieldwire","fieldwire","fieldwire","Wire emissions and pickup","Inspect cable susceptibility and far-field radiation"),
     ('rfarray', 'rfarray', 'rfarray', 'Finite arrays and link budgets', 'Import element patterns, steer arrays and evaluate interference'),
@@ -268,7 +272,7 @@ def dashboard():
         if folder in sections:
             cards+="<h2>"+sections[folder]+"</h2>"
         cards+=f'<article><small>{i+1:02} &nbsp; / &nbsp; {kind.upper()}</small><h3><a href="{folder}/report.html">{title} ↗</a></h3><p>{desc}</p><strong>{html.escape(metric(result))}</strong><footer>'
-        for name,label in [("summary.json","Summary"),("thermal_block.json","Terminal model"),("package.pkg","IBIS package"),("design.kicad_pcb","Board"),("trajectories.vtu","Trajectories"),("impulse.csv","Impulse"),("prism.vtu","Wedges"),("surface.vtu","Surface mesh"),("filter.kicad_pcb","Filter board"),("filter.s2p","Filter network"),("impedance.json","Surface impedance"),("channel.s2p","Two-port"),("windows.csv","Local windows"),("rom.json","Reduced RC"),("rom.mat","MATLAB data"),("assembly.vtu","Assembly VTU"),("fabrication.kicad_dru","KiCad rules"),("sidebands.csv","Sidebands"),("planar.geojson","Polygons"),("rails.json","Rail model"),("checks.csv","Checks"),("pattern.csv","Pattern"),("edited.kicad_pcb","Edited PCB"),
+        for name,label in [("summary.json","Summary"),("convergence.csv","Convergence"),("correlation.csv","Correlation"),("thermal_block.json","Terminal model"),("package.pkg","IBIS package"),("design.kicad_pcb","Board"),("trajectories.vtu","Trajectories"),("impulse.csv","Impulse"),("prism.vtu","Wedges"),("surface.vtu","Surface mesh"),("filter.kicad_pcb","Filter board"),("filter.s2p","Filter network"),("impedance.json","Surface impedance"),("channel.s2p","Two-port"),("windows.csv","Local windows"),("rom.json","Reduced RC"),("rom.mat","MATLAB data"),("assembly.vtu","Assembly VTU"),("fabrication.kicad_dru","KiCad rules"),("sidebands.csv","Sidebands"),("planar.geojson","Polygons"),("rails.json","Rail model"),("checks.csv","Checks"),("pattern.csv","Pattern"),("edited.kicad_pcb","Edited PCB"),
                            ("buildup.kicad_pcb","Stackup PCB"),("review.docx","Word"),("review.csv","Checks"),
                            ("review.sqlite","SQLite"),("selected.json","Selected studies"),("solver.jsonl","Solver log"),("die.cir","Die RC"),("driven.cir","Transient deck"),("assembly.cir","SPICE"),("progress.json","Convergence"),("channel.s32p","S32P"),("ports.csv","Ports"),("crosstalk.csv","Crosstalk"),("channel.s4p","S4P"),("channel.ts","TS 2.0"),("guide.s2p","S2P"),("sweep.csv","CSV"),("solid.vtu","VTU"),("field.vtu","Field VTU"),("matrices.csv","S/Y/Z"),("thermal.csv","Thermal CSV"),("comparison.csv","Differences"),("populations.csv","Populations"),("cases.csv","Cases"),("violations.csv","Violations"),("stackup.csv","Plies"),("rails.cir","SPICE"),("tree.svg","Power paths"),("findings.csv","Findings"),("plane.vtu","Plane VTU"),("modes.vtu","Mode VTU"),("flow.vtu","Flow VTU"),("connections.svg","Loop schematic"),("transient.csv","Transient"),("circuit.cir","SPICE"),("fields.csv","Fields"),("variants.csv","Variants"),("imported.kicad_pcb","KiCad"),("memory.csv","Timing"),("paths.csv","Paths"),("model.cir","SPICE"),("state.json","State space"),("heatnet.json","Thermal model"),("interconnects.csv","Interconnects"),("digital.json","Digital"),("active.cir","Active"),("passive.cir","Passive"),("switched.cir","Switched"),("matching.cir","Match")]:
             if (root/name).exists():

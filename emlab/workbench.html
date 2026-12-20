@@ -1,21 +1,17 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>OpenEMLab · Local workbench</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#eff4f8;color:#102e47;font:14px/1.45 system-ui}
-header{background:#102e47;color:white;display:flex;align-items:center;gap:24px;padding:16px 24px}
-b{color:#7be9d2;letter-spacing:2px}main{display:grid;grid-template-columns:360px 1fr}
-aside{padding:20px;background:#fff;max-height:calc(100vh - 54px);overflow:auto}
-label,summary{display:block;font-weight:600;margin:10px 0 4px}summary{cursor:pointer;color:#027770}
-input,textarea,button,select{width:100%;padding:9px;border-radius:6px;border:1px solid #cad7e1;background:white;color:inherit}
-textarea{height:260px;font:12px/1.45 monospace;resize:vertical}button{background:#046e67;color:white;font-weight:600;border:0;margin-top:16px;cursor:pointer;padding:13px}
-button:disabled{opacity:.55}#params,#rf{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}input{margin-top:4px}
-section{min-width:0}iframe{width:100%;height:calc(100vh - 105px);border:0}
-nav{padding:14px 20px;display:flex;flex-wrap:wrap;gap:16px}a{color:#026c67;font-weight:600}
-#state{color:#a83618;white-space:pre-wrap;overflow-wrap:anywhere}[hidden]{display:none!important}
-@media(max-width:800px){main{display:block}aside{max-height:none}iframe{height:85vh}}
-</style>
-<header><b>OPENEMLAB</b> Local workbench · Engineering preview</header>
-<main><aside>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenEMLab | Local workbench</title><link rel="stylesheet" href="/studio.css">
+<header><button class="brand" id="home"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#73e2cd" stroke-width="2"><path d="M2 10L16 3L30 10L16 17Z M2 16L16 23L30 16 M2 22L16 29L30 22"/></svg>OpenEMLab</button>
+<nav class="tabs"><button id="library">Library</button><button id="recent">Recent runs</button></nav>
+<div class="status"><i></i>Local workbench</div></header>
+<div id="catalog"><div id="intro"><div><h1 id="heading">Study library</h1><p id="subtitle">Loading studies...</p></div>
+<label class="search"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg><input id="query" type="search" aria-label="Search library"><kbd>/</kbd></label></div>
+<div id="shelf"><nav id="rail"><div class="eyebrow">Categories</div><div id="groups"></div></nav>
+<div class="content"><section id="feature"><div id="art"></div><div class="caption"><div class="eyebrow">Layout explorer</div>
+<h2>Start with your board</h2><p>Inspect copper, select nets and prepare a simulation from your PCB layout.</p>
+<button id="explore">Open layout explorer <span>&#8594;</span></button></div></section>
+<div id="bar"><h2 id="sectionTitle"></h2><select id="sort" aria-label="Sort"><option>Recommended</option><option value="az">Alphabetical</option></select></div>
+<div id="cards"></div><p id="empty" hidden></p></div></div></div>
+<main id="workspace" hidden><aside><div class="sideheading"><button class="back">&#8592; Back</button><button id="reset">Reset</button></div>
 <label for=study>Study</label><select id=study></select><p id=desc></p>
 <div id=maps hidden>
 <label>Power density map · optional CSV<input type=file id=power_map accept=".csv"></label>
@@ -23,6 +19,13 @@ nav{padding:14px 20px;display:flex;flex-wrap:wrap;gap:16px}a{color:#026c67;font-
 </div>
 <div id=uploadBox><label id=filelabel for=upload></label><input type=file id=upload></div>
 <div id=ports><label>Near +, near −, far +, far −<input id=order placeholder="1 2 3 4"></label><label>Renormalize to ohms<input id=z0 type=number placeholder=Optional></label><small>For more than four ports, enter all four indices. Other ports stay matched at their original references.</small></div>
+<div id="channels" hidden>
+<label>Reference network<input type=file id="referenceFile"></label>
+<label>Simulated network<input type=file id="simulationFile"></label>
+<small>Leave both empty to use project files. Use one-based port numbers in near +, near -, far +, far - order.</small>
+<div id="caseFields"></div>
+<label class="check"><input type=checkbox id="provenance">I verified source, role, stackup, reference planes and port orders.</label>
+</div>
 <div id=bank hidden>
 <small>Optional local overrides for the eight-pair study. Edit net names, planes and sweep in JSON below. Each map needs 32 one-based port numbers in near P/N lane order followed by far P/N.</small>
 <label>Board<input id=pcb type=file accept=".kicad_pcb"></label>
@@ -43,10 +46,9 @@ nav{padding:14px 20px;display:flex;flex-wrap:wrap;gap:16px}a{color:#026c67;font-
 </div>
 <details id=raw><summary>Study JSON</summary><textarea spellcheck=false id=spec></textarea></details>
 <label><input style="width:auto" type=checkbox id=pdf> Include PDF · requires Playwright</label>
-<button id=run disabled>Run study</button><p id=state role=status></p>
-<small>Local files stay in runs/jobs. Use trusted engineering inputs. Each run creates a new folder.</small></aside>
-<section><nav id=links>Choose a study and run it to view the report here.</nav>
-<iframe title="Simulation results" sandbox="allow-scripts" id=report></iframe></section></main>
+<div class="submit"><button id=run disabled>Run study</button><p id=state role=status></p></div></aside>
+<section id="stage"><div class="topline"><button id="historyBack" class="back" hidden>&#8592; Recent runs</button><strong id="studyTitle"></strong><span id="runStamp"></span><details id="download" hidden><summary>Files</summary><nav id="links"></nav></details></div>
+<div id="preview"></div><iframe title="Simulation results" sandbox="allow-scripts" id=report hidden></iframe></section></main>
 <script>
 const el=id=>document.getElementById(id), study=el('study'), raw=el('spec'), run=el('run');
 let conf;
@@ -110,18 +112,21 @@ function materialControls(obj){
  }
 }
 function configure(){
- const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['layout','board','audit','route','autopair','solid','cutout','rules','planes','fabcheck'].includes(kind);
+ const p=conf.options[study.value], kind=p.kind, net=kind==='network', board=['layout','board','audit','route','autopair','solid','cutout','rules','planes','fabcheck','pdnedit','assembly3d','planarwave'].includes(kind);
  el('maps').hidden=!(kind==='solid'&&p.spec.thermal?.laminate);
  for(let k of ['power_map','film_map'])el(k).value='';
+ el('channels').hidden=kind!=='correlation';
+ el('referenceFile').value=el('simulationFile').value='';el('provenance').checked=false;
+ if(kind==='correlation')caseFields(p.spec);
  el('bank').hidden=kind!=='osfp';
  for(let id of ['pcb','conn','connOrder','ref','refOrder'])el(id).value='';
- const files={allegro:'.csv',odb:'.zip,.tgz,.tar,.gz',ipc:'.xml',ibis:'.ibs',circuit:'.cir',macromodel:'',condition:''};
+ const files={mcad:'.step,.stp,.iges,.igs',pads:'.asc',defgrid:'.def',allegro:'.csv',odb:'.zip,.tgz,.tar,.gz',ipc:'.xml',ibis:'.ibs',circuit:'.cir',macromodel:'',condition:''};
  el('desc').textContent=p.description;el('ports').hidden=!net;el('uploadBox').hidden=!net&&!board&&!(kind in files);
  el('filelabel').textContent=net?'Single-ended Touchstone file':p.spec.board?.format==='ipc'?'IPC-2581C XML · optional override':board?'KiCad board · optional override':(files[kind]||'Touchstone')+' · optional override';
  el('upload').accept=net?'':p.spec.board?.format==='ipc'?'.xml':board?'.kicad_pcb':files[kind]||'';el('upload').value='';
  el('rf').hidden=!['pair','route','autopair','pair3d','cascade','network','cutout','deembed'].includes(kind);
  el('rise').value=['pair3d','cutout','network','autopair'].includes(kind)?'':80;
- el('raw').hidden=net;el('raw').open=['jobqueue','pdnedit','rom','electromotor','scatter','foil','package3d','powerfault','flex','heatcontrol','planarfilter','ami','prism','mcad','codesign','touchcell','particle','linkmargin','thermalblock','ibispkg','planarwave','pads','defgrid','multipole','workflow','charging','rfscene','assembly3d','wavecell','cosim','fabcheck','harmonic','busbar','magnetics','cadbridge','powerchain','fieldwire','escalate','boardedit','buildup','vibration','thermobow','rfarray','cable','optimize','review','cavity','duct','statistical','interposer','wave','airflow','diegrid','gerber','burst','serial','powergrid','enclosure','warpage','weave','memorycheck','scope','board','solid','audit','route','autopair','pdn','cascade','timing','cutout','deembed','compare','rules','heatnet','rails','experiment','schematic','planes','condition','circuit','campaign','fdtd','reliability','ipc','memory','macromodel','cooling','ibis','receiver','rfheat','poweraware','package','filters','mission','osfp','layout','allegro','odb'].includes(kind);
+ el('raw').hidden=net;el('raw').open=['jobqueue','pdnedit','rom','electromotor','scatter','foil','package3d','powerfault','flex','heatcontrol','planarfilter','ami','prism','mcad','codesign','touchcell','particle','linkmargin','thermalblock','ibispkg','planarwave','pads','defgrid','multipole','portstudy','workflow','charging','rfscene','assembly3d','wavecell','cosim','fabcheck','harmonic','busbar','magnetics','cadbridge','powerchain','fieldwire','escalate','boardedit','buildup','vibration','thermobow','rfarray','cable','optimize','review','cavity','duct','statistical','interposer','wave','airflow','diegrid','gerber','burst','serial','powergrid','enclosure','warpage','weave','memorycheck','scope','board','solid','audit','route','autopair','pdn','cascade','timing','cutout','deembed','compare','rules','heatnet','rails','experiment','schematic','planes','condition','circuit','campaign','fdtd','reliability','ipc','memory','macromodel','cooling','ibis','receiver','rfheat','poweraware','package','filters','mission','osfp','layout','allegro','odb'].includes(kind);
  raw.value=JSON.stringify(p.spec,null,2);el('params').replaceChildren();
  el('materials').hidden=(!['pair','route','pair3d'].includes(kind)&&p.spec.conductor!=='perturbation')||(kind==='pair3d'&&!p.spec.thickness_mm);
  el('materials').open=Boolean(p.spec.trace_roughness);
@@ -136,9 +141,11 @@ function configure(){
     catch(e){el('state').textContent=e.message}};
   a.dataset.key=key;l.append(a);el('params').append(l);
  }
- el('state').textContent='';run.disabled=false;
+ el('state').textContent='';run.disabled=false;preview(p);
 }
 raw.onchange=()=>{try{let data=JSON.parse(raw.value);
+ if(!el('channels').hidden)caseFields(data);
+ preview({...conf.options[study.value],spec:data,custom:true});
  if(!el('materials').hidden)materialControls(data);
  for(let a of el('params').querySelectorAll('input'))a.value=data[a.dataset.key]??''}
  catch(e){el('state').textContent=e.message}};
@@ -147,13 +154,21 @@ window.addEventListener('message',event=>{
  if(event.source!==el('report').contentWindow||!event.data?.layoutStudy||study.value!=='layout'||run.disabled)return;
  const {kind,spec}=event.data.layoutStudy;
  if(!['osfp','cutout','route','autopair','board'].includes(kind))return;
- study.value=kind;configure();raw.value=JSON.stringify(spec,null,2);raw.onchange();
+ enter(kind);raw.value=JSON.stringify(spec,null,2);raw.onchange();
  el('desc').textContent=kind==='osfp'?'Eight selected pairs. Supply an optional connector and verify the port order.':'Prepared from your layout selection. Check all material and stimulus values.';
  el('state').textContent='Review input values and run the selected study.';
 });
+function encodedFile(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(reader.result.split(',')[1]);
+  reader.onerror=()=>reject(reader.error);
+  reader.readAsDataURL(file)
+ })
+}
 run.onclick=async()=>{
- run.disabled=study.disabled=true;el('state').textContent='Solving locally…';
- el('links').replaceChildren();el('report').src='about:blank';
+ busy(true);el('state').textContent='Solving locally…';
+
  try{
   let payload={pdf:el('pdf').checked,preset:study.value,spec:JSON.parse(raw.value),order:el('order').value.trim()?el('order').value.trim().split(/[, ]+/).map(Number):null,filename:el('upload').files[0]?.name,z0:el('z0').value};
   for(let k of ['rate','rise','min_rl','max_il'])payload[k]=el(k).value;
@@ -163,10 +178,7 @@ run.onclick=async()=>{
   if(el('upload').files.length){
    const f=el('upload').files[0];
    if(study.value==='odb'){
-    payload.upload=await new Promise((resolve,reject)=>{
-     const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);
-     reader.onerror=()=>reject(reader.error);reader.readAsDataURL(f)
-    })
+    payload.upload=await encodedFile(f)
    }else payload.upload=await f.text()
   }
   if(conf.options[study.value].kind==='osfp'){
@@ -177,19 +189,19 @@ run.onclick=async()=>{
     payload[id]={name:file.name,text:await file.text(),order};
    }
   }
+  if(!el('channels').hidden&&(el('referenceFile').files.length||el('simulationFile').files.length)){
+   payload.channels={};payload.provenance_checked=el('provenance').checked;
+   for(const source of ['reference','simulation']){
+    const file=el(source+'File').files[0];if(!file)throw Error('Choose both networks.');
+    payload.channels[source]={name:file.name,base64:await encodedFile(file)};
+   }
+  }
   let res=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json','X-Study-Token':conf.token},body:JSON.stringify(payload)});
   let data=await res.json();if(!res.ok)throw Error(data.error||'Study failed');
-  let prefix='/jobs/'+data.id+'/';el('report').src=prefix+'report.html';
-  for(let file of data.files){let a=document.createElement('a');a.textContent=file;a.download=file;a.href=prefix+file;el('links').append(a)}
-  if(data.files.includes('imported.kicad_pcb')){
-   const open=document.createElement('button');open.textContent='Inspect imported layout';
-   open.onclick=()=>{study.value='layout';configure();raw.value=JSON.stringify({board:'runs/jobs/'+data.id+'/imported.kicad_pcb'});run.click()};
-   el('links').prepend(open)
-  }
+  showRun(data,false);
   el('state').textContent='Saved in runs/jobs/'+data.id;
- }catch(e){el('state').textContent=e.message}finally{run.disabled=study.disabled=false}
+ }catch(e){el('state').textContent=e.message;el('state').className='error';el('runStamp').textContent='Run failed';}
+ finally{busy(false)}
 };
-fetch('/presets').then(r=>r.json()).then(data=>{conf=data;
- for(let [id,p] of Object.entries(data.options))study.add(new Option(p.title,id));configure()
-}).catch(e=>el('state').textContent=e.message);
-</script></html>
+</script>
+<script src="/studio.js"></script></html>

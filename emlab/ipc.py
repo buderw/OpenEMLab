@@ -288,6 +288,16 @@ def _convert(spec):
             if logical.setdefault(key,node.attrib["name"])!=node.attrib["name"]:
                 raise ValueError("Conflicting logical pin nets")
     stacks=unique(step,"PadStackDef","name")
+    definitions={}
+    for name,stack in stacks.items():
+        by_layer=defaultdict(dict)
+        for land in stack.findall("PadstackPadDef"):
+            source=land.attrib["layerRef"]
+            use=land.get("padUse")
+            if use in by_layer[source]:
+                raise ValueError(f"Duplicate {use} padstack definition on {source}")
+            by_layer[source][use]=land
+        definitions[name]=by_layer
     dictionary={}
     for table in root.findall("Content/DictionaryStandard"):
         for key,entry in unique(table,"EntryStandard","id").items():
@@ -363,9 +373,10 @@ def _convert(spec):
                     raise ValueError("Duplicate Pad center on layer")
                 stack=pad.get("padstackDefRef")
                 if stack:
-                    defs=stacks[stack]
-                    land=unique(defs,"PadstackPadDef","layerRef")[source_layer]
-                    if (land.get("padUse")!="REGULAR" or shape(land)!=(kind,w,h)
+                    defs=definitions[stack]
+                    uses=defs.get(source_layer,{})
+                    land=uses.get("REGULAR")
+                    if (land is None or set(uses)-{"REGULAR","ANTIPAD"} or shape(land)!=(kind,w,h)
                             or xy(_one(land,"Location"))!=(0.,0.) or rotation(land)):
                         raise ValueError("Pad disagrees with regular padstack")
                 pin=pad.find("PinRef")
@@ -445,33 +456,65 @@ def _convert(spec):
             x,y=center
             output.append(f'(footprint "NPTH" (layer "F.Cu") (at {x} {y}) '
                           f'(pad "" np_thru_hole circle (at 0 0) (size {d} {d}) (drill {d}) (layers "*.Cu")))')
-        elif set(pads.get(center,{}))!=set(span):
+        else:
             lands=pads.get(center,{})
             missing=set(span)-set(lands)
             refs={v[6] for v in lands.values()}
-            if (not missing or not set(lands)<=set(span) or not missing<=set(span[1:-1])
-                    or len(refs)!=1 or None in refs or any(v[1] is not None for v in lands.values())):
+            if (not set(lands)<=set(span) or len(refs)!=1 or
+                    (missing and (not missing<=set(span[1:-1]) or None in refs
+                                  or any(v[1] is not None for v in lands.values())))):
                 raise ValueError("Plated hole requires explicit Pad or internal via antipad within drill span")
-            defs=unique(stacks[next(iter(refs))],"PadstackPadDef","layerRef")
-            for layer in sorted(missing):
+            stack=next(iter(refs))
+            if stack is None:
+                continue
+            defs=definitions[stack]
+            for source,uses in defs.items():
+                if "ANTIPAD" in uses and layers.get(source) not in span[1:-1]:
+                    raise ValueError("ANTIPAD requires an internal layer of the drill span")
+            for layer in span[1:-1]:
                 source=next(k for k,v in layers.items() if v==layer)
-                anti=defs.get(source)
-                if anti is None or anti.get("padUse")!="ANTIPAD":
-                    raise ValueError("Missing Pad without explicit ANTIPAD on drill span")
+                uses=defs.get(source,{})
+                anti=uses.get("ANTIPAD")
+                if layer in missing and set(uses)!={"ANTIPAD"}:
+                    raise ValueError("Missing Pad requires only an explicit ANTIPAD on drill span")
+                if anti is None:
+                    continue
+                # A retained via land connects to its own pour. An antipad-only
+                # definition omits the land and clears all pours at this barrel.
+                owner=None
+                land_diameter=0.
+                if layer in lands:
+                    owner,pin,kind,land_diameter,*_=lands[layer]
+                    if pin is not None or kind!="circle":
+                        raise ValueError("Combined ANTIPAD requires circular unpinned via artwork")
                 kind,width,height=shape(anti)
-                if (kind!="circle" or width<=d or rotation(anti)
+                if (min(width,height)<=max(d,land_diameter)+2*GRID or rotation(anti)
                         or xy(_one(anti,"Location"))!=(0.,0.)):
-                    raise ValueError("Expected centered circular antipad larger than drill")
-                clearances[layer].append(sh.Point(center).buffer(width/2,quad_segs=64))
-                removed.append(dict(layer=layer,xy_mm=list(center),diameter_mm=width))
-    masks={layer:sh.union_all(parts) for layer,parts in clearances.items()}
+                    raise ValueError("Expected centered ANTIPAD larger than bore and land")
+                x,y=center
+                mask=(sh.Point(center).buffer(width/2,quad_segs=64) if kind=="circle" else
+                      sh.box(x-width/2,y-height/2,x+width/2,y+height/2))
+                clearances[layer].append((owner,mask))
+                record=dict(layer=layer,xy_mm=list(center),shape=kind,land_net=owner,
+                            land_diameter_mm=land_diameter,width_mm=width,height_mm=height)
+                if kind=="circle":
+                    record["diameter_mm"]=width
+                removed.append(record)
+    indices={layer:sh.STRtree([g for _,g in rows]) for layer,rows in clearances.items()}
+    def masks(net,layer,geom):
+        if layer not in indices:
+            return []
+        rows=clearances[layer]
+        return [rows[i][1] for i in indices[layer].query(geom,predicate="intersects") if rows[i][0]!=net]
+
     for (net,layer),items in regions.items():
-        if layer in masks and any(g.intersects(masks[layer]) for g in items):
+        if any(masks(net,layer,g) for g in items):
             raise ValueError("Antipad intersects explicit pad or trace")
     for net,layer,polygon in pours:
         quoted=json.dumps(net,ensure_ascii=False)
-        if layer in masks:
-            polygon=polygon.difference(masks[layer])
+        openings=masks(net,layer,polygon)
+        if openings:
+            polygon=polygon.difference(sh.union_all(openings))
         if polygon.is_empty:
             raise ValueError("Antipads consume entire pour")
         for geom in sh.get_parts(polygon):
@@ -501,6 +544,8 @@ def _convert(spec):
         for layer,(net,key,kind,w,h,angle,stack,usage) in lands.items():
             if stack:
                 defs=stacks[stack]
+                if not hole and any("ANTIPAD" in uses for uses in definitions[stack].values()):
+                    raise ValueError("ANTIPAD requires a matching hole")
                 if defs.find("PadstackHoleDef") is not None:
                     definition=_one(defs,"PadstackHoleDef")
                     if (not hole or xy(definition)!=(0.,0.) or definition.get("platingStatus")!=hole[0]
@@ -575,7 +620,13 @@ def solve(spec,out=None):
         error=source.symmetric_difference(imported).area
         if error>max(source.area*1e-5,source.length*GRID) or len(sh.get_parts(source))!=len(sh.get_parts(imported)):
             raise ValueError("Geometry changed during conversion")
-        records.append(dict(net=net,layer=layer,area_mm2=imported.area,area_error_mm2=error))
+        parts=sh.get_parts(imported)
+        voids=[ring for part in parts for ring in part.interiors]
+        if len(voids)!=sum(len(part.interiors) for part in sh.get_parts(source)):
+            raise ValueError("Void count changed during conversion")
+        records.append(dict(net=net,layer=layer,area_mm2=imported.area,area_error_mm2=error,
+                            islands=len(parts),voids=len(voids),
+                            enclosed_void_mm2=sum(sh.Polygon(ring).area for ring in voids)))
     result=dict(net_count=len({net for net,_ in regions}),layer_count=(len(rows)+1)//2,
                 copper_area_mm2=sum(v["area_mm2"] for v in records),
                 max_area_error_mm2=max(v["area_error_mm2"] for v in records),stackup=rows,copper=records,
