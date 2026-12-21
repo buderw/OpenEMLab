@@ -139,6 +139,67 @@ These numbers describe this particular reference geometry and sweep.
   with uniform grading. The minimum is `cells_per_ply`, the maximum 32.
   Inspect `mesh.z_planes_mm` for the actual extrusion levels.
 * With `large_mesh: true`, a single worker and the extruded mesher, the two
-  budgets default to 65,000 each. Set `max_tetrahedra` up to 150,000 and
-  `max_free_edges` up to 160,000 explicitly for larger runs. These budgets
+  budgets default to 65,000 each. Set `max_tetrahedra` up to 300,000 and
+  `max_free_edges` up to 340,000 explicitly for larger runs. These budgets
   do not ensure that the factorization fits in memory.
+
+## Parallel trace coupling
+
+The following benchmark uses the same pinned board and single-ended port order
+as the isolated bus. Run from the repository root after generating the isolated
+screen. The coupled solve and the isolation check read the board independently.
+
+```sh
+python -m benchmarks.lpddr5_coupled runs/lp5src/lpddr5-testbed.kicad_pcb
+python -m benchmarks.lpddr5_isolation runs/lp5src/lpddr5-testbed.kicad_pcb
+```
+
+The extraction groups straight segments by layer and direction, reverses
+opposing endpoints, and considers equal-width neighbors with edge gaps up to
+0.35 mm and overlaps at least 0.25 mm long. It skips overlaps obstructed by
+another parallel segment and gives closer pairs priority when intervals
+conflict. Each selected span occurs once. The rest of each route stays in the
+isolated line model. Arc lengths remain in the graph. Projected coordinates retain ten decimal
+places in millimetres to avoid cumulative rounding error. Gaps are rounded to
+10 nm. When a cut would leave a nonzero section shorter than one micrometre,
+the shared section is shortened by one micrometre at that end, preserving
+the leftover length as an independent trace.
+
+The solver derives even and odd propagation from a 1 mm two-conductor FEM
+section. It stamps the resulting four-terminal admittances into a sparse
+network with lumped resistors and solves for every matched excitation.
+The isolation check substitutes identical independent propagation for both
+modes while retaining all the additional graph nodes and compares every
+entry against the isolated Touchstone file.
+
+Outputs under `runs/lp5coupled` include the following files.
+
+* `parallel.s186p` contains 40 frequency samples from 0.2 through 8 GHz.
+* `overlaps.csv` lists the 411 spans, covering 853.3 mm of 2939.8 mm total
+  conductor length. All 75 signals participate somewhere.
+* `strongest.csv` lists the strongest single-ended transfer to another
+  signal for each driven pin. This includes intentional differential partners.
+  Use the port map before interpreting a transfer as interference.
+* `summary.json` records coverage, residual and independent file readback.
+  `isolation.json` reports the graph subdivision check.
+
+This screen omits simultaneous coupling to multiple neighbors, coupling across
+layers, launch fields, via discontinuities and nonuniform return paths.
+Omitted interactions can produce artificial zeros. No measured DDR reference
+is available for this result.
+
+## Matched-width partition check
+
+After preparing the windows with `lpddr5_window --all`, run
+`python -m benchmarks.lpddr5_partition` and then
+`python -m benchmarks.acceptance`. These runs explicitly opt into the larger
+mesh budgets. The single volume and all three sections use the same 3.51 mm
+transverse extent, 0.35 mm planar pitch, 0.08 mm maximum dielectric step and
+four air subdivisions. The cuts are 1.56 and 4.98 mm from the near port.
+Independent triangulations and modal truncation remain sources of error.
+
+The joined solve used 296,280 tetrahedra and 331,942 free edges. The matched
+split changed differential transmission by up to 0.132 dB and 5.03 degrees
+and far-end complex reflection by 0.0623. All three exceed SI-1 limits.
+Comparing the original and refined joined volumes also shows a 0.393 dB
+change. The joined reference itself still needs a convergence study.

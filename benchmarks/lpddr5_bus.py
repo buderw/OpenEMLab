@@ -19,13 +19,14 @@ def signal(net):
     return match[1] if match else None
 
 
-def graph(board):
+def graph(board,geometry=None):
     nodes={}
     traces=defaultdict(list)
     ports=defaultdict(list)
     vias=defaultdict(int)
     parts=defaultdict(list)
     pads=defaultdict(list)
+    spans=defaultdict(list)
     for name,((net,layer),shape) in board.contacts.items():
         key=signal(net)
         if key:
@@ -76,6 +77,7 @@ def graph(board):
             if length<.001:
                 join(i,j)
             else:
+                spans[key].append((a,b) if kind=='segment' else None)
                 traces[key].append((i,j,length,layer,float(_value(item,"width"))))
     for fp in _items(board.root,"footprint"):
         ref=_reference(fp)
@@ -102,11 +104,12 @@ def graph(board):
     for key in sorted(ports):
         names=sorted(ports[key],key=lambda n:(not n.startswith("U1"),n))
         edges=[(root(a),root(b),d,l,w) for a,b,d,l,w in traces[key] if root(a)!=root(b)]
+        if geometry is not None:
+            geometry[key]=[span for span,(a,b,*_) in zip(spans[key],traces[key]) if root(a)!=root(b)]
         loads=[(root(a),root(b),r) for a,b,r in parts[key]]
         yield key,names,[root(n) for n in names],edges,loads,vias[key]
 
-def propagation(board,f,layer,width):
-    """Extract isolated-line propagation from a short uniform section."""
+def section(board,f,layer,width):
     i=board.layers.index(layer)
     refs=[board.layers[1]] if i==0 else [board.layers[i-1]]
     if 0<i<len(board.layers)-1:
@@ -117,8 +120,17 @@ def propagation(board,f,layer,width):
               er=plies[0]["er"],tan_delta=plies[0]["tan_delta"],frequency_hz=f.tolist())
     if len(plies)==2:
         spec.update(kind="stripline",top_height_mm=plies[1]["thickness_mm"])
-    r=bundle.solve(spec,groups=[["trace"]])
+    return spec
+
+
+def propagation(board,f,layer,width):
+    """Extract isolated-line propagation from a short uniform section."""
+    r=bundle.solve(section(board,f,layer,width),groups=[["trace"]])
     s=np.array(r["s_real"])+1j*np.array(r["s_imag"])
+    return line_parameters(s)
+
+
+def line_parameters(s):
     a,t=s[:,0,0],s[:,1,0]
     z=50*np.sqrt(((1+a)**2-t*t)/((1-a)**2-t*t))
     gamma=np.arccosh((1-a*a+t*t)/(2*t))

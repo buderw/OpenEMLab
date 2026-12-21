@@ -315,7 +315,7 @@ def _volume(board,spec,xy,tri,metal=None,holes=None):
     limit=34000 if len(spec.get("nets",[]))>2 else 24000
     if spec.get("large_mesh"):
         limit=65000
-    ceiling=150000 if spec.get("large_mesh") else limit
+    ceiling=300000 if spec.get("large_mesh") else limit
     limit=spec.get("max_tetrahedra",limit)
     if type(limit)!=int or not 1<=limit<=ceiling:
         raise ValueError(f"max_tetrahedra must be an integer from 1 through {ceiling}.")
@@ -705,7 +705,7 @@ def solve(spec,out=None,*,bank=False,bus=False,open_end=False):
     edge_limit=65000 if spec.get("large_mesh") else (36000 if bank else 17000)
     budget=spec.get("max_free_edges",edge_limit)
     if large:
-        edge_limit=160000
+        edge_limit=340000
     if type(budget)!=int or not 1<=budget<=edge_limit:
         raise ValueError(f"max_free_edges must be an integer from 1 through {edge_limit}.")
     if len(free)>budget:

@@ -61,6 +61,9 @@ Run from the repository root with the project requirements installed.
 
 ```sh
 python -m benchmarks.lpddr5_bus runs/lp5src/lpddr5-testbed.kicad_pcb --out runs/lp5bus
+python -m benchmarks.lpddr5_coupled runs/lp5src/lpddr5-testbed.kicad_pcb
+python -m benchmarks.lpddr5_isolation runs/lp5src/lpddr5-testbed.kicad_pcb
+python -m benchmarks.lpddr5_partition
 python -m benchmarks.acceptance --fetch
 python -m benchmarks.acceptance --enforce
 ```
@@ -70,7 +73,14 @@ It checks every exported complex value, frequency, reference impedance and pin
 label against the in-memory screen using scikit-rf. Each signal is isolated.
 The resulting off-block zeros have no physical crosstalk interpretation.
 
-The second command can run independently. Only `--fetch` downloads missing
+The parallel-run model adds selected same-layer coupling. Its isolation
+control must reproduce the isolated network within 1e-6 peak complex change
+when mutual terms are disabled. This check covers graph subdivision and
+modal assembly. The separate 1e-9 export tolerance still applies.
+See the [LPDDR5 benchmark guide](LPDDR5.md) for setup and limitations of the
+matched-width partition study.
+
+The acceptance command can run independently. Only `--fetch` downloads missing
 [stepped-line data](https://scikit-rf.readthedocs.io/en/latest/examples/networktheory/Time%20domain%20reflectometry%2C%20measurement%20vs%20simulation.html).
 It verifies five SHA-256 pins. Place the
 [Gerber and VNA examples](https://github.com/antmicro/gerber2ems/tree/61136c9299acc6f844f48b40b02c4dbb6ff01b14/examples)

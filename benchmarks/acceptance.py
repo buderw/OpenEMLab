@@ -141,24 +141,44 @@ def score(root,fetch=False):
             raise ValueError("Expected 50 ohm single-ended reference")
         return n
 
-    def bus():
-        n=network("lp5bus/screen.s186p")
+    def bus(folder,filename,label):
+        path=folder+"/"+filename
+        n=network(path)
         ports=table("lp5bus/ports.csv")
         pins=[x["pin"] for x in ports]
         if ([int(x["port"]) for x in ports]!=list(range(1,187)) or
                 len(set(pins))!=186 or "" in pins or n.s.shape!=(40,186,186)):
             raise ValueError("Invalid bus shape or pin map")
-        summary=json.loads(source("lp5bus/summary.json").read_text(encoding="utf8"))
+        summary=json.loads(source(folder+"/summary.json").read_text(encoding="utf8"))
         proof=summary["roundtrip"]
-        if (proof["sha256"]!=hashes["lp5bus/screen.s186p"] or proof["entries"]!=n.s.size
+        if (proof["sha256"]!=hashes[path] or proof["entries"]!=n.s.size
                 or n.port_names!=[x["signal"]+"_"+x["pin"] for x in ports]
                 or not np.array_equal(n.f,np.linspace(2e8,8e9,40))):
             raise ValueError("Touchstone round trip does not match current export")
-        record("LPDDR5 uncoupled screen",si.integrity(n.f,n.s)+[
+        if folder=="lp5coupled":
+            if summary["sha256"]!=json.loads(source("lp5bus/summary.json").read_text())["sha256"]:
+                raise ValueError("Board revisions differ")
+            overlaps=table(folder+"/overlaps.csv")
+            if len(overlaps)!=summary["spans"] or summary["paired_signals"]!=75:
+                raise ValueError("Incomplete parallel-run inventory")
+        record(label,si.integrity(n.f,n.s,summary.get("max_relative_residual"))+[
             si.check("Maximum export error",abs(proof["max_error"]),1e-9),
             si.check("Signal count difference",abs(len({x["signal"] for x in ports})-75),0)])
 
-    attempt("LPDDR5 screen",bus)
+    attempt("LPDDR5 screen",bus,"lp5bus","screen.s186p","LPDDR5 uncoupled screen")
+    attempt("LPDDR5 parallel",bus,"lp5coupled","parallel.s186p","LPDDR5 parallel screen")
+    def isolation():
+        evidence=json.loads(source("lp5coupled/isolation.json").read_text())
+        summary=json.loads(source("lp5coupled/summary.json").read_text())
+        if (evidence["board_sha256"]!=summary["sha256"] or
+                evidence["reference_sha256"]!=hashes.get("lp5bus/screen.s186p") or
+                evidence["entries"]!=40*186**2):
+            raise ValueError("Inconsistent bus isolation evidence")
+        record("LPDDR5 zero mutual coupling",[
+            si.check("Relative residual",abs(evidence["max_relative_residual"]),1e-8),
+            si.check("Graph subdivision complex change",abs(evidence["max_complex_change"]),
+                     1e-6,evidence["peak_hz"])])
+    attempt("LPDDR5 isolation",isolation)
     cache={}
     def differential(name):
         if name not in cache:
@@ -179,7 +199,8 @@ def score(root,fetch=False):
         record(a+" vs "+b,si.convergence(f,u,v))
 
     for a,b in [("split","split80"),("split80","split60"),("b1","bw"),("step60","step45"),
-                ("step45","step40"),("joined3d","split"),("striphybrid","stripfull"),
+                ("step45","step40"),("joined3d","split"),("joined3d","joined80"),
+                ("joined80","split80"),("joined80","widesplit"),("split80","widesplit"),("striphybrid","stripfull"),
                 ("striphybrid","stripcontrol"),("checkhybrid","checkcontrol"),
                 ("striphybrid","checkhybrid"),("line2d","anchorline"),("short2d","shortanchor")]:
         attempt(a+" vs "+b,compare,a,b)

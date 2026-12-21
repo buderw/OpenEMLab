@@ -16,7 +16,7 @@ def study(**settings):
 
 def test_conforming_bisection_and_stack():
     spec=study(air_cells=3,max_dielectric_step_mm=.08,large_mesh=True,
-               max_free_edges=90000,max_tetrahedra=80000)
+               max_free_edges=340000,max_tetrahedra=300000)
     _,_,_,xy,tri=cutout._geometry(spec)
     edges=tri[:,[[0,1],[0,2],[1,2]]].reshape(-1,2)
     unique,counts=np.unique(edges,axis=0,return_counts=True)
@@ -35,8 +35,8 @@ def test_conforming_bisection_and_stack():
 
 
 @pytest.mark.parametrize("settings",[
-    {"max_tetrahedra":150001,"large_mesh":True},{"max_tetrahedra":25000},
-    {"max_free_edges":160001,"large_mesh":True},{"max_dielectric_step_mm":.0001},
+    {"max_tetrahedra":300001,"large_mesh":True},{"max_tetrahedra":25000},
+    {"max_free_edges":340001,"large_mesh":True},{"max_dielectric_step_mm":.0001},
     {"max_dielectric_step_mm":.08,"ply_grading":"cosine"},
     {"anchor_grid":True},{"air_cells":True},{"air_cells":0},{"bisect_mesh":1},
 ])
