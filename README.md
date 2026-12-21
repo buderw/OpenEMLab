@@ -13,6 +13,8 @@ The [field and receiver guide](docs/FIELD_SYSTEMS.md) covers cavity modes, RLC s
 
 ### PCB extraction and validation
 
+See the [SI-1 acceptance criteria and scorecard](docs/ACCEPTANCE.md) for numerical convergence, measured coupon comparisons and LPDDR5 export checks. Production qualification is still open.
+
 The [catalog](docs/catalog/README.md) counts workflows with partial support separately from tested scope. This includes optional adapters exercised only against offline test doubles. Use the evidence beside each row when deciding whether it fits a production project.
 
 | Task | Guides |

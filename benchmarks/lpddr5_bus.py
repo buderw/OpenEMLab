@@ -1,5 +1,6 @@
 """One-pass route screening for the pinned Antmicro LPDDR5 testbed."""
 import argparse
+import hashlib
 from collections import defaultdict
 import csv
 import json
@@ -164,6 +165,19 @@ def solve_network(ports,edges,loads,lines):
     return s
 
 
+def roundtrip(path,f,matrix,names):
+    import skrf as rf
+    network=rf.Network(str(path))
+    if (network.port_names!=names or network.s.shape!=matrix.shape or
+            not np.array_equal(network.f,f) or not np.all(network.z0==50)):
+        raise ValueError("Touchstone grid, reference or port map changed on export")
+    delta=float(np.max(abs(network.s-matrix)))
+    if not np.isfinite(delta) or delta>1e-9:
+        raise ValueError("Touchstone matrix changed on export")
+    return dict(max_error=delta,entries=matrix.size,reader="scikit-rf "+rf.__version__,
+                sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+
+
 def run(board,out):
     from emlab import bankio
     groups=list(graph(board))
@@ -200,7 +214,7 @@ def run(board,out):
         w.writerow(["port","signal","pin","net","total_branch_trace_mm","vias","resistors_100ohm"])
         w.writerows(rows)
     bankio.write(out/"screen.s186p",f,matrix,50,names=names)
-    result=dict(signals=len(groups),ports=count,frequencies=len(f),cross_sections=len(lines),
+    result=dict(roundtrip=roundtrip(out/"screen.s186p",f,matrix,names),signals=len(groups),ports=count,frequencies=len(f),cross_sections=len(lines),
                 signal_vias=sum(g[-1] for g in groups),sha256=board.digest,
                 warnings=["Independent transmission-line networks. Off-block zeros represent omitted coupling.",
                           "Ideal via and pad nodes. No launches, package, mask, roughness or return discontinuities.",
