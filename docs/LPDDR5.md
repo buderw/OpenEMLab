@@ -268,3 +268,58 @@ use 11 direct or residual-checked samples at 3 to 8 GHz. The baseline
 The maximum complex change in U1-to-J1 SCD21 is 0.0606. SDD21 changes by
 0.0134. These are dimensionless absolute differences, not dB errors or
 measured predictions. Port ordering is in `runs/lp5bus/ports.csv`.
+
+## Joint fields for branched DQ vias
+
+Run the intact RDQS0 and isolated bus studies above first. The following
+commands add four independent three-signal windows to the intact hybrid
+screen. They use the pinned testbed and the standard runs directory.
+
+```sh
+python -m benchmarks.lpddr5_clusters
+python -m benchmarks.lpddr5_cluster_mesh
+python -m benchmarks.lpddr5_cluster_walls
+python -m benchmarks.lpddr5_multi runs/lp5src/lpddr5-testbed.kicad_pcb --transition runs/lp5/return26_intact --clusters runs/lp5clusters
+python -m benchmarks.lpddr5_cluster_report
+python -m benchmarks.acceptance --enforce
+```
+
+The discovery pass examines 178 signal vias and records the selected geometry
+and exclusions in `runs/lp5clusters/plans.json`. This is a board-specific
+rule for a four-branch fanout. It searches rows for adjacent vertical routes
+with a ground via and enough straight trace at the two cuts. The candidate
+faces are 1.10 mm before and 0.36 mm after the via row. The three-signal
+limit controls memory. The 12 automatically selected DQ vias plus the two
+separately prepared RDQS0 vias give 14 of 178 signal vias with field models.
+The remaining 164 use ideal connections. The discovery exclusions include
+the separately prepared RDQS0 pair.
+
+Each 12-port solve uses one F.Cu input and three outgoing terminals per
+signal on F.Cu, B.Cu and In3.Cu. The PEC bus API accepts
+`far_branch_layers` as a list of additional layer stacks after `far_layers`.
+The matrix order follows the net list at the near face, then each far stack
+in order. Branch windows use sheet feeds with inverse-distance weighting
+between the two stripline references. The solver checks electrode and
+return connectivity. Neighboring resistor pads are present as unloaded
+copper. The local extent truncates nearby traces and return planes.
+
+The network assembly verifies the board revision, terminal coordinates,
+nominal widths, grid, numerical integrity and removal of every replaced
+ideal connection. The saved hashes bind each inserted response to its plan
+and cropped board. Each group uses an independent local solve. Coupling
+between different groups is still approximated by the routed line model.
+
+Inspect `runs/lp5multi/return26_intact/clusters/multi.s186p`,
+`report.html` and `changes.csv`. The report compares 72 cross-signal
+transfers in the four groups with the same bus using ideal DQ vias.
+The largest complex change was 0.345 between A.DQ4 and A.DQ6 at 6 GHz.
+This is sensitivity to a modeling choice, not a measurement.
+
+**The boundary check failed in all four windows.** At 3, 5.5 and 8 GHz,
+refining the vertical mesh in two steps changed individual complex entries
+by at most 0.0088. At 3, 6 and 8 GHz, changing magnetic transverse walls to
+first-order radiation gave peak changes of 0.278 to 0.282 across the four
+matrices. The internal 0.02 screening threshold detects this sensitivity.
+Neither wall choice has been established as the physical reference.
+Wider domains with additional ground connections and a hardware comparison
+are needed before using these results for crosstalk limits.

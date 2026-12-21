@@ -502,8 +502,21 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,*,open_
     if mode not in ("auto","single","split","quasi_tem","wave"):
         raise ValueError("Choose auto, single, split, quasi_tem or wave port_mode.")
     ends=[(x0,"near")] if open_end else [(x0,"near"),(x1,"far")]
-    for x,end in ends:
-        layers=spec[end+"_layers"]
+    extra=spec.get("far_branch_layers",[])
+    if (not isinstance(extra,list) or len(extra)>3 or
+            any(not isinstance(row,list) or len(row) not in (2,3) or
+                any(not isinstance(l,str) or l not in depths for l in row) for row in extra)):
+        raise ValueError("Provide up to three extra far branch layer lists")
+    if extra:
+        if open_end or mode!="auto" or levels or audit or foils:
+            raise ValueError("Branch terminals require auto sheet feeds on a through window")
+        if not spec.get("far_layers"):
+            raise ValueError("Expected far terminal layers")
+        if len({spec["far_layers"][0],*(row[0] for row in extra)})!=1+len(extra):
+            raise ValueError("Branch terminals must occupy distinct layers")
+        ends.extend([(x1,"far")]*len(extra))
+    for index,(x,end) in enumerate(ends):
+        layers=spec[end+"_layers"] if index<2 else extra[index-2]
         if len(layers) not in (2,3) or len(set(layers))!=len(layers):
             raise ValueError("Supply signal and one or two adjacent reference layers.")
         signal,*grounds=layers
@@ -524,6 +537,9 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,*,open_
         if (mode=="single" and len(grounds)!=1) or (mode=="split" and len(grounds)!=2):
             raise ValueError("Single needs one return and split needs two returns.")
         actual=("quasi_tem" if len(grounds)==2 else "single") if mode=="auto" else mode
+        if extra:
+            # Avoid assigning the other branches to ground in a static face solve.
+            actual="split" if len(grounds)==2 else "single"
         if (levels or audit) and actual not in ("quasi_tem","wave"):
             raise ValueError("port_refinements requires quasi_tem or wave profiles at both ends.")
         side=np.all(abs(faces[:,:,0]-x)<2e-6,axis=1)
@@ -591,7 +607,9 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,*,open_
             columns.extend(profile.T)
             for row,values in zip(info[-n:],cap):
                 row["port_capacitance_F_per_m"]=values.tolist()
-    if (not open_end and (returns[0]!=returns[1] or signals[:n]!=signals[n:])) or len(set(signals))!=n or returns[0].intersection(signals):
+    if (any(r!=returns[0] for r in returns[1:]) or
+            any(signals[i:i+n]!=signals[:n] for i in range(n,len(signals),n)) or
+            len(set(signals))!=n or returns[0].intersection(signals)):
         raise ValueError("Disconnected or shorted signal and return paths within the cutout.")
     return np.column_stack(columns),info,wave
 
@@ -664,6 +682,8 @@ def _perturb(basis,free,fields,surfaces,smooth,index,freq,z0):
 
 def solve(spec,out=None,*,bank=False,bus=False,open_end=False):
     count=len(spec["nets"])
+    if "far_branch_layers" in spec and (not bus or spec.get("conductor","pec")!="pec"):
+        raise ValueError("Extra far branches require the PEC bus API")
     if open_end:
         if count!=1 or bank or bus or spec.get("port_mode")=="wave" or spec.get("conductor","pec")!="pec":
             raise ValueError("Open-end extraction requires one PEC trace with a static feed.")
@@ -808,7 +828,9 @@ def solve(spec,out=None,*,bank=False,bus=False,open_end=False):
                                                  np.linalg.norm(delta[-nports:],axis=0)/2).max())
                     if not (residual[i]<1e-8 and np.max(abs(sample-sample.T))<1e-8
                             and np.linalg.norm(sample,ord=2)<=1.000001):
-                        raise ValueError("Residual, reciprocity or passivity check failed.")
+                        raise ValueError(f"CUDA check failed. Relative residual {residual[i]:.4g}, "
+                                         f"reciprocity {np.max(abs(sample-sample.T)):.4g}, "
+                                         f"maximum singular value {np.linalg.norm(sample,ord=2):.9g}.")
                 except Exception as exc:
                     if device=="cuda":
                         raise ValueError(f"CUDA solve failed at {freq:g} Hz. {exc}") from exc

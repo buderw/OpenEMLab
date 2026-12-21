@@ -172,6 +172,70 @@ def score(root,fetch=False):
         label="LPDDR5 multi"+sub
         attempt(label,bus,"lp5multi"+sub,"multi.s186p",label)
 
+    def clusters():
+        from benchmarks.lpddr5_clusters import evidence
+        folder="lp5multi/return26_intact/clusters"
+        meta=json.loads(source(folder+"/summary.json").read_text())
+        plans=json.loads(source("lp5clusters/plans.json").read_text())
+        if (meta["sha256"]!=plans["board"] or meta["cluster_count"]!=len(plans["plans"])
+                or len(plans["plans"])!=4):
+            raise ValueError("Unexpected cluster inventory or board")
+        for plan in plans["plans"]:
+            name=plan["vias"][0]
+            if meta["cluster_proofs"][name]!=evidence(plan,root/"lp5clusters"):
+                raise ValueError("Changed via cluster inputs")
+            field=json.loads(source(f"lp5clusters/{name}/field.json").read_text())
+            s=np.array(field["s_real"])+1j*np.array(field["s_imag"])
+            if s.shape!=(11,12,12) or not np.array_equal(field["frequency_hz"],np.arange(6,17)*5e8):
+                raise ValueError("Incorrect via field grid")
+            record(name,si.integrity(field["frequency_hz"],s,field["max_relative_residual"]))
+        bus(folder,"multi.s186p","LPDDR5 with DQ clusters")
+
+    attempt("LPDDR5 DQ clusters",clusters)
+    def cluster_mesh():
+        plans=json.loads(source("lp5clusters/plans.json").read_text())["plans"]
+        if len(plans)!=4:
+            raise ValueError("Missing via groups")
+        for plan in plans:
+            name=plan["vias"][0]
+            folder=f"lp5clusters/{name}/"
+            base=json.loads(source(folder+"field.json").read_text())
+            indices=[0,5,10]
+            f=np.array(base["frequency_hz"])[indices]
+            previous=(np.array(base["s_real"])+1j*np.array(base["s_imag"]))[indices]
+            for level in (6,8):
+                refined=json.loads(source(folder+f"refined{level}.json").read_text())
+                s=np.array(refined["s_real"])+1j*np.array(refined["s_imag"])
+                if (not np.array_equal(f,refined["frequency_hz"]) or s.shape!=previous.shape
+                    or [(p["net"],p["signal"],p["end"]) for p in refined["ports"]]!=[
+                        (p["net"],p["signal"],p["end"]) for p in base["ports"]]):
+                    raise ValueError("Changed field terminal order or grid")
+                rows=si.integrity(f,s,refined["max_relative_residual"])
+                rows.append(si.peak("Peak absolute matrix change",abs(s-previous).max(axis=(1,2)),.02,f))
+                record(f"{name} refinement {level}",rows)
+                previous=s
+
+    attempt("LPDDR5 branch refinement",cluster_mesh)
+
+    def cluster_walls():
+        plans=json.loads(source("lp5clusters/plans.json").read_text())["plans"]
+        for plan in plans:
+            name=plan["vias"][0]
+            folder=f"lp5clusters/{name}/"
+            base=json.loads(source(folder+"field.json").read_text())
+            probe=json.loads(source(folder+"radiation.json").read_text())
+            indices=[0,6,10]
+            f=np.array(base["frequency_hz"])[indices]
+            if (probe["sidewalls"]!="radiation" or probe["ports"]!=base["ports"]
+                    or not np.array_equal(f,probe["frequency_hz"])):
+                raise ValueError("Invalid wall comparison")
+            a=(np.array(base["s_real"])+1j*np.array(base["s_imag"]))[indices]
+            b=np.array(probe["s_real"])+1j*np.array(probe["s_imag"])
+            rows=si.integrity(f,b,probe["max_relative_residual"])
+            rows.append(si.peak("Wall sensitivity",abs(a-b).max(axis=(1,2)),.02,f))
+            record(name+" radiation",rows)
+
+    attempt("LPDDR5 branch sidewalls",cluster_walls)
     def isolation():
         evidence=json.loads(source("lp5coupled/isolation.json").read_text())
         summary=json.loads(source("lp5coupled/summary.json").read_text())

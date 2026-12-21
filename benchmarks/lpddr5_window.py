@@ -23,14 +23,14 @@ WINDOWS = {
 }
 
 
-def crop(b, folder, window="original"):
+def export_window(b,folder,bounds,barrels,*,allow_pad_copper=()):
     folder.mkdir(parents=True,exist_ok=True)
-    left,top,right,bottom = WINDOWS[window]
+    left,top,right,bottom = bounds
     rect = sh.box(left,top,right,bottom)
     def rotate(p):
         return sh.set_precision(affine_transform(p,[0,1,-1,0,-top,right]),1e-6)
     copper = {k:rotate(p.intersection(rect)) for k,p in b.copper.items() if p.intersection(rect).area}
-    if any(p.intersects(rect) for _,p in b.contacts.values()):
+    if any(p.intersects(rect) and name not in allow_pad_copper for name,(_,p) in b.contacts.items()):
         raise ValueError("Unexpected component pad inside via window.")
     board = folder/"window.kicad_pcb"
     lines = ["(kicad_pcb",sx.dumps(_get(b.root,"layers")), "(setup "+sx.dumps(_get(_get(b.root,"setup"),"stackup"))+")"]
@@ -52,12 +52,18 @@ def crop(b, folder, window="original"):
     board.write_text("\n".join(lines+[')']))
     child=Board(dict(board=board))
     child.build(set(ids))
-    if child.copper.keys()!=copper.keys() or len(child.barrels)!={"joined":8,"bridge":0}.get(window,4):
+    if child.copper.keys()!=copper.keys() or len(child.barrels)!=barrels:
         raise ValueError("Unexpected copper or barrel inventory.")
     error=sum(child.copper[k].symmetric_difference(p).area for k,p in copper.items())
     print("area difference",error)
     if error >= 1e-5:
         raise ValueError("Clipped copper comparison failed.")
+    return board
+
+
+def crop(b, folder, window="original"):
+    left,top,right,bottom=WINDOWS[window]
+    board=export_window(b,folder,WINDOWS[window],{"joined":8,"bridge":0}.get(window,4))
     spec=dict(board=board.as_posix(),nets=["/LPDDR5/LPDDR5_B.RDQS0_"+s for s in "PN"],
               reference_net="GND",bounds_mm=[0,0,round(bottom-top,6),round(right-left,6)],near_layers=["B.Cu","In4.Cu"],
               far_layers=["F.Cu","In1.Cu"],mesh_mm=.36,air_mm=.35,curve_tolerance_mm=.012,

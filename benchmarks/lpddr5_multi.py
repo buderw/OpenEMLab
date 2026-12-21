@@ -163,7 +163,7 @@ def insert_transition(groups,geometry,folder):
     return updated,n.f,(terminals,admittance(n.s))
 
 
-def run(board,out,transition=None):
+def run(board,out,transition=None,*,clusters=None):
     geometry={}
     groups=list(bus.graph(board,geometry))
     names=[key+"_"+pin for key,pins,*_ in groups for pin in pins]
@@ -172,6 +172,10 @@ def run(board,out,transition=None):
         raise ValueError("Unexpected board inventory")
     f=np.linspace(2e8,8e9,40)
     extra=[]
+    proofs={}
+    if clusters:
+        from benchmarks.lpddr5_clusters import embed
+        groups,f,extra,proofs=embed(board.digest,groups,geometry,clusters)
     if transition:
         groups,f,block=insert_transition(groups,geometry,transition)
         extra.append(block)
@@ -204,7 +208,7 @@ def run(board,out,transition=None):
         for _,d,(layer,widths,gaps),keys in spans:
             distribution[len(keys)]+=d*len(keys)
             writer.writerow([d,layer,*[" ".join(map(str,a)) for a in (widths,gaps,keys)]])
-    result=dict(transition=str(transition) if transition else None,signals=len(groups),ports=len(ports),sha256=board.digest,
+    result=dict(cluster_proofs=proofs,cluster_count=len(extra)-int(bool(transition)),transition=str(transition) if transition else None,signals=len(groups),ports=len(ports),sha256=board.digest,
                 paired_signals=len({k for e in spans for k in e[-1]}),
                 spans=len(spans),cross_sections=len(cache),total_mm=sum(original.values()),
                 paired_mm=sum(distribution.values()),conductor_mm_by_group_size=dict(distribution),
@@ -221,6 +225,9 @@ if __name__=="__main__":
     parser.add_argument("board",type=Path)
     parser.add_argument("--out",type=Path,default=Path("runs/lp5multi"))
     parser.add_argument("--transition",type=Path,help="RDQS0 3D result directory")
+    parser.add_argument("--clusters",type=Path,help="Validated multi-branch via results")
     args=parser.parse_args()
     target=args.out/args.transition.name if args.transition else args.out
-    print(run(load_board(args.board),target,args.transition))
+    if args.clusters:
+        target=target/"clusters"
+    print(run(load_board(args.board),target,args.transition,clusters=args.clusters))
