@@ -323,3 +323,33 @@ matrices. The internal 0.02 screening threshold detects this sensitivity.
 Neither wall choice has been established as the physical reference.
 Wider domains with additional ground connections and a hardware comparison
 are needed before using these results for crosstalk limits.
+
+## Additional strobe paths
+
+After the intact transition and DQ cluster runs, use the following commands.
+
+```sh
+python -m benchmarks.lpddr5_strobes
+python -m benchmarks.lpddr5_multi runs/lp5src/lpddr5-testbed.kicad_pcb --transition runs/lp5/return26_intact --clusters runs/lp5clusters --strobes runs/lp5strobes
+python -m benchmarks.lpddr5_vna_control
+python -m benchmarks.acceptance
+```
+
+The second B.RDQS0 field window includes the diagonal breakout. A.RDQS1
+adds a window with one local ground barrel. The assembly follows the route
+between mapped near and far terminals and rejects loops, ambiguous cuts,
+unexpected branches and residual connections to a replaced node. These are
+pinned windows on this layout. The updated 186-port file is
+`runs/lp5multi/return26_intact/clusters/strobes/multi.s186p`.
+
+Seven field blocks now cover 18 of 178 signal vias. The remaining 160 vias
+use ideal connectivity. No return-plane continuity beyond the windows is
+assumed validated. B.RDQS0 passed the three-frequency vertical mesh checks.
+A.RDQS1 initially failed the reflection-change checks. Two additional
+refinements at every sample passed. The insertion uses a maximum dielectric
+step of 0.035 mm and ten air subdivisions for A.RDQS1. This selection follows
+inspection of the coarser results. Wall and fixture sensitivity remain open.
+
+The synthetic control compares a named four-port reduction with a separate
+scikit-rf subnetwork of the same matrix. It checks port mapping and arithmetic
+only. See [the measurement workflow](ACCEPTANCE.md) for physical comparisons.

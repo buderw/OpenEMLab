@@ -1,0 +1,8 @@
+{
+  "simulation": "runs/meander_compare/meander_tight/fine.s1p",
+  "measurement": "runs/gerber2ems/examples/meander_tight/vna.csv",
+  "ports": [1],
+  "terms": {
+    "S11": {"kind": "reflection", "drive": 1, "receive": 1}
+  }
+}

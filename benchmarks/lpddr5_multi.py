@@ -163,7 +163,7 @@ def insert_transition(groups,geometry,folder):
     return updated,n.f,(terminals,admittance(n.s))
 
 
-def run(board,out,transition=None,*,clusters=None):
+def run(board,out,transition=None,*,clusters=None,strobes=None):
     geometry={}
     groups=list(bus.graph(board,geometry))
     names=[key+"_"+pin for key,pins,*_ in groups for pin in pins]
@@ -179,6 +179,16 @@ def run(board,out,transition=None,*,clusters=None):
     if transition:
         groups,f,block=insert_transition(groups,geometry,transition)
         extra.append(block)
+    strobe_proofs={}
+    if strobes:
+        from hashlib import sha256
+        from benchmarks.lpddr5_strobes import embed as embed_strobes
+        for path in ("A.RDQS1/mesh10.json","B.RDQS0/solution.json"):
+            strobe_proofs[path]=sha256((strobes/path).read_bytes()).hexdigest()
+        if not transition:
+            raise ValueError("Supplemental strobes require the first transition")
+        groups,added=embed_strobes(board,groups,geometry,strobes,f)
+        extra.extend(added)
     singles,spans=sections(groups,geometry)
     original=defaultdict(float)
     split=defaultdict(float)
@@ -208,7 +218,7 @@ def run(board,out,transition=None,*,clusters=None):
         for _,d,(layer,widths,gaps),keys in spans:
             distribution[len(keys)]+=d*len(keys)
             writer.writerow([d,layer,*[" ".join(map(str,a)) for a in (widths,gaps,keys)]])
-    result=dict(cluster_proofs=proofs,cluster_count=len(extra)-int(bool(transition)),transition=str(transition) if transition else None,signals=len(groups),ports=len(ports),sha256=board.digest,
+    result=dict(strobe_proofs=strobe_proofs,cluster_proofs=proofs,cluster_count=len(proofs),field_blocks=len(extra),transition=str(transition) if transition else None,signals=len(groups),ports=len(ports),sha256=board.digest,
                 paired_signals=len({k for e in spans for k in e[-1]}),
                 spans=len(spans),cross_sections=len(cache),total_mm=sum(original.values()),
                 paired_mm=sum(distribution.values()),conductor_mm_by_group_size=dict(distribution),
@@ -226,8 +236,11 @@ if __name__=="__main__":
     parser.add_argument("--out",type=Path,default=Path("runs/lp5multi"))
     parser.add_argument("--transition",type=Path,help="RDQS0 3D result directory")
     parser.add_argument("--clusters",type=Path,help="Validated multi-branch via results")
+    parser.add_argument("--strobes",type=Path,help="Additional field-solved strobe paths")
     args=parser.parse_args()
     target=args.out/args.transition.name if args.transition else args.out
     if args.clusters:
         target=target/"clusters"
-    print(run(load_board(args.board),target,args.transition,clusters=args.clusters))
+    if args.strobes:
+        target=target/"strobes"
+    print(run(load_board(args.board),target,args.transition,clusters=args.clusters,strobes=args.strobes))

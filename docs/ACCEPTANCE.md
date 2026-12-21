@@ -122,3 +122,54 @@ numerical comparisons pass, since the manual evidence gates remain open.
   variant disagreed with the coarser 3D middle section. Prioritize a
   refined joined volume and independent interface checks before changing
   the material model. These are numerical controls without measured DDR data.
+
+## Comparing VNA measurements with an extracted board
+
+Use the one-port example after generating the Antmicro meander study.
+
+```sh
+python -m benchmarks.vna_ports examples/vna_meander.json --out runs/vna_ports/tight
+```
+
+For a 50 ohm Touchstone measurement of four pins, list the simulated pins in
+the actual VNA cable order. The example below assumes all other terminals
+are physically matched. Replace the path and loads with the actual test setup.
+
+```json
+{
+  "simulation": "runs/lp5multi/return26_intact/clusters/strobes/multi.s186p",
+  "measurement": "measurements/rdqs0.s4p",
+  "ports": ["B.RDQS0_P_U1.Y13", "B.RDQS0_N_U1.W12", "B.RDQS0_P_J1.232", "B.RDQS0_N_J1.230"],
+  "default_load": 50,
+  "terms": {
+    "SDD11": {"kind": "reflection", "drive": [1,2], "receive": [1,2]},
+    "SDD21": {"kind": "through", "drive": [1,2], "receive": [3,4]},
+    "SDD22": {"kind": "reflection", "drive": [3,4], "receive": [3,4]}
+  }
+}
+```
+
+Use one-based VNA port numbers for each term. A two-number list means a
+positive and negative terminal in that order. For NEXT and FEXT, measure
+aggressor and victim pins together, specify `kind` as `coupling` and provide
+a calibrated `floor_db`. Unobserved simulation ports require explicit loads
+or a default. Override individual simulated port names or one-based indices
+in `loads` with a resistance in ohms, `open` or `short`. The reduction solves
+multiple reflections from those loads. Frequency-dependent packages, mounted
+devices and coupled fixtures require separate network models.
+
+The reader accepts 50 ohm Touchstone or the Antmicro one-port CSV schema.
+The measurement must contain every simulated frequency. The comparison uses
+only those points and records the full measurement count. No fitted time
+shift, smoothing, de-embedding or interpolation is applied. Establish common
+reference planes first. Record calibration standards, fixture removal, cable
+order, board revision, population, reconnects and noise floor. Keep at least
+one board and lane group out of model calibration. Compare complex reflection,
+loss, phase, delay and crosstalk on that holdout. A sparse simulation grid
+cannot establish broadband compliance or support a reliable TDR by itself.
+
+The Antmicro meanders and stubs test reflection on a different board.
+The TE backplane comparison tests differential propagation on a held-out
+length with measured launch information. Neither can qualify the LPDDR5
+layout. That requires a board with known routing and matching measured
+terminals, including data-to-data paths near the via groups.

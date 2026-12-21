@@ -192,6 +192,50 @@ def score(root,fetch=False):
         bus(folder,"multi.s186p","LPDDR5 with DQ clusters")
 
     attempt("LPDDR5 DQ clusters",clusters)
+    def strobes():
+        from benchmarks.lpddr5_strobes import CASES
+        folder="lp5multi/return26_intact/clusters/strobes"
+        meta=json.loads(source(folder+"/summary.json").read_text())
+        prior=json.loads(source("lp5multi/return26_intact/clusters/summary.json").read_text())
+        if meta["field_blocks"]!=7 or meta["cluster_proofs"]!=prior["cluster_proofs"]:
+            raise ValueError("Incomplete strobe assembly")
+        t=np.array([[1,-1,0,0],[0,0,1,-1]])/np.sqrt(2)
+        for key in CASES:
+            prefix=f"lp5strobes/{key}/"
+            saved=json.loads(source(prefix+"solution.json").read_text())
+            if saved["board"]!=meta["sha256"]:
+                raise ValueError("Mismatched board")
+            matrices=[]
+            for level in (4,6,8):
+                r=saved["result"] if level==6 else json.loads(source(prefix+f"mesh{level}.json").read_text())
+                f=np.array(r["frequency_hz"])
+                expected=np.arange(6,17)*5e8 if level==6 else np.array([3e9,5.5e9,8e9])
+                if (not np.array_equal(f,expected) or
+                        [(p["net"],p["signal"],p["end"]) for p in r["ports"]]!=[
+                            (p["net"],p["signal"],p["end"]) for p in saved["result"]["ports"]]):
+                    raise ValueError("Changed strobe grid or ports")
+                s=np.array(r["s_real"])+1j*np.array(r["s_imag"])
+                record(f"{key} supplemental mesh {level}",si.integrity(f,s,r["max_relative_residual"]))
+                matrices.append(t@(s[[0,5,10]] if level==6 else s)@t.T)
+            for label,a,b in zip(("4 to 6","6 to 8"),matrices,matrices[1:]):
+                record(f"{key} supplemental {label}",si.convergence(f,a,b))
+        full=[]
+        for stem in ("mesh8full","mesh9","mesh10"):
+            r=json.loads(source("lp5strobes/A.RDQS1/"+stem+".json").read_text())
+            f=np.array(r["frequency_hz"])
+            if not np.array_equal(f,np.arange(6,17)*5e8):
+                raise ValueError("Unexpected A.RDQS1 frequency grid")
+            s=np.array(r["s_real"])+1j*np.array(r["s_imag"])
+            record("A.RDQS1 "+stem,si.integrity(f,s,r["max_relative_residual"]))
+            full.append(t@s@t.T)
+        for label,a,b in zip(("8 to 9","9 to 10"),full,full[1:]):
+            record("A.RDQS1 full grid "+label,si.convergence(f,a,b))
+        for path in ("A.RDQS1/mesh10.json","B.RDQS0/solution.json"):
+            if meta["strobe_proofs"][path]!=hashes["lp5strobes/"+path]:
+                raise ValueError("Strobe response changed after export")
+        bus(folder,"multi.s186p","LPDDR5 with seven 3D blocks")
+
+    attempt("Supplemental strobes",strobes)
     def cluster_mesh():
         plans=json.loads(source("lp5clusters/plans.json").read_text())["plans"]
         if len(plans)!=4:
