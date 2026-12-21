@@ -361,7 +361,12 @@ def _quality(xyz,cells,tags):
     return ratio,stats
 
 
-def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils):
+def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils,open_returns=()):
+    if not isinstance(open_returns,(tuple,list)) or not all(isinstance(v,str) for v in open_returns):
+        raise ValueError("open_return_barrels must list reference via names")
+    valid={v.name for v,_ in holes if v.net==reference and not v.backdrill}
+    if len(set(open_returns))!=len(open_returns) or set(open_returns)-valid:
+        raise ValueError("Use distinct, non-backdrilled reference via names in the window")
     faces=xyz[mesh.facets.T]
     center=faces.mean(axis=1)
     planar=np.ptp(faces[:,:,2],axis=1)<1e-10
@@ -415,6 +420,10 @@ def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils):
         measured=np.linalg.norm(np.cross(q-p,r-p),axis=1).sum()/2
         if not np.isclose(measured,bore.length*(below-above),rtol=1e-4,atol=1e-9):
             raise ValueError("Incomplete barrel wall. Check bore alignment and mesh.")
+        if via.name in open_returns:
+            # Preserve the air bore, pads, mesh, and all plane apertures.
+            barrels[via.name]=0
+            continue
         groups['barrel'].extend(np.flatnonzero(wall))
         pec|=wall
         barrels[via.name]=int(wall.sum())
@@ -698,7 +707,7 @@ def solve(spec,out=None,*,bank=False,bus=False,open_end=False):
             raise ValueError("Use sheet mode for backdrills.")
         spec["_foil"]={layer:_positive(board.thickness.get(layer),"foil thickness") for layer in board.layers}
     mesh,xyz,cells,depths,media,tags=_volume(board,spec,xy,tri,metal,holes)
-    pec,coverage,barrels,center,faces,groups=_boundaries(spec['reference_net'],mesh,xyz,cells,depths,tags,metal,holes,spec.get("_foil",{}))
+    pec,coverage,barrels,center,faces,groups=_boundaries(spec['reference_net'],mesh,xyz,cells,depths,tags,metal,holes,spec.get("_foil",{}),spec.get("open_return_barrels",[]))
     quality,quality_stats=_quality(xyz,cells,tags)
     basis=Basis(mesh,ElementTetN1())
     free=basis.complement_dofs(basis.get_dofs(facets=np.flatnonzero(pec)))
@@ -891,12 +900,15 @@ def solve(spec,out=None,*,bank=False,bus=False,open_end=False):
                                   estimated_peak_device_bytes=gpu.peak_bytes if gpu else 0,
                                   fallback=gpu_error),
                 factorization=backend,pivot_fallback_indices=sorted(fallbacks),
-                via_geometry=[dict(name=v.name,land_layers=v.land_layers,backdrill=v.backdrill,
+                via_geometry=[dict(name=v.name,net=v.net,center_mm=list(v.center),land_layers=v.land_layers,backdrill=v.backdrill,
                                    tip_depth_mm=_tip(v,depths) if v.backdrill else None) for v,_ in holes],
                 warnings=["Experimental cutout with PEC sheets and drill-wall barrels. Foil thickness, plating loss, mask and roughness are omitted.",
                           "Port truncation and sidewall choice affect reflection. Sweep window and mesh before relying on results.",
                           "Matched delay removal shifts phase only. It does not correct port mismatch."])
 
+    if spec.get("open_return_barrels"):
+        result["open_return_barrels"]=spec["open_return_barrels"]
+        result["warnings"].append("Fault study with unplated reference bores and retained lands.")
     result["warnings"].extend(gpu_error)
     if spec.get("volume_mesher")=="gmsh":
         result["warnings"].append("Unstructured mesh. Refine along the full signal path and at transitions. Refining only the port regions can worsen reflection. Check a straight control and compare complex S across meshes.")

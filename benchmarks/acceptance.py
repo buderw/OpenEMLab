@@ -145,17 +145,18 @@ def score(root,fetch=False):
         path=folder+"/"+filename
         n=network(path)
         ports=table("lp5bus/ports.csv")
+        expected=np.arange(6,17)*5e8 if folder.startswith("lp5multi/") else np.linspace(2e8,8e9,40)
         pins=[x["pin"] for x in ports]
         if ([int(x["port"]) for x in ports]!=list(range(1,187)) or
-                len(set(pins))!=186 or "" in pins or n.s.shape!=(40,186,186)):
+                len(set(pins))!=186 or "" in pins or n.s.shape!=(len(expected),186,186)):
             raise ValueError("Invalid bus shape or pin map")
         summary=json.loads(source(folder+"/summary.json").read_text(encoding="utf8"))
         proof=summary["roundtrip"]
         if (proof["sha256"]!=hashes[path] or proof["entries"]!=n.s.size
                 or n.port_names!=[x["signal"]+"_"+x["pin"] for x in ports]
-                or not np.array_equal(n.f,np.linspace(2e8,8e9,40))):
+                or not np.array_equal(n.f,expected)):
             raise ValueError("Touchstone round trip does not match current export")
-        if folder=="lp5coupled":
+        if folder!="lp5bus":
             if summary["sha256"]!=json.loads(source("lp5bus/summary.json").read_text())["sha256"]:
                 raise ValueError("Board revisions differ")
             overlaps=table(folder+"/overlaps.csv")
@@ -167,6 +168,10 @@ def score(root,fetch=False):
 
     attempt("LPDDR5 screen",bus,"lp5bus","screen.s186p","LPDDR5 uncoupled screen")
     attempt("LPDDR5 parallel",bus,"lp5coupled","parallel.s186p","LPDDR5 parallel screen")
+    for sub in ("","/return26_intact","/return26_open"):
+        label="LPDDR5 multi"+sub
+        attempt(label,bus,"lp5multi"+sub,"multi.s186p",label)
+
     def isolation():
         evidence=json.loads(source("lp5coupled/isolation.json").read_text())
         summary=json.loads(source("lp5coupled/summary.json").read_text())
@@ -205,7 +210,12 @@ def score(root,fetch=False):
                 ("striphybrid","checkhybrid"),("line2d","anchorline"),("short2d","shortanchor")]:
         attempt(a+" vs "+b,compare,a,b)
 
-    blockers=["No reviewed coupled bus extraction with realistic via and return paths.",
+    for state in ("intact","open"):
+        for left,right in ((35,30),(30,26)):
+            a,b=[f"return{pitch}_{state}" for pitch in (left,right)]
+            attempt(a+" vs "+b,compare,a,b)
+
+    blockers=["No reviewed bus extraction covering all via and return paths.",
               "No qualified blind builds, fixture uncertainty or repeatability evidence.",
               "Time domain, port sensitivity and continuous band checks incomplete."]
     failures=sum(r["status"]=="FAIL" for r in checks)

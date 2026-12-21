@@ -88,7 +88,7 @@ def modes(spec,gap):
         yield bus.line_parameters(t@s@t.T)
 
 
-def solve(f,ports,singles,pairs,loads,isolated,coupled):
+def solve(f,ports,singles,pairs,loads,isolated,coupled,blocks=()):
     index={p:i for i,p in enumerate(ports)}
     if len(index)!=len(ports):
         raise ValueError("Duplicate port node")
@@ -114,6 +114,12 @@ def solve(f,ports,singles,pairs,loads,isolated,coupled):
             for j,q in enumerate(nodes):
                 k=int(i//2!=j//2)
                 add(p,q,(even[k]+(-1)**(i+j)*odd[k])/2)
+    for terminals,admittance in blocks:
+        if admittance.shape!=(len(f),len(terminals),len(terminals)):
+            raise ValueError("Inconsistent block terminals or frequency count")
+        for i,a in enumerate(terminals):
+            for j,b in enumerate(terminals):
+                add(a,b,admittance[:,i,j])
     for a,b,r in loads:
         add(a,a,1/r)
         if b is not None:

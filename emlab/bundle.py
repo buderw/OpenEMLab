@@ -9,7 +9,7 @@ from .materials import _number
 from .pair import _C, _EPS, _MU, _dual_length, _segment
 
 
-def _section(w, g, spacing, lanes, stack, padding, n, gaps=None):
+def _section(w, g, spacing, lanes, stack, padding, n, gaps=None, widths=None):
     """Use the pair solver's vertical discretization across the entire bundle."""
     h = stack.h
     half = pair._mesh(w, g, stack, padding*h, n)
@@ -28,7 +28,7 @@ def _section(w, g, spacing, lanes, stack, padding, n, gaps=None):
             x.extend(dx)
             x.extend(dx[::-1])
         left = len(x)
-        x.extend(strip)
+        x.extend(strip if widths is None else np.diff(np.r_[0, _segment(widths[i], h, n)]))
         edges.append((left, len(x)))
     x.extend(margin)
     x = np.cumsum(np.r_[0, x])
@@ -148,7 +148,7 @@ def _nominal(inductance, cap, diff=None):
     return np.diag(diff @ zc @ diff.T), np.sqrt(values[-1]), zc
 
 
-def solve(spec, *, groups=None):
+def solve(spec, *, groups=None, widths_mm=None, gaps_mm=None, per_length=False):
     """Compute single-ended S parameters, near lanes first then far lanes."""
     if not isinstance(spec, dict):
         raise ValueError("Expected a bundle specification object")
@@ -184,7 +184,15 @@ def solve(spec, *, groups=None):
             row[offset:offset+2] = [1,-1]
             diff.append(row)
         offset += len(group)
-    mesh, ids, faces = _section(w, g, spacing, lanes, stack, padding, n, gaps)
+    widths=None
+    if widths_mm is not None or gaps_mm is not None:
+        widths=np.asarray(widths_mm,dtype=float)*1e-3
+        gaps=np.asarray(gaps_mm,dtype=float)*1e-3
+        if (widths.shape!=(count,) or gaps.shape!=(count-1,) or
+                any(not np.isfinite(a).all() or np.any(a<1e-9) or np.any(a>1000)
+                    for a in (widths,gaps))):
+            raise ValueError("Provide one positive width per trace and one gap per neighbor")
+    mesh, ids, faces = _section(w, g, spacing, lanes, stack, padding, n, gaps, widths)
     trace = spec.get("trace_roughness", {"model":"smooth"})
     plane = spec.get("plane_roughness", {"model":"smooth"})
     overrides = spec.get("face_roughness", {})
@@ -200,17 +208,37 @@ def solve(spec, *, groups=None):
     vacuum, inductance, layers, factors = _extract(mesh, ids, faces, stack)
     cap = layers.sum(axis=0)
     impedance, delay, zc = _nominal(inductance, cap, np.asarray(diff).reshape(-1,count))
-    eigen, vectors = np.linalg.eigh(sum(v for k, v in factors.items() if k.startswith("trace")))
+    loss=sum(v for k, v in factors.items() if k.startswith("trace"))
+    # Normalize the surface operator by the individual DC resistances.
+    # Congruence preserves symmetry and the DC and skin-effect limits.
+    if rho and widths is not None:
+        dc=np.sqrt(rho/(widths*t))
+        loss=loss/np.outer(dc,dc)
+    eigen, vectors = np.linalg.eigh(loss)
+    if per_length:
+        series,shunt=[],[]
     s = np.empty((len(f), 2*count, 2*count), complex)
     for i, omega in enumerate(2*np.pi*f):
         z = 1j*omega*inductance
         if rho:
-            smooth = np.sqrt((rho/(w*t))**2 + 2j*(rs[i]*eigen)**2)
-            z += (vectors*smooth) @ vectors.T
+            if widths is None:
+                smooth = np.sqrt((rho/(w*t))**2 + 2j*(rs[i]*eigen)**2)
+                z += (vectors*smooth) @ vectors.T
+            else:
+                smooth=np.sqrt(1+2j*(rs[i]*eigen)**2)
+                z += ((vectors*smooth) @ vectors.T)*np.outer(dc,dc)
             for name, factor in factors.items():
                 z += face_z[name][i]*factor
         y = 1j*omega*sum(eps[i]*c for eps, c in zip(stack.relative_eps, layers))
-        s[i] = _wave(z, y, length, z0)
+        if per_length:
+            series.append(z)
+            shunt.append(y)
+        else:
+            s[i] = _wave(z, y, length, z0)
+    if per_length:
+        if not np.isfinite([series,shunt]).all():
+            raise ValueError("Invalid series or shunt matrices")
+        return np.asarray(series),np.asarray(shunt)
     if not np.isfinite(s).all():
         raise ValueError("Nonfinite bundle response. Check geometry and material inputs.")
     warnings = [
