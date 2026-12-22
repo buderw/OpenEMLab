@@ -15,6 +15,7 @@ The [field and receiver guide](docs/FIELD_SYSTEMS.md) covers cavity modes, RLC s
 
 See the [SI-1 acceptance criteria and scorecard](docs/ACCEPTANCE.md) for numerical convergence, measured coupon comparisons and LPDDR5 export checks. Production qualification is still open.
 See the [six-layer SMA comparison and measured filter boards](docs/VNA_CANDIDATES.md) for reproducible VNA benchmarks.
+The [experiment history](docs/HISTORY.md) records PCB comparisons, mesh passes and controlled material and port studies.
 
 The [catalog](docs/catalog/README.md) counts workflows with partial support separately from tested scope. This includes optional adapters exercised only against offline test doubles. Use the evidence beside each row when deciding whether it fits a production project.
 

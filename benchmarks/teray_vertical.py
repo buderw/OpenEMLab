@@ -34,3 +34,5 @@ def run(root=Path("runs/teray")):
 
 if __name__=="__main__":
     run()
+    from benchmarks.history import refresh
+    refresh()

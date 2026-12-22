@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenEMLab · Experiment history</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f7;color:#122939;font:15px/1.48 system-ui,sans-serif}
+header{background:#102d3c;color:#fff;padding:22px 5%;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+header strong{letter-spacing:2px;font:700 14px monospace}header a{color:#a7eee0;text-decoration:none}
+main{max-width:1350px;margin:auto;padding:26px 4%}h1{font-size:29px;letter-spacing:-.8px;margin:0}h2{font-size:17px;margin:0 0 12px}
+small,p{color:#526979}p{margin:6px 0 16px}section,.card{background:white;margin:14px 0;border:1px solid #dce4e9;border-radius:12px;padding:20px}
+.flex{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.fill{flex:1}.chartgrid{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+select,button{font:inherit;color:#12384b;background:white;border:1px solid #bed0db;border-radius:6px;padding:8px;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+th,td{padding:10px;border-bottom:1px solid #e5ebef}th{font-size:12px;color:#516879;background:#f6f9fb}td:first-child,th:first-child{text-align:left}
+tbody tr:hover{background:#f2f9fa}svg{width:100%;display:block}label{font-size:13px}input{vertical-align:middle}pre{overflow:auto;max-height:350px;background:#f3f7f9;padding:15px}
+summary{cursor:pointer}#badge{background:#ffefce;color:#754915;border-radius:20px;padding:6px 12px;font-size:13px}
+#legend{display:flex;flex-wrap:wrap;gap:12px 18px}#legend span{border-bottom:3px solid;padding:3px 0;font-size:13px}
+.bar{height:8px;border-radius:5px;min-width:1px;margin-top:4px}#bars>div{margin:12px 0;font-size:13px}
+@media(max-width:850px){.chartgrid{display:block}main{padding:16px}section{padding:14px}}
+</style>
+<header><strong>OPENEMLAB</strong><span class="fill" id="count"></span><a href="iterations.csv" download>Run CSV ↓</a><a href="mesh_passes.csv" download>Mesh CSV ↓</a></header>
+<main>
+<div class="flex"><h1 class="fill">Experiment history</h1><span id="badge">Diagnostic results · Unqualified</span></div>
+<p>Backfilled runs use import order. New experiments include a source fingerprint and elapsed time. Select a comparison group to keep the reference and frequency grid fixed.</p>
+<div class="flex"><select aria-label="Comparison group" id="group"></select><select aria-label="S parameter" id="term"><option value="s21">S21 transmission</option><option value="s11">S11 reflection</option></select></div>
+<div class="chartgrid"><section><h2 id="title"></h2><svg viewBox="0 0 740 345" id="plot" role="img" aria-label="S-parameter magnitude by frequency"></svg><div id="legend"></div></section>
+<section><h2 id="metric"></h2><div id="bars"></div><small id="note"></small></section></div>
+<section><h2>Run ledger</h2><p>Toggle rows to compare traces. The 95th percentile covers all shared samples, including stopbands. Hover over a point to see its frequency and magnitude.</p><div style="overflow:auto"><table><thead><tr><th>Run</th><th>Origin</th><th>Samples</th><th>Tetrahedra</th><th>Dk</th><th>S21 error p95</th><th>Phase p95</th><th>S11 RMS</th><th>Time</th></tr></thead><tbody id="ledger"></tbody></table></div>
+<p id="context"></p><details><summary>Inputs and provenance</summary><pre id="details"></pre></details></section>
+<section id="mesh"><h2>Mesh convergence</h2><p>Peak absolute change in complex S between passes. Smaller changes indicate more stable mesh results. Vertical passes follow the final horizontal pass.</p><div id="passes"></div></section>
+<section id="failures"><h2>Incomplete or failed attempts</h2><pre id="failed"></pre></section>
+</main><script>
+const data=__HISTORY__, $=id=>document.getElementById(id), groups=new Map(), hidden=new Set();
+const colors=['#037873','#c44f16','#4c68c3','#b03770','#638426','#7952af','#996513','#037ea8'];
+const fmt=(v,d=2)=>v==null?'—':v.toFixed(d);
+const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const completed=data.filter(r=>r.status==='complete');
+$('count').textContent=completed.length+' snapshots · '+completed.filter(r=>r.origin==='backfill').length+' backfilled';
+for (let r of completed){
+ let key=[r.family,r.grid,r.vna_sha256].join('|');
+ if (!groups.has(key))groups.set(key,[]);
+ groups.get(key).push(r)
+}
+for(let [key,rows] of groups){
+ let r=rows[0];$('group').add(new Option(r.family+' · '+rows.length+' runs · '+r.points+' points',key))
+}
+let failed=data.filter(r=>r.status!=='complete');$('failures').hidden=!failed.length;
+$('failed').textContent=failed.map(r=>r.label+'  '+r.status+'  '+(r.error||'')).join('\n');
+function draw(){
+ const rows=groups.get($('group').value);if(!rows)return;
+ const first=rows[0],term=$('term').value,x=first.GHz,ref=term==='s21'?first.reference:first.reflection;
+ let curves=rows.map((r,i)=>({name:'#'+r.seq+' '+r.label,values:r[term],color:colors[i%colors.length],seq:r.seq})).filter(t=>!hidden.has(t.seq));
+ if(ref)curves.unshift({name:'Measured VNA',values:ref,color:'#112935'});
+ let lo=-5,hi=0;for(let c of curves)for(let v of c.values){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+ lo=Math.floor(lo/5)*5;hi=Math.ceil(hi/5)*5;
+ const X=v=>64+650*(v-x[0])/(x.at(-1)-x[0]),Y=v=>289-265*(v-lo)/(hi-lo);
+ let svg='<g font-family="system-ui" font-size="13" fill="#506779"><text x="9" y="14">dB</text><text x="389" y="339">GHz</text>';
+ for(let n=0;n<=5;n++){
+  let val=lo+(hi-lo)*n/5,y=Y(val),v=x[0]+(x.at(-1)-x[0])*n/5;
+  svg+='<path stroke="#dee7ec" d="M64 '+y+'H714"/><text text-anchor="end" x="53" y="'+(y+4)+'">'+fmt(val,0)+'</text><text text-anchor="middle" x="'+X(v)+'" y="313">'+fmt(v)+'</text>';
+ }
+ for(let c of curves){
+  svg+='<polyline fill="none" stroke="'+c.color+'" stroke-width="'+(c.seq?2.2:3.1)+'" points="'+c.values.map((v,i)=>X(x[i])+','+Y(v)).join(' ')+'"/>';
+  c.values.forEach((v,i)=>{if(x.length>100 && i%Math.ceil(x.length/400))return;
+   svg+='<circle cx="'+X(x[i])+'" cy="'+Y(v)+'" r="'+(x.length>100?3:4)+'" fill="'+c.color+'" opacity="'+(x.length>100?.01:1)+'"><title>'+escapeText(c.name)+' · '+fmt(x[i],4)+' GHz · '+fmt(v,3)+' dB</title></circle>'});
+ }
+ $('plot').innerHTML=svg+'</g>';
+ $('title').textContent=first.family+' · '+term.toUpperCase();
+ $('legend').innerHTML=curves.map(c=>'<span style="border-color:'+c.color+'">'+escapeText(c.name)+'</span>').join('');
+ let key=ref?(term==='s21'?'magnitude_p95_dB':'reflection_rms'):'tetrahedra';
+ $('metric').textContent=ref?(term==='s21'?'S21 error · p95 in dB':'S11 error · complex RMS'):'Mesh size · tetrahedra';
+ let max=Math.max(1e-12,...rows.map(r=>r[key]||0));
+ $('bars').innerHTML=rows.map((r,i)=>'<div><b style="float:right">'+fmt(r[key],ref?3:0)+'</b>#'+r.seq+' '+escapeText(r.label)+'<div class="bar" style="width:'+100*r[key]/max+'%;background:'+colors[i%colors.length]+'"></div></div>').join('');
+ $('note').textContent=ref?'Lower error is better. The full-band metric may be dominated by deep nulls.':'No matching hardware planes. Mesh size alone cannot establish accuracy.';
+ $('ledger').innerHTML=rows.map(r=>'<tr><td><label><input type="checkbox" data-seq="'+r.seq+'" '+(hidden.has(r.seq)?'':'checked')+'> #'+r.seq+' '+escapeText(r.label)+'</label></td>'+[r.origin,r.points,r.tetrahedra?.toLocaleString()||'—',fmt(r.er,3),fmt(r.magnitude_p95_dB)+' dB',fmt(r.phase_p95_deg,1)+'°',fmt(r.reflection_rms,3),r.seconds?fmt(r.seconds,1)+' s':'—'].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+ $('context').textContent=ref?'At the strongest measured sample ('+fmt(first.peak_sample_GHz,5)+' GHz), VNA S21 was '+fmt(first.measured_peak_dB)+' dB. '+rows.map(r=>'#'+r.seq+'  '+fmt(r.at_peak_dB)+' dB').join(' · '):'';
+ $('details').textContent=JSON.stringify(rows.map(({s21,s11,reference,reflection,GHz,...rest})=>rest),null,2);
+ let content='';
+ for(let row of rows){
+   let steps=[...(row.adaptation?.history||[]),...(row.adaptation?.vertical_history||[])].slice(1);
+   if(!steps.length)continue;
+   let max=Math.max(...steps.map(s=>s.peak_complex_change),.01);
+   content+='<h3>'+escapeText(row.label)+'</h3>'+steps.map((s,i)=>'<div class="flex"><span style="width:68px">'+(s.inserted_mm==null?'XY':'Z')+' '+(i+1)+'</span><div class="fill"><div class="bar" style="background:#147b81;width:'+s.peak_complex_change/max*100+'%"></div></div><span>'+fmt(s.peak_complex_change,4)+' · '+s.tetrahedra+' tets</span></div>').join('');
+ }
+ $('mesh').hidden=!content;$('passes').innerHTML=content;
+}
+$('ledger').onchange=e=>{let id=Number(e.target.dataset.seq);if(e.target.checked)hidden.delete(id);else hidden.add(id);draw()};
+$('group').onchange=$('term').onchange=draw;draw();
+</script></html>

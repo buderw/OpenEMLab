@@ -108,3 +108,5 @@ if __name__=="__main__":
     run()
     run(drive=1)
     run(pitch=.075,steps=48000)
+    from benchmarks.history import refresh
+    refresh()

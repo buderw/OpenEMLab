@@ -162,3 +162,5 @@ if __name__=="__main__":
     print(result["samples"],result["inputs"]["mesh_peak_complex_change"])
     for r in result["checks"]:
         print(r["metric"],r["value"])
+    from benchmarks.history import refresh
+    refresh()

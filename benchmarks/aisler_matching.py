@@ -84,3 +84,5 @@ def native(root=Path("runs/aisler")):
 if __name__=="__main__":
     run()
     native()
+    from benchmarks.history import refresh
+    refresh()

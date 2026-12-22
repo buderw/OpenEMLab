@@ -159,3 +159,5 @@ def study(root=Path("runs/teray")):
 
 if __name__=="__main__":
     print(study())
+    from benchmarks.history import refresh
+    refresh()

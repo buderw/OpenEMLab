@@ -80,3 +80,5 @@ if __name__=="__main__":
     print(audit())
     simulate()
     simulate(refine=True)
+    from benchmarks.history import refresh
+    refresh()
