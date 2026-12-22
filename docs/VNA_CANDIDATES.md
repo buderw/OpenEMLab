@@ -134,6 +134,58 @@ The meshes are unconverged. The five samples cannot locate a passband
 peak. Resolve the coupling gaps and substrate thickness with further
 refinement before extending the sweep or scoring against the VNA.
 
+### Adaptive Maxwell mesh study
+
+Run `python -m benchmarks.teray_adaptive` with the optional reader installed.
+It rebuilds the two starting meshes, compares all four complex S terms
+at five discrete frequencies and saves `runs/teray/adaptive.html`. Each
+screen directory contains `adaptive.s2p` and a separate `vertical.s2p`.
+
+For other extruded cutouts, add this object to a serial discrete sweep.
+
+```json
+{
+  "adaptive_mesh": {
+    "passes": 7,
+    "fraction": 0.5,
+    "tolerance": 0.01,
+    "vertical_check": true
+  }
+}
+```
+
+The solver scores jumps in tangential curl E and normal dielectric flux
+at internal face centers. It excludes PEC faces where surface currents
+or charges are physical. It normalizes each frequency and excitation
+separately, accumulates scores through the stack and marks the smallest
+set of planar triangles covering the selected fraction. Shared edges
+are bisected conformingly. This heuristic draws on
+[edge element residual estimators](https://www.math.uci.edu/~chenlong/Papers/AEFEMMaxwell.pdf).
+It does not bound S-parameter error. [Palace](https://awslabs.github.io/palace/dev/guide/model/)
+uses a different flux recovery approach.
+
+The `stable` flag covers XY only. It requires two consecutive passes
+within the absolute complex S tolerance. The optional vertical check
+keeps the final XY mesh, doubles the requested air and dielectric
+subdivisions, and records a separate result without replacing the
+primary sweep. Both solves respect the configured mesh limits. Inspect
+both checks and repeat from a different starting grid before acceptance.
+
+At 10.021435 GHz the two starts gave the following S21 values. The
+last column uses the maximum absolute complex difference across all
+ports and all five samples.
+
+| Mesh stage | 0.95 mm start (dB) | 0.75 mm start (dB) | Max difference |
+| --- | ---: | ---: | ---: |
+| Initial | -4.92 | -12.33 | 1.505 |
+| Seven XY passes | -3.41 | -4.13 | 0.391 |
+| Same XY, doubled vertical subdivisions | -2.85 | -3.06 | 0.377 |
+
+Neither XY run passed. The vertical changes were 0.964 and 1.075,
+respectively, well above 0.01. The center sample alone would conceal
+substantial sensitivity elsewhere. Keep this case out of hardware
+acceptance until the field solution and launch planes are verified.
+
 ## Remaining DDR evidence gap
 
 A differential validation still needs layout-matched four-port data for

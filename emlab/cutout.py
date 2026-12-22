@@ -80,10 +80,12 @@ def _via_mesh(xy,tri,holes,settings,box):
     return _bisect(xy,tri,target,passes,zone)
 
 
-def _bisect(xy,tri,target,passes,zone=None):
+def _bisect(xy,tri,target,passes,zone=None,*,selected=None):
     """Conforming refinement without cutting copper with a background grid."""
     for _ in range(passes):
         active=tri if zone is None else tri[sh.intersects(zone,sh.polygons(xy[tri]))]
+        if selected is not None:
+            active=tri[selected]
         edges=active[:,[[0,1],[1,2],[0,2]]]
         lengths=np.linalg.norm(xy[edges[:,:,0]]-xy[edges[:,:,1]],axis=2)
         marked=edges[np.arange(len(edges)),lengths.argmax(axis=1)]
@@ -683,6 +685,14 @@ def _perturb(basis,free,fields,surfaces,smooth,index,freq,z0):
 
 
 def solve(spec,out=None,*,bank=False,bus=False,open_end=False):
+    kwargs=dict(out=out,bank=bank,bus=bus,open_end=open_end)
+    if "adaptive_mesh" in spec:
+        from .mesh_adapt import study
+        return study(_solve_once,_bisect,spec,spec["adaptive_mesh"],**kwargs)
+    return _solve_once(spec,**kwargs)
+
+
+def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
     count=len(spec["nets"])
     isolated=spec.get("dc_isolated_ports",False)
     if type(isolated)!=bool or isolated and (not bus or count!=1 or "far_branch_layers" in spec):
@@ -725,6 +735,9 @@ def solve(spec,out=None,*,bank=False,bus=False,open_end=False):
     if finite and not isinstance(spec.get("foil_fill",{}),dict):
         raise ValueError("foil_fill must map copper layer names to dielectric properties.")
     board,metal,holes,xy,tri=_geometry(spec)
+    if refinement is not None:
+        xy,tri=refinement.setdefault("base",(xy,tri))
+        refinement["score"]=np.zeros(len(tri))
     from .shield import reduce
     board,metal,holes,shield_info=reduce(board,metal,holes,spec)
     if finite:
@@ -880,6 +893,10 @@ def solve(spec,out=None,*,bank=False,bus=False,open_end=False):
             controls.append(sample+baseline)
             losses.append(fraction)
             sample+=change
+        if refinement is not None:
+            from .mesh_adapt import indicators
+            eps=np.array([e[i] for _,e in terms])
+            refinement["score"]+=indicators(mesh,basis,free,fields,pec,tags,eps,k,len(tri))
         if i==0 and out is not None:
             import meshio
             vector=np.zeros(basis.N,complex)
