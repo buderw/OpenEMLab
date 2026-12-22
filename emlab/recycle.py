@@ -8,9 +8,12 @@ class Snapshots:
         self.Q = None
         self.accepted = []
         self.direct = []
+        self.projected = None
+        self.projections = 0
 
     def add(self, i, fields):
         self.direct.append(i)
+        self.projected = None
         if self.Q is None or self.Q.shape[1]+self.nports > 96:
             self.Q = np.linalg.qr(fields,mode="reduced")[0]
             return
@@ -21,14 +24,21 @@ class Snapshots:
         U, values, _ = np.linalg.svd(D,full_matrices=False)
         self.Q = np.column_stack((self.Q,U[:,values>np.linalg.norm(fields)*1e-10]))
 
-    def trial(self, base, profiles, drive, rhs):
+    def trial(self, base, profiles, drive, rhs, affine=None):
         Q = self.Q
         if Q is None or len(self.direct)<2:
             return None
         # Eliminate terminal currents only in the small projected system.
         P = Q.conj().T @ profiles
         R = profiles.T @ Q
-        small = Q.conj().T @ (base @ Q) + drive*(P @ R)
+        if affine is None:
+            reduced=Q.conj().T @ (base @ Q)
+        else:
+            if self.projected is None:
+                self.projected=[Q.conj().T @ (matrix @ Q) for _,matrix in affine]
+                self.projections+=1
+            reduced=sum(scale*m for (scale,_),m in zip(affine,self.projected,strict=True))
+        small = reduced + drive*(P @ R)
         try:
             fields = Q @ np.linalg.solve(small,2*drive*P)
         except np.linalg.LinAlgError:

@@ -123,7 +123,7 @@ def _bisect(xy,tri,target,passes,zone=None,*,selected=None):
 
 
 def _geometry(spec):
-    board=Board(spec)
+    board=Board(spec,allow_slots=True)
     inventory=board.inventory()
     if inventory["unmodeled"]:
         raise ValueError(f"Remove unmodeled features from the coupon: {inventory['unmodeled']}")
@@ -252,7 +252,7 @@ def _tip(via,depths):
     return depths[stop]+sign*drill["stub_mm"]
 
 
-def _volume(board,spec,xy,tri,metal=None,holes=None):
+def _volume(board,spec,xy,tri,metal=None,holes=None,*,extra_z=()):
     # Depth denotes the upper face, or the sheet position for zero thickness.
     air=_positive(spec["air_mm"],"air_mm")
     subdivisions=spec.get("cells_per_ply",1)
@@ -314,6 +314,17 @@ def _volume(board,spec,xy,tri,metal=None,holes=None):
                 tags.insert(where,tags[where-1])
     z.extend(z[-1]+np.linspace(0.,air,air_cells+1)[1:])
     tags.extend([0]*air_cells)
+    if "z_pml" in spec:
+        from .pml import settings
+        depth,_,count=settings(spec["z_pml"])
+        z=[*np.linspace(z[0]-depth,z[0],count+1)[:-1],*z,*np.linspace(z[-1],z[-1]+depth,count+1)[1:]]
+        tags=[0]*count+tags+[0]*count
+    for plane in extra_z:
+        pos=int(np.searchsorted(z,plane))
+        if not 0<pos<len(z) or min(plane-z[pos-1],z[pos]-plane)<1e-10:
+            raise ValueError("Vertical refinement produced a degenerate slab.")
+        z.insert(pos,plane)
+        tags.insert(pos,tags[pos-1])
     limit=34000 if len(spec.get("nets",[]))>2 else 24000
     if spec.get("large_mesh"):
         limit=65000
@@ -528,7 +539,8 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,*,open_
         if any(s.geom_type!="LineString" or not s.length for s in sections):
             raise ValueError(f"{end} port needs one connected strip per signal.")
         adjacent=[l for l,z in depths.items() if z!=a and
-                  not any(min(a,z)<v<max(a,z) for v in depths.values())]
+                  not any(min(a,z)<v<max(a,z) for other,v in depths.items()
+                          if other not in spec.get("_empty_layers",()))]
         if not set(grounds)<=set(adjacent):
             raise ValueError("Port needs an adjacent reference layer")
         if mode!="single":
@@ -740,14 +752,40 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         refinement["score"]=np.zeros(len(tri))
     from .shield import reduce
     board,metal,holes,shield_info=reduce(board,metal,holes,spec)
+    spec["_empty_layers"]=[layer for layer in board.layers if not holes and
+                           not any(l==layer for _,l in metal)]
     if finite:
         if any(v.backdrill for v,_ in holes):
             raise ValueError("Use sheet mode for backdrills.")
         spec["_foil"]={layer:_positive(board.thickness.get(layer),"foil thickness") for layer in board.layers}
-    mesh,xyz,cells,depths,media,tags=_volume(board,spec,xy,tri,metal,holes)
+    mesh,xyz,cells,depths,media,tags=_volume(board,spec,xy,tri,metal,holes,
+        extra_z=refinement.get("extra_z",()) if refinement else ())
+    if refinement is not None:
+        refinement["slabs"]=np.zeros(len(cells)//(3*len(tri)))
+    from .edge2 import select
+    mesh,element=select(mesh,spec)
+    if spec.get("element_order")==2:
+        if refinement is not None or spec.get("port_mode") not in ("single","split") or lossy:
+            raise ValueError("Second-order cutouts require single or split feeds, PEC and fixed meshes.")
+        cells=mesh.t.T
     pec,coverage,barrels,center,faces,groups=_boundaries(spec['reference_net'],mesh,xyz,cells,depths,tags,metal,holes,spec.get("_foil",{}),spec.get("open_return_barrels",[]))
     quality,quality_stats=_quality(xyz,cells,tags)
-    basis=Basis(mesh,ElementTetN1())
+    absorber=None
+    if "z_pml" in spec:
+        from .pml import correction,settings
+        if (spec.get("volume_mesher","extruded")!="extruded" or walls!="pmc" or refinement is not None
+                or spec.get("port_mode") not in ("single","split") or lossy):
+            raise ValueError("z_pml requires fixed extruded PEC meshes, single or split feeds and PMC lateral walls.")
+        depth,strength,_=settings(spec["z_pml"])
+        lower,upper=mesh.p[2].min(),mesh.p[2].max()
+        ends=mesh.facets_satisfying(lambda x:np.isclose(x[2],lower,atol=1e-13,rtol=0)|
+                                    np.isclose(x[2],upper,atol=1e-13,rtol=0),boundaries_only=True)
+        pec[ends]=True
+        lo,hi=lower+depth*.001,upper-depth*.001
+        centers=mesh.p[2,mesh.t].mean(axis=0)
+        region=np.flatnonzero((centers<lo)|(centers>hi))
+        absorber=correction(Basis(mesh,element,elements=region,intorder=5),lo,hi,depth*.001,strength)
+    basis=Basis(mesh,element)
     free=basis.complement_dofs(basis.get_dofs(facets=np.flatnonzero(pec)))
     edge_limit=65000 if spec.get("large_mesh") else (36000 if bank else 17000)
     budget=spec.get("max_free_edges",edge_limit)
@@ -772,6 +810,10 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         ids=np.flatnonzero(tags==i)
         eps=mat["er"]*_relative_eps(mat,mat["er"],mat["tan_delta"],f)
         terms.append((asm(mass,basis.with_elements(ids))[free][:,free],eps))
+    if absorber is not None:
+        dk,dm=absorber
+        K=K+dk[free][:,free]
+        terms[0]=(terms[0][0]+dm[free][:,free],terms[0][1])
     from .portfield import radiation
     sides=radiation(mesh,basis,free,tags,pec) if walls=="radiation" else []
     # The terminal auxiliary variables avoid dense low-rank outer products
@@ -785,10 +827,13 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
     if lossy:
         surfaces,smooth=_surfaces(spec,board,metal,groups,mesh,f)
     backend=spec.get("factorization","auto")
-    if backend not in ("auto","pivoted","recycled"):
-        raise ValueError("Use auto, recycled or pivoted factorization.")
+    if backend not in ("auto","pivoted","recycled","projected","partitioned"):
+        raise ValueError("Use auto, recycled, projected, partitioned or pivoted factorization.")
+    partitions={}
+    if backend=="partitioned" and spec.get("backend","cpu")!="cpu":
+        raise ValueError("Partitioned factorization requires CPU.")
     recycle=None
-    if backend=="recycled":
+    if backend in ("recycled","projected"):
         if workers>1:
             raise ValueError("Recycled sweeps require one worker.")
         from .recycle import Snapshots
@@ -829,7 +874,11 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         # system. Require a residual check for *each* driven terminal. Near
         # zero pivots and cavity poles can force standard partial pivoting.
         scales=np.linalg.norm(2*drive*profiles,axis=0)
-        trial=recycle.trial(base,profiles,drive,rhs) if recycle else None
+        affine=None
+        if backend=="projected":
+            affine=[(1,K),*((-k*k*eps[i],m) for m,eps in terms)]
+            affine.extend((1j*k*np.sqrt(terms[region][1][i]),B) for region,B in sides)
+        trial=recycle.trial(base,profiles,drive,rhs,affine) if recycle else None
         options_list=[False] if backend=="pivoted" else [True,False]
         if gpu and not gpu_error:
             options_list.insert(0,"cuda")
@@ -861,12 +910,15 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
             try:
                 if symmetric is None:
                     solution=trial
+                elif backend=="partitioned" and symmetric:
+                    from .partition import solve as condense
+                    solution,nnz[i],partitions[i]=condense(A,rhs,basis.doflocs[0,free])
                 else:
                     factor=splu(A,permc_spec="MMD_AT_PLUS_A",**options)
                     nnz[i]=factor.nnz
                     solution=factor.solve(rhs)
                     del factor
-            except RuntimeError as exc:
+            except (RuntimeError,np.linalg.LinAlgError) as exc:
                 if not symmetric:
                     raise ValueError("Sparse factorization failed. Check the mesh and frequency.") from exc
                 fallbacks.append(i)
@@ -896,7 +948,7 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         if refinement is not None:
             from .mesh_adapt import indicators
             eps=np.array([e[i] for _,e in terms])
-            refinement["score"]+=indicators(mesh,basis,free,fields,pec,tags,eps,k,len(tri))
+            refinement["score"]+=indicators(mesh,basis,free,fields,pec,tags,eps,k,len(tri),refinement["slabs"])
         if i==0 and out is not None:
             import meshio
             vector=np.zeros(basis.N,complex)
@@ -933,7 +985,7 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
     s=shift_reference(np.array(samples),f,delays)
     result=dict(frequency_hz=f.tolist(),s_real=s.real.tolist(),s_imag=s.imag.tolist(),z0_ohm=z0,
                 field_frequency_hz=float(f[0]),window_mm=spec["bounds_mm"],dielectrics=media,
-                mesh=dict(mean_ratio=quality_stats,z_planes_mm=np.unique(xyz[:,2]).tolist() if spec.get("volume_mesher","extruded")=="extruded" else None,via_refine=spec.get("via_refine"),anchor_grid=spec.get("anchor_grid",False),
+                mesh=dict(element_order=spec.get('element_order',1),mean_ratio=quality_stats,z_planes_mm=np.unique(xyz[:,2]).tolist() if spec.get("volume_mesher","extruded")=="extruded" else None,via_refine=spec.get("via_refine"),anchor_grid=spec.get("anchor_grid",False),
                           large_mesh=large,volume_mesher=spec.get("volume_mesher","extruded"),peak_factor_nnz=max(nnz.values()),tetrahedra=len(cells),free_edges=len(free),copper_facets=coverage,barrel_facets=barrels,
                           material_ids={i:m["name"] for i,m in enumerate(media)}),
                 shield=shield_info,ports=ports,removed_delay_ps=delays,max_relative_residual=max(residual.values()),
@@ -950,6 +1002,8 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
                           "Port truncation and sidewall choice affect reflection. Sweep window and mesh before relying on results.",
                           "Matched delay removal shifts phase only. It does not correct port mismatch."])
 
+    if backend=="partitioned":
+        result["partition_interface_size"]=partitions
     if spec.get("open_return_barrels"):
         result["open_return_barrels"]=spec["open_return_barrels"]
         result["warnings"].append("Fault study with unplated reference bores and retained lands.")
@@ -958,7 +1012,7 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         result["warnings"].append("Unstructured mesh. Refine along the full signal path and at transitions. Refining only the port regions can worsen reflection. Check a straight control and compare complex S across meshes.")
     if recycle:
         result["recycling"]=dict(direct_indices=recycle.direct,reused_indices=recycle.accepted,
-                                  final_basis_size=recycle.Q.shape[1])
+                                  final_basis_size=recycle.Q.shape[1],operator_projections=recycle.projections)
         result["warnings"].append("Reduced field solutions are checked against the full system. Verify near resonances with direct solves.")
     if finite:
         result["foil_thickness_mm"]=spec["_foil"]
@@ -983,6 +1037,9 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
             result["warnings"].append(f'{port["end"]} port impedance audit exceeded tolerance. Compare calibrated and refined volume solutions.')
     if spec.get("port_refinements"):
         result["warnings"].append("Experimental reciprocal terminal scaling from transverse mesh refinement. Verify against volume refinement.")
+    if absorber is not None:
+        result["z_pml"]=spec["z_pml"]
+        result["warnings"].append("Experimental PEC-backed z absorbers only. Lateral walls remain magnetic.")
     if isolated:
         result["warnings"].append("DC-isolated input and output. Transmission is by field coupling.")
     if sweep_info:

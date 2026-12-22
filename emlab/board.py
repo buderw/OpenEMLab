@@ -282,7 +282,9 @@ def _backdrill(item, override, via, layers, z):
 class Board:
     """Parse named nets and resolve physical copper for selected circuits."""
 
-    def __init__(self, spec):
+    def __init__(self, spec, *, allow_slots=False):
+        self.allow_slots=allow_slots
+        self.slot_window=sh.box(*spec['bounds_mm']) if allow_slots else None
         self.path = Path(spec['board'])
         data = self.path.read_bytes()
         self.digest = sha256(data).hexdigest()
@@ -391,18 +393,52 @@ class Board:
         if kind == 'thru_hole':
             drill = _get(pad,'drill')
             if _get(drill,'offset') or str(drill[1]) == 'oval':
-                raise ValueError(f"Unsupported plated slot or drill offset on {name}")
-            d = _positive(drill[1], 'pad drill')
-            hole = sh.Point(center).buffer(d/2)
+                if not self.allow_slots:
+                    raise ValueError(f"Unsupported plated slot or drill offset on {name}")
+                if _get(drill,'offset'):
+                    # KiCad locates the drill at the pad anchor and offsets copper.
+                    local=affinity.translate(_pad_shape(pad),*_xy(drill,'offset'))
+                    shape=_place(local,center,angle)
+                dims=drill[2:4] if str(drill[1])=='oval' else [drill[1],drill[1]]
+                w,h=(_positive(x,'slot size') for x in dims)
+                hole=_place(_oval(w,h),center,angle)
+                d=min(w,h)
+            else:
+                d = _positive(drill[1], 'pad drill')
+                hole = sh.Point(center).buffer(d/2)
+            castellated=str(_value(pad,"property"))=="pad_prop_castellated"
+            if castellated and self.allow_slots:
+                if self.slot_window.intersects(hole):
+                    raise ValueError("Keep castellated drills outside the cutout window.")
+                # Preserve the copper extending into the window without
+                # replacing an edge slot with a closed barrel.
+                for layer in self._span(pad):
+                    parts[net,layer].append(shape)
+                    self.holes[layer].append(hole)
+                return
             if not shape.contains(hole):
                 raise ValueError(f"No annular ring at {name}")
-            span = self._span(pad)
-            self.barrels.append(Barrel(name,net,span,hole,d,center))
+            mask=_get(pad,"layers")[1:]
+            if self.allow_slots and "*.Cu" not in mask and self.layers[0] in mask and self.layers[-1] in mask:
+                span=self.layers.copy()
+                lands={layer:(_xy(pad,"size")[0] if layer in mask else 0.) for layer in span}
+                if str(pad[3])!="circle":
+                    raise ValueError("Explicit through-hole land selection requires circular pads.")
+            else:
+                span=self._span(pad)
+                lands={}
+            barrel=Barrel(name,net,span,hole,d,center,lands)
+            self.barrels.append(barrel)
             for layer in span:
-                parts[net,layer].append(shape)
+                if layer in barrel.land_layers:
+                    parts[net,layer].append(shape)
                 self.holes[layer].append(hole)
         elif kind in ('smd','connect'):
             layers = [str(l) for l in _get(pad,'layers')[1:] if str(l) in self.layers]
+            if self.allow_slots and len(layers)>1:
+                for layer in layers:
+                    parts[net,layer].append(shape)
+                return
             if len(layers) != 1:
                 raise ValueError(f"Expected one copper layer for {name}")
             key = net,layers[0]

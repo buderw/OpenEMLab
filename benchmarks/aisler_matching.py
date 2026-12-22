@@ -64,5 +64,23 @@ def run(root=Path("runs/aisler")):
     return samples
 
 
+def native(root=Path("runs/aisler")):
+    """Original six-layer layout, limited to the locally shielded transition."""
+    root.mkdir(exist_ok=True,parents=True)
+    spec=dict(board=str(fetch(root,PCB)),bounds_mm=[9.201,13.02,11.2,14.98],
+              mesh_mm=.23,air_mm=.9,nets=["/RF_TRACE"],reference_net="GND",
+              frequency_hz=[1e9,5e9,10e9,15e9,20e9],port_mode="single",
+              reduce_to_reference_planes=True,finite_foil=True,
+              foil_fill={"In1.Cu":dict(er=4.3,tan_delta=.013)},
+              near_layers=["F.Cu","In2.Cu"],far_layers=["F.Cu","In2.Cu"],sidewalls="radiation")
+    result=cutout.solve(spec,bus=True)
+    result.update(inputs=spec,scope="Native matching section only. Connector and castellated slots outside window.")
+    s=np.array(result["s_real"])+1j*np.array(result["s_imag"])
+    rf.Network(f=spec["frequency_hz"],s=s,z0=50).write_touchstone(str(root/"native.s2p"),form="ri")
+    (root/"native.json").write_text(json.dumps(result,indent=2))
+    return result
+
+
 if __name__=="__main__":
     run()
+    native()

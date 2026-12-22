@@ -2,7 +2,7 @@
 import numpy as np
 
 
-def indicators(mesh,basis,free,fields,pec,tags,eps,k,ntri):
+def indicators(mesh,basis,free,fields,pec,tags,eps,k,ntri,slabs):
     """Score interior flux jumps. Ignore sheet currents, outer faces and PEC volumes."""
     a,b=mesh.f2t
     ids=np.flatnonzero((b>=0)&~pec&(tags[a]>=0)&(tags[b]>=0))
@@ -38,6 +38,9 @@ def indicators(mesh,basis,free,fields,pec,tags,eps,k,ntri):
             raise ValueError("Nonfinite field indicator")
         if score.sum()>0:
             scores+=score/score.sum()
+            block=3*ntri
+            slabs+=(np.bincount(a//block,jump,minlength=len(slabs))+
+                    np.bincount(b//block,jump,minlength=len(slabs)))/score.sum()
     return scores
 
 
@@ -50,10 +53,13 @@ def mark(scores,fraction):
 
 
 def study(solve_once,bisect,spec,settings,**kwargs):
-    if (not isinstance(settings,dict) or settings.keys()-{"passes","fraction","tolerance","vertical_check"}
+    if (not isinstance(settings,dict) or settings.keys()-{"passes","fraction","tolerance","vertical_check","vertical_passes"}
             or spec.get("volume_mesher","extruded")!="extruded" or spec.get("frequency_workers",1)!=1
             or "adaptive_sweep" in spec):
         raise ValueError("adaptive_mesh requires a serial extruded discrete sweep and passes, fraction, tolerance.")
+    zpasses=settings.get("vertical_passes",0)
+    if type(zpasses)!=int or not 0<=zpasses<=12:
+        raise ValueError("Use 0..12 vertical_passes.")
     vertical=settings.get("vertical_check",False)
     if type(vertical)!=bool or vertical and (spec.get("air_cells",1)>8 or spec.get("cells_per_ply",1)>4):
         raise ValueError("vertical_check requires a boolean and room to double air and ply subdivisions.")
@@ -81,13 +87,35 @@ def study(solve_once,bisect,spec,settings,**kwargs):
         selected=mark(state["score"],fraction)
         row["marked_triangles"]=len(selected)
         state["base"]=bisect(*state["base"],0,1,selected=selected)
+    vertical_history=[]
+    zstable=0
+    for _ in range(zpasses):
+        planes=result["mesh"]["z_planes_mm"]
+        index=int(mark(state["slabs"],.5)[0])
+        mid=(planes[index]+planes[index+1])/2
+        state.setdefault("extra_z",[]).append(mid)
+        result=solve_once(spec,refinement=state,**kwargs)
+        previous=s
+        s=np.array(result["s_real"])+1j*np.array(result["s_imag"])
+        delta=float(abs(s-previous).max())
+        vertical_history.append(dict(inserted_mm=mid,peak_complex_change=delta,
+                                     tetrahedra=result["mesh"]["tetrahedra"],free_edges=result["mesh"]["free_edges"]))
+        zstable=zstable+1 if delta<=tolerance else 0
+        if zstable>=2:
+            break
     result["adaptive_mesh"]=dict(history=history,stable=stable>=2,tolerance=tolerance,fraction=fraction)
-    result["warnings"].append("XY field-jump refinement only. Verify vertical resolution, port and window sensitivity separately.")
+    if zpasses:
+        result["adaptive_mesh"].update(vertical_history=vertical_history,vertical_stable=zstable>=2)
+        if zstable<2:
+            result["warnings"].append("Vertical passes did not meet tolerance twice in succession.")
+    result["warnings"].append("The XY stability flag excludes vertical, port and window sensitivity.")
     if stable<2:
         result["warnings"].append("Mesh did not meet the S change tolerance on two successive passes.")
     if vertical:
-        trial=dict(spec,air_cells=2*spec.get("air_cells",1),cells_per_ply=2*spec.get("cells_per_ply",1))
-        check=solve_once(trial,refinement=state,**dict(kwargs,out=None))
+        planes=result["mesh"]["z_planes_mm"]
+        mids=[(a+b)/2 for a,b in zip(planes,planes[1:])]
+        trial=dict(state,extra_z=state.get("extra_z",[])+mids)
+        check=solve_once(spec,refinement=trial,**dict(kwargs,out=None))
         refined=np.array(check["s_real"])+1j*np.array(check["s_imag"])
         delta=float(abs(refined-s).max())
         result["adaptive_mesh"]["vertical_check"]=dict(

@@ -38,7 +38,8 @@ def solve(spec,out=None):
             or f[0]<=0 or np.any(np.diff(f)<=0) or f[-1]>=c/(2*max(a,b)*np.sqrt(er))):
         raise ValueError("Need positive dimensions, <=2500 cells and increasing frequencies below cutoff.")
     mesh=MeshTet.init_tensor(*[np.linspace(0,d,n+1) for d,n in zip((a,b,length),(nx,ny,nz))])
-    element=ElementTetN1()
+    from .edge2 import select
+    mesh,element=select(mesh,spec)
     basis=Basis(mesh,element)
     pec=mesh.facets_satisfying(lambda x:np.isclose(x[1],0)|np.isclose(x[1],b),boundaries_only=True)
     free=basis.complement_dofs(basis.get_dofs(facets=pec))
@@ -84,7 +85,7 @@ def solve(spec,out=None):
         exact=exact*2/(2+y)
     phase=np.angle(s[:,1,0]/exact,deg=True)
     refl=np.maximum(abs(s[:,0,0]),abs(s[:,1,1]))
-    result=dict(tetrahedra=mesh.nelements,free_edges=len(free),
+    result=dict(element_order=spec.get('element_order',1),tetrahedra=mesh.nelements,free_edges=len(free),
                 reference_ohm=4e-7*np.pi*c*b/(a*np.sqrt(er)),
                 max_abs_reflection=float(refl.max()),
                 max_phase_error_deg=float(np.max(abs(phase))),

@@ -1,5 +1,7 @@
 # Public end-to-end PCB benchmarks
 
+See [Maxwell controls](MAXWELL_CONTROLS.md) for independent checks and vertical refinement results.
+
 ## Six-layer SMA fixture
 
 [Tobias Ammann's multilayer transition](https://github.com/toammann/Multilayer_SMA2Microstrip/tree/19d701d566c2d2f8c60e4a5d2521bdf397da3b0a)
