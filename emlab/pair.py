@@ -103,10 +103,18 @@ def _dual_length(axis):
     return (np.r_[0, lengths] + np.r_[lengths, 0]) / 2
 
 
-def _mesh(w, g, stack, pad, n):
+def _mesh(w, g, stack, pad, n, clearance=None):
     h, top = stack.h, stack.top
     a, b = _segment(g/2, h, n), _segment(w, h, n)
-    x = np.r_[0, a, g/2 + b, g/2 + w + _segment(pad, h, n, outer=True)]
+    outer = _segment(pad, h, n, outer=True)
+    if clearance is not None:
+        if clearance >= min(g/2,pad):
+            raise ValueError("Ground clearance must leave room for central and outer ground rails.")
+        slot = _segment(clearance,h,n)
+        inner = g/2-clearance
+        a = np.r_[inner-_segment(inner,h,n,outer=True)[::-1][1:],inner,inner+slot]
+        outer = np.r_[slot,clearance+_segment(pad-clearance,h,n,outer=True)]
+    x = np.r_[0, a, g/2 + b, g/2 + w + outer]
     y = [0.0]
     row_material = []
     bottom = upper = 0
@@ -140,6 +148,17 @@ def _mesh(w, g, stack, pad, n):
     for j in ([0, -1] if top else [0]):
         ground[j, :] = True
         ground_ds[j, :] = _dual_length(x)
+
+    if clearance is not None:
+        # Rails terminate at the symmetry and truncation planes. Only the
+        # inward-facing edges and the horizontal foil surfaces carry current.
+        for edge,span in ((left-len(slot),slice(0,left-len(slot)+1)),
+                          (right+len(slot),slice(right+len(slot),None))):
+            ground[iy,span] = True
+            for j in (bottom,upper):
+                ground_ds[j,span] += _dual_length(x[span])
+            if upper > bottom:
+                ground_ds[iy,edge] += _dual_length(y[iy])
 
     # Exact element integrals for bilinear basis functions, corners ordered
     # lower left, lower right, upper right, upper left.
@@ -202,6 +221,8 @@ def _mode(mesh, vacuum, filled, odd, stack, include_fields):
     factors["plane_lower"]=_surface_factor(normalized[0],mesh.ground_ds[0])
     if stack.top:
         factors["plane_upper"]=_surface_factor(normalized[-1],mesh.ground_ds[-1])
+    if np.any(mesh.ground[bottom]):
+        factors["rail"]=_surface_factor(normalized[bottom:upper+1],mesh.ground_ds[bottom:upper+1])
     mode["face_factor_per_m"]=factors
     if include_fields:
         mode["potential_v"] = phi.reshape(mesh.signal.shape).tolist()
@@ -301,6 +322,10 @@ def solve(spec: dict) -> dict:
     plane = spec.get("plane_roughness", {"model":"smooth"})
     overrides=spec.get("face_roughness",{})
     faces=["trace_bottom","trace_top","trace_sides","plane_lower"]+(["plane_upper"] if top else [])
+    clearance=None
+    if "ground_clearance_mm" in spec:
+        clearance=dimension("ground_clearance_mm")
+        faces.append("rail")
     if not isinstance(overrides,dict) or set(overrides)-set(faces) or (overrides and (not t or not rho)):
         raise ValueError("Check face names, finite trace thickness and positive resistivity.")
     face_z={}
@@ -309,7 +334,7 @@ def solve(spec: dict) -> dict:
             face_z[name]=np.sqrt(np.pi*f*_MU*rho)*materials.roughness(overrides.get(name,trace),f,rho)
         else:
             face_z[name]=materials.surface_impedance(overrides.get(name,plane),f,rho)
-    mesh = _mesh(w, g, stack, padding*h, n)
+    mesh = _mesh(w, g, stack, padding*h, n, clearance)
     vacuum = mesh.assemble(np.ones_like(stack.er))
     filled = mesh.assemble(stack.er) if np.ptp(stack.er) else None
     modes = {name: _mode(mesh, vacuum, filled, name == "odd", stack, include_fields)
@@ -327,6 +352,8 @@ def solve(spec: dict) -> dict:
     if not np.isfinite(s).all():
         raise ValueError("Invalid S parameters. Check dimensions, material and sweep.")
     warnings = ["Uniform symmetric quasi-TEM section. Excludes transitions, skew, mode conversion and radiation."]
+    if clearance is not None:
+        warnings.append("Coplanar rails are continuously grounded. Via pitch and rail resonances are excluded.")
     if "route_metadata" in spec:
         warnings.extend(spec["route_metadata"].get("warnings", []))
     if rho:

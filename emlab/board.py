@@ -126,6 +126,31 @@ def _pad_shape(pad):
             return _oval(w, h)
         corner_x, corner_y = w/2-radius, h/2-radius
         return sh.box(-corner_x, -corner_y, corner_x, corner_y).buffer(radius)
+    if kind == "custom":
+        anchor = str(_value(_get(pad, "options"), "anchor"))
+        if anchor == "rect":
+            shapes = [sh.box(-w/2, -h/2, w/2, h/2)]
+        elif anchor == "circle" and w == h:
+            shapes = [_oval(w, h)]
+        else:
+            raise ValueError("Unsupported custom pad anchor")
+        primitives = _get(pad, "primitives")[1:]
+        if not primitives:
+            raise ValueError("Missing custom pad primitives")
+        for row in primitives:
+            pts = _get(row, "pts")[1:]
+            if (str(row[0]) != "gr_poly" or str(_value(row, "fill")) != "yes"
+                    or _value(row, "width") != 0 or len(pts) < 3
+                    or any(str(p[0]) != "xy" or len(p) != 3 for p in pts)):
+                raise ValueError("Expected filled, zero-stroke custom pad polygons")
+            polygon = sh.Polygon([p[1:] for p in pts])
+            if not polygon.is_valid or polygon.area <= 0:
+                raise ValueError("Invalid custom pad polygon")
+            shapes.append(polygon)
+        copper = sh.union_all(shapes)
+        if copper.geom_type != "Polygon":
+            raise ValueError("Disconnected custom pad copper")
+        return copper
     raise ValueError(f"Unsupported pad geometry {kind}")
 
 

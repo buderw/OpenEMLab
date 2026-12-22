@@ -48,6 +48,37 @@ assembled SMA-to-SMA path. It cannot qualify native 3D connector meshing
 or coupling among independent data vias. Retain this unfitted baseline
 when investigating the ground clearance, actual finish and line dispersion.
 
+### Trace sensitivity and native matching section
+
+Run `python -c "from benchmarks.aisler_vna import sensitivity; sensitivity()"`
+to regenerate the baseline and two variants in `runs/aisler`. The table
+shows 95th-percentile errors with no fitting.
+
+| Model | Line magnitude (dB) | Line phase (degrees) | Fixture magnitude (dB) | Fixture phase (degrees) |
+| --- | ---: | ---: | ---: | ---: |
+| Static | 0.715 | 30.36 | 1.164 | 17.20 |
+| Complex Kirschning dispersion | 0.694 | 13.35 | 1.100 | 37.22 |
+| Dispersion and coplanar returns | 0.701 | 17.12 | 1.106 | 32.61 |
+
+The phase improvement on the isolated line does not carry over to the
+assembled fixture. Keep the static baseline. The optional pair input
+`ground_clearance_mm` leaves a slot of this width on both sides of each
+trace. It requires room for a central grounded rail and two outer rails.
+The FEM includes rail surface current with plane roughness by default.
+Use `face_roughness.rail` to override it. The rails are continuously
+grounded. The dispersion formula assumes an isolated microstrip, so its
+use with rails is exploratory.
+
+Run `python -m benchmarks.aisler_matching` to extract the KiCad RF pad
+polygon and solve its neck and compensation section between x = 9.201
+and 11.2 mm. This checks ground fill on the first three layers and
+models the cleared inner foil as prepreg. Output goes to
+`runs/aisler/matching_*.s2p`. Across five frequencies the largest complex
+S change increased from 0.0146 to 0.0293 on successive refinements.
+The volume mesh is still sensitive. These ports exclude the coax, solder
+pad, plated slots and lateral grounds. Do not substitute this partial
+section for the complete launch or cascade it with the overlapping model.
+
 ## Four-layer filter candidates
 
 Run `python -m benchmarks.teray_vna` to fetch and verify the pinned
@@ -80,6 +111,28 @@ this as an absolute loss reference.
   was found. Recover drills from the native board and check the layer artwork.
 * The VNA headers show two-port correction. Verify the connector reference
   planes and model both launches before reporting calibrated phase accuracy.
+
+### Native field screening
+
+Install the optional reader with `python -m pip install olefile==0.47`
+and run `python -m benchmarks.teray_filter`. The decoder is specific to
+the checksummed 10 GHz Altium document and its metric Gerbers. Each of
+304 through drills (0.3048 mm bore, 0.508 mm pad) matches a unique pad
+flash on all four layers after translation. See `runs/teray/drills.csv`.
+
+The script extracts seven top copper regions into a reduced two-layer
+coupon. It uses a nominal 0.254 mm substrate, solid first reference plane,
+PEC sheets and radiation sidewalls. The mesh excludes the launches,
+via fence and lateral grounds. The two terminals are physically separate.
+For this topology `cutout.solve(spec, bus=True)` accepts one signal with
+`dc_isolated_ports=True` and requires separate input and output conductors
+and a shared return. The default still requires continuity.
+
+See `runs/teray/mesh.html` and the two `screen_*` directories. At
+10.021435 GHz the coarse and finer meshes gave S21 of -4.92 and -12.33 dB.
+The meshes are unconverged. The five samples cannot locate a passband
+peak. Resolve the coupling gaps and substrate thickness with further
+refinement before extending the sweep or scoring against the VNA.
 
 ## Remaining DDR evidence gap
 

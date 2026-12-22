@@ -475,8 +475,8 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,*,open_
     netlist=spec["nets"]
     ref=spec["reference_net"]
     n=len(netlist)
-    if not (1 if open_end else 2)<=n<=32 or len(set([*netlist,ref]))!=n+1:
-        raise ValueError("Select 1 to 16 pairs of distinct signal nets and a separate reference net.")
+    if not 1<=n<=32 or len(set([*netlist,ref]))!=n+1:
+        raise ValueError("Select 1 to 32 distinct signal nets and a separate reference net.")
     x0,y0,x1,y1=spec["bounds_mm"]
     i,j,k=mesh.facets[:,pec]
     graph=coo_matrix((np.ones(2*len(i)),(np.r_[i,j],np.r_[j,k])),shape=(mesh.nvertices,)*2)
@@ -608,8 +608,10 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,*,open_
             for row,values in zip(info[-n:],cap):
                 row["port_capacitance_F_per_m"]=values.tolist()
     if (any(r!=returns[0] for r in returns[1:]) or
-            any(signals[i:i+n]!=signals[:n] for i in range(n,len(signals),n)) or
-            len(set(signals))!=n or returns[0].intersection(signals)):
+            len(set(signals))!=(2 if spec.get("dc_isolated_ports") else n) or
+            (not spec.get("dc_isolated_ports") and
+             any(signals[i:i+n]!=signals[:n] for i in range(n,len(signals),n))) or
+            returns[0].intersection(signals)):
         raise ValueError("Disconnected or shorted signal and return paths within the cutout.")
     return np.column_stack(columns),info,wave
 
@@ -682,12 +684,15 @@ def _perturb(basis,free,fields,surfaces,smooth,index,freq,z0):
 
 def solve(spec,out=None,*,bank=False,bus=False,open_end=False):
     count=len(spec["nets"])
+    isolated=spec.get("dc_isolated_ports",False)
+    if type(isolated)!=bool or isolated and (not bus or count!=1 or "far_branch_layers" in spec):
+        raise ValueError("DC-isolated ports require a single unbranched bus trace.")
     if "far_branch_layers" in spec and (not bus or spec.get("conductor","pec")!="pec"):
         raise ValueError("Extra far branches require the PEC bus API")
     if open_end:
         if count!=1 or bank or bus or spec.get("port_mode")=="wave" or spec.get("conductor","pec")!="pec":
             raise ValueError("Open-end extraction requires one PEC trace with a static feed.")
-    elif (count%2 and not bus) or not 2<=count<=(32 if bank or bus else 2):
+    elif (count%2 and not bus) or not (1 if bus else 2)<=count<=(32 if bank or bus else 2):
         raise ValueError("Use one pair in cutout or 1 to 16 pairs in a channel cutout section.")
     lossy=spec.get("conductor","pec")=="perturbation"
     if not lossy and (spec.get("conductor","pec")!="pec" or any(k in spec for k in
@@ -878,7 +883,7 @@ def solve(spec,out=None,*,bank=False,bus=False,open_end=False):
         if i==0 and out is not None:
             import meshio
             vector=np.zeros(basis.N,complex)
-            vector[free]=fields[:,0] if open_end else (fields[:,0]-fields[:,1])/np.sqrt(2)
+            vector[free]=fields[:,0] if count==1 else (fields[:,0]-fields[:,1])/np.sqrt(2)
             electric=basis.interpolate(vector).mean(axis=-1).T
             meshio.write_points_cells(Path(out)/"field.vtu",xyz,[("tetra",cells)],
                 cell_data={"material_id":[tags],"mean_ratio":[quality],"E_real_V_m":[electric.real],"E_imag_V_m":[electric.imag]})
@@ -961,6 +966,8 @@ def solve(spec,out=None,*,bank=False,bus=False,open_end=False):
             result["warnings"].append(f'{port["end"]} port impedance audit exceeded tolerance. Compare calibrated and refined volume solutions.')
     if spec.get("port_refinements"):
         result["warnings"].append("Experimental reciprocal terminal scaling from transverse mesh refinement. Verify against volume refinement.")
+    if isolated:
+        result["warnings"].append("DC-isolated input and output. Transmission is by field coupling.")
     if sweep_info:
         result["warnings"].append("Interpolated samples can miss narrow resonances. Confirm critical frequencies directly.")
     if lossy:

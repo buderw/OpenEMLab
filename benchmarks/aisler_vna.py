@@ -51,7 +51,7 @@ def assemble(launch,line):
     return bankio.cascade(bankio.cascade(launch,line,bus=True),launch[:,::-1,::-1],bus=True)
 
 
-def predict(root,cells):
+def predict(root,cells,*,dispersive=False,rails=False):
     pcb=fetch(root,PCB).read_text(encoding="utf8")
     params={line.split()[0]:float(line.split()[1]) for line in
             fetch(root,PARAM).read_text(encoding="utf8").splitlines() if line.strip()}
@@ -77,6 +77,10 @@ def predict(root,cells):
                              dict(thickness_mm=h2,er=4.6,tan_delta=.012)],
                er=4.45,tan_delta=.0125,reference_hz=6e9,dielectric_model="wideband",
                cells_per_height=cells,rho_ohm_m=1.724e-8)
+    if dispersive:
+        model["dispersion"]="complex_kirschning"
+    if rails:
+        model["ground_clearance_mm"]=round((params["l01_wg_trace_gndfree"]-params["l01_wg_trace_w"])/2,6)
     gamma,z,_=mtrl.line(model,params["l01_wg_trace_w"],f)
     r,t=mtrl.step(gamma,z/50,length*.001)
     line=np.stack([r,t,t,r],axis=1).reshape(-1,2,2)
@@ -84,7 +88,7 @@ def predict(root,cells):
     return f,s,dict(length_mm=length,width_mm=params["l01_wg_trace_w"],model=model)
 
 
-def line_control(root,model):
+def line_control(root,model,out=None):
     """23.5 mm is the difference used by the published geometry script."""
     path=fetch(root,CONTROL)
     f=rf.Network(str(path)).f
@@ -97,15 +101,17 @@ def line_control(root,model):
     g,z,_=mtrl.line(model,.65,f)
     r,t=mtrl.step(g,z/50,.0235)
     s=np.stack([r,t,t,r],axis=1).reshape(-1,2,2)
-    sim=root/"line.s2p"
+    out=out or root
+    sim=out/"line.s2p"
     rf.Network(f=f,f_unit="hz",s=s,z0=50).write_touchstone(str(sim.with_suffix("")),form="ri")
     spec=dict(simulation=str(sim),measurement=str(path),ports=[1,2],source=CONTROL_URL+CONTROL,
               input_hashes={CONTROL:PINS[CONTROL]},settings=model,length_mm=23.5,terms={f"S{i}{j}":dict(drive=j,receive=i,
               kind="reflection" if i==j else "through") for i in (1,2) for j in (1,2)},
               limitations=["De-embedded line control related to the launch fixture.",
                            "Uses 52.4 minus 28.9 mm from microstripAisler6Lay.m. The driver comment conflicts.",
-                           "Approximate isolated microstrip with smooth copper, no mask or via fences."])
-    return compare(spec,root/"line_control")
+                           "Smooth copper, no mask or discrete via fences.",
+                           "Kirschning dispersion is approximate." if model.get("dispersion") else "Static cross section."])
+    return compare(spec,out/"line_control")
 
 
 def run(root=Path("runs/aisler")):
@@ -126,6 +132,29 @@ def run(root=Path("runs/aisler")):
     (root/"spec.json").write_text(json.dumps(spec,indent=2))
     line_control(root,settings["model"])
     return compare(spec,root)
+
+
+def sensitivity(root=Path("runs/aisler")):
+    """Keep the original unfitted prediction and vary only the field assumptions."""
+    run(root)
+    for rails in (False,True):
+        folder=root/("dispersive_rails" if rails else "dispersive")
+        folder.mkdir(exist_ok=True)
+        f,s,settings=predict(root,24,dispersive=True,rails=rails)
+        sim=folder/"hybrid.s2p"
+        rf.Network(f=f,f_unit="hz",s=s,z0=50).write_touchstone(str(sim),form="ri")
+        spec=json.loads((root/"spec.json").read_text())
+        spec.pop("mesh_peak_complex_change")
+        spec.update(settings=settings,simulation=str(sim))
+        control=line_control(root,settings["model"],folder)
+        limitations=["Smooth copper, no mask or discrete via fences.",
+                     "Kirschning dispersion is an isolated microstrip approximation.",
+                     "Continuously grounded rails." if rails else "No lateral grounds."]
+        spec["limitations"]=spec["limitations"][:1]+limitations
+        fixture=compare(spec,folder)
+        for label,result in (("line",control),("fixture",fixture)):
+            print(folder,label,[(r["metric"],round(r["value"],4)) for r in result["checks"]
+                                if r["metric"].startswith("S21") and "peak" not in r["metric"]])
 
 
 if __name__=="__main__":
