@@ -147,19 +147,27 @@ def _geometry(spec):
         if p.area:
             # Reuse exactly the same ring on every foil and the vertical wall.
             drills=[(v,bore) for v,bore in holes if v.net==key[0] and key[1] in v.land_layers]
-            for via,_ in drills:
-                p=sh.union(p,via.bore,grid_size=1e-6)
+            if drills:
+                p=sh.union_all([p,*(via.bore for via,_ in drills)],grid_size=1e-6)
             p=p.simplify(tol,preserve_topology=True)
-            for _,bore in drills:
-                if not p.contains(bore):
+            if drills:
+                bores=[bore for _,bore in drills]
+                sh.prepare(p)
+                if not np.all(sh.contains(p,bores)):
                     raise ValueError("Simplification removed the via annulus.")
-                p=p.difference(bore)
+                rings=sh.union_all(bores,grid_size=1e-6)
+                if len(sh.get_parts(rings))!=len(bores):
+                    raise ValueError("Overlapping drill bores in cutout.")
+                p=p.difference(rings)
             metal[key]=p
     for (net,layer),shape in metal.items():
         if any(k!=net and l==layer and shape.intersects(q) for (k,l),q in metal.items()):
             raise ValueError("Polygon simplification changed clearance. Reduce curve_tolerance_mm.")
+    known={(layer,id(v.bore)) for v,_ in holes for layer in v.layers}
     for layer,drills in board.holes.items():
         for drill in drills:
+            if (layer,id(drill)) in known:
+                continue
             if drill.intersects(box) and not any(layer in v.layers and (drill.equals(v.bore) or (v.backdrill and drill.equals(v.backdrill_bore))) for v,_ in holes):
                 raise ValueError("Unplated drill inside full-wave window is unsupported.")
     unstructured=spec.get("volume_mesher","extruded")=="gmsh"

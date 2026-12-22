@@ -83,6 +83,8 @@ section for the complete launch or cascade it with the overlapping model.
 
 ## Four-layer filter candidates
 
+See [four-layer simulations and measurement comparisons](TERAY_BOARD.md) for the full board runs and unresolved discrepancies.
+
 Run `python -m benchmarks.teray_vna` to fetch and verify the pinned
 files, check the four copper layers and plot all four measured S-parameters
 in `runs/teray/report.html`. This step does not simulate the filters.

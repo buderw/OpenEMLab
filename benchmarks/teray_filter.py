@@ -16,9 +16,9 @@ from emlab.boardedit import _blank, _row
 from benchmarks import teray_vna
 
 
-def artwork(text):
-    """Read only region contours and D17 flashes on the pinned metric Gerbers."""
-    if not all(t in text for t in ("%FSLAX44Y44*%","%MOMM*%","%ADD17C,0.5080*%")):
+def artwork(text,via_tool=17):
+    """Read only region contours and via flashes on the pinned metric Gerbers."""
+    if not all(t in text for t in ("%FSLAX44Y44*%","%MOMM*%",f"%ADD{via_tool}C,0.5080*%")):
         raise ValueError("Unexpected artwork units or aperture")
     x=y=tool=region=None
     polygons=[]
@@ -42,19 +42,19 @@ def artwork(text):
                 y=int(m[2])/10000
             if region is not None and (m[1] or m[2]):
                 region.append((x,y))
-            if tool==17 and m[3]=="3":
+            if tool==via_tool and m[3]=="3":
                 flashes.append((x,y))
         elif region is not None and t:
             raise ValueError("Unsupported contour command")
     return polygons,np.array(flashes)
 
 
-def drills(path):
+def drills(path,expected=304):
     import olefile
     with olefile.OleFileIO(str(path)) as pcb:
         raw=pcb.openstream("Vias6/Data").read()
         count=struct.unpack("<I",pcb.openstream("Vias6/Header").read(4))[0]
-    if count!=304 or len(raw)!=326*count:
+    if count!=expected or len(raw)!=326*count:
         raise ValueError("Unexpected Vias6 stream")
     rows=[]
     for i in range(0,len(raw),326):
@@ -65,6 +65,19 @@ def drills(path):
             raise ValueError("Unexpected padstack")
         rows.append((x,y,pad,bore))
     return np.array(rows)*2.54e-6
+
+
+def mounting_pads(path):
+    """Read the four plated mounting holes in this project's pinned Altium files."""
+    import olefile
+    with olefile.OleFileIO(str(path)) as pcb:
+        data=pcb.openstream("Pads6/Data").read()
+        if len(data)!=4*236 or pcb.openstream("Components6/Header").read(4)!=bytes(4):
+            raise ValueError("Unexpected Altium connector records")
+    pads=np.array([struct.unpack_from("<9i",data,i+43) for i in range(0,len(data),236)])*2.54e-6
+    if not np.allclose(pads[:,2:],[2.5]*6+[2.1],atol=.00001):
+        raise ValueError("Unexpected mounting diameters")
+    return pads[:,[0,1,2,8]]
 
 
 def register(vias,flashes):
