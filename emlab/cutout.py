@@ -68,8 +68,8 @@ def _via_mesh(xy,tri,holes,settings,box):
     zones=[]
     for via,_ in holes:
         radius=max([via.drill,*via.pad_diameters_mm.values()])/2
-        if via.backdrill_bore is not None:
-            radius=max(radius,(via.backdrill_bore.bounds[2]-via.backdrill_bore.bounds[0])/2)
+        for drill in via.backdrills:
+            radius=max(radius,drill["diameter_mm"]/2)
         zones.append(sh.Point(via.center).buffer(radius+margin))
     if not zones:
         return xy,tri
@@ -168,7 +168,7 @@ def _geometry(spec):
         for drill in drills:
             if (layer,id(drill)) in known:
                 continue
-            if drill.intersects(box) and not any(layer in v.layers and (drill.equals(v.bore) or (v.backdrill and drill.equals(v.backdrill_bore))) for v,_ in holes):
+            if drill.intersects(box) and not any(layer in v.layers and drill.equals(v.hole_on(layer)) for v,_ in holes):
                 raise ValueError("Unplated drill inside full-wave window is unsupported.")
     unstructured=spec.get("volume_mesher","extruded")=="gmsh"
     if spec.get("volume_mesher","extruded") not in ("extruded","gmsh"):
@@ -182,10 +182,10 @@ def _geometry(spec):
         raise ValueError("Gmsh supports sheet copper without backdrills. Use refine boxes instead of edge_refinement_mm.")
     pieces=[(None,p) for p in [box,*metal.values(),*(b for _,b in holes)]]
     for via,_ in holes:
-        if via.backdrill:
-            if not box.contains(via.backdrill_bore):
+        for bore in via.backdrill_bores:
+            if not box.contains(bore):
                 raise ValueError("Cut boundary intersects backdrill.")
-            pieces.append((None,via.backdrill_bore))
+            pieces.append((None,bore))
     # Align transverse refinement with strip edges at both end planes.
     span=spec.get("port_strip_mm")
     if "port_strip_mm" in spec:
@@ -250,8 +250,8 @@ def _geometry(spec):
     return board,metal,holes,xy,tri
 
 
-def _tip(via,depths):
-    drill=via.backdrill
+def _tip(via,depths,drill=None):
+    drill=drill or via.backdrill
     stop=drill["stop_layer"]
     sign=1 if drill["from_layer"]==via.layers[-1] else -1
     adjacent=via.layers[via.layers.index(stop)+sign]
@@ -314,8 +314,10 @@ def _volume(board,spec,xy,tri,metal=None,holes=None,*,extra_z=()):
     # Insert a common XY plane at every residual barrel tip.
     window=sh.box(*spec["bounds_mm"])
     for via in board.barrels:
-        if via.backdrill and window.intersects(via.bore) and via.layers[0] in depths:
-            tip=_tip(via,depths)
+        if not via.backdrill or via.layers[0] not in depths or not window.intersects(via.bore):
+            continue
+        for drill in via.backdrills:
+            tip=_tip(via,depths,drill)
             where=int(np.searchsorted(z,tip))
             if not np.isclose(z[where],tip,rtol=0,atol=1e-10):
                 z.insert(where,tip)
@@ -420,10 +422,10 @@ def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils,open_retu
     for via,bore in holes:
         above,below=[depths[via.layers[i]] for i in (0,-1)]
         below+=foils.get(via.layers[-1],0.)
-        if via.backdrill:
-            tip=_tip(via,depths)
-            entry=depths[via.backdrill["from_layer"]]
-            counter=sh.contains_xy(via.backdrill_bore,*centers[:,:2].T)
+        for drill,counterbore in zip(via.backdrills,via.backdrill_bores):
+            tip=_tip(via,depths,drill)
+            entry=depths[drill["from_layer"]]
+            counter=sh.contains_xy(counterbore,*centers[:,:2].T)
             tags[counter&(centers[:,2]>min(tip,entry))&(centers[:,2]<max(tip,entry))]=0
             if entry==above:
                 above=tip
@@ -510,8 +512,13 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,*,open_
     foils=spec.get("_foil",{})
     levels=spec.get("port_refinements",0)
     local=spec.get("local_port_mesh",False)
+    auto_levels=levels=="auto"
+    if auto_levels:
+        if "port_audit" in spec:
+            raise ValueError("Automatic port_refinements already performs a level 2 to 3 audit.")
+        levels=2
     if type(local)!=bool or type(levels) is not int or not 0<=levels<=(7 if local else 3):
-        raise ValueError("port_refinements must be an integer from 0 through 3 (7 with local_port_mesh).")
+        raise ValueError("port_refinements must be 'auto' or an integer from 0 through 3 (7 with local_port_mesh).")
     audit=spec.get("port_audit")
     if "port_audit" in spec:
         if not isinstance(audit,dict) or set(audit)!={"levels","max_relative_change"}:
@@ -617,7 +624,15 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,*,open_
             raise ValueError("Disconnected returns across port electrodes.")
         returns.append(end_returns)
         if actual in ("quasi_tem","wave"):
-            profile,cap,calibration=project(mesh,basis,free,np.flatnonzero(side&~pec),tags,media,electrodes,levels,wave if actual=="wave" else None,local)
+            chosen=levels
+            if auto_levels:
+                # Probe each end separately. Do not register a trial wave mode.
+                _,_,probe=project(mesh,basis,free,np.flatnonzero(side&~pec),tags,media,electrodes,3,None,local)
+                decision=_audit_port(probe["levels"],2,.02)
+                if not decision["within_tolerance"]:
+                    chosen=3
+                info[-n]["port_audit"]=dict(decision,applied_level=chosen,automatic=True)
+            profile,cap,calibration=project(mesh,basis,free,np.flatnonzero(side&~pec),tags,media,electrodes,chosen,wave if actual=="wave" else None,local)
             if calibration:
                 info[-n]["port_refinement"]=calibration
             if audit:
@@ -735,17 +750,19 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
     maximum=4096 if adaptive is not None else 101
     if not 2<=len(f)<=maximum or f[0]<=0:
         raise ValueError(f"Use 2..{maximum} positive frequencies.")
-    if adaptive is not None and lossy:
-        raise ValueError("Adaptive sweep currently requires PEC.")
     walls=spec.get("sidewalls","pmc")
     if walls not in ("pmc","radiation"):
         raise ValueError("Choose pmc or radiation sidewalls.")
     workers=spec.get("frequency_workers",1)
+    if isinstance(adaptive,dict) and "workers" in adaptive:
+        if "frequency_workers" in spec and workers!=adaptive["workers"]:
+            raise ValueError("Conflicting frequency_workers and adaptive_sweep.workers.")
+        workers=adaptive["workers"]
     large=spec.get("large_mesh",False)
-    if type(large)!=bool or large and (workers!=1 or spec.get("volume_mesher","extruded")!="extruded"):
-        raise ValueError("large_mesh is a boolean for single-worker extruded solves.")
-    if type(workers)!=int or not 1<=workers<=4 or workers>1 and (adaptive is not None or lossy):
-        raise ValueError("Use 1..4 workers. Adaptive and perturbation studies require one worker.")
+    if type(large)!=bool or large and spec.get("volume_mesher","extruded")!="extruded":
+        raise ValueError("large_mesh is a boolean for extruded solves.")
+    if type(workers)!=int or not 1<=workers<=8:
+        raise ValueError("Use 1..8 frequency_workers.")
     z0=_positive(spec.get("z0_ohm",50),"z0_ohm")
     spec=dict(spec)
     spec.pop("_foil",None)
@@ -830,8 +847,8 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
     nports=G.shape[1]
     rhs=np.zeros((len(free)+nports,nports),complex)
     rhs[-nports:]=2*np.eye(nports)
-    controls=[]
-    losses=[]
+    controls_by_idx={}
+    losses_by_idx={}
     if lossy:
         surfaces,smooth=_surfaces(spec,board,metal,groups,mesh,f)
     backend=spec.get("factorization","auto")
@@ -950,8 +967,8 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
                 recycle.add(i,fields)
         if lossy:
             change,baseline,fraction=_perturb(basis,free,fields,surfaces,smooth,i,freq,z0)
-            controls.append(sample+baseline)
-            losses.append(fraction)
+            controls_by_idx[i]=sample+baseline
+            losses_by_idx[i]=fraction
             sample+=change
         if refinement is not None:
             from .mesh_adapt import indicators
@@ -969,7 +986,14 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         sweep_info=None
         if adaptive is not None:
             from .adaptive import sweep
-            samples,sweep_info=sweep(f,evaluate,adaptive)
+            if lossy:
+                def paired(i):
+                    corrected=evaluate(i)
+                    return corrected,controls_by_idx[i]
+                both,sweep_info=sweep(f,paired,adaptive,workers=workers,paired=True)
+                samples,controls=both[:,0],both[:,1]
+            else:
+                samples,sweep_info=sweep(f,evaluate,adaptive,workers=workers)
         elif recycle and len(f)>6:
             # Seed the space across the band before attempting intermediate points.
             seeds=np.unique(np.rint((len(f)-1)*np.array([0,1,.5,.15,.85])).astype(int))
@@ -977,9 +1001,6 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
             samples=[None]*len(f)
             for i in order:
                 samples[i]=evaluate(i)
-            if lossy:
-                controls=[controls[i] for i in np.argsort(order)]
-                losses=[losses[i] for i in np.argsort(order)]
         elif workers>1:
             from concurrent.futures import ThreadPoolExecutor
             with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -1005,7 +1026,8 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
                                   fallback=gpu_error),
                 factorization=backend,pivot_fallback_indices=sorted(fallbacks),
                 via_geometry=[dict(name=v.name,net=v.net,center_mm=list(v.center),land_layers=v.land_layers,backdrill=v.backdrill,
-                                   tip_depth_mm=_tip(v,depths) if v.backdrill else None) for v,_ in holes],
+                                   tip_depth_mm=_tip(v,depths) if v.backdrill else None,
+                                   backdrills=v.backdrills,tip_depths_mm=[_tip(v,depths,d) for d in v.backdrills]) for v,_ in holes],
                 warnings=["Experimental cutout with PEC sheets and drill-wall barrels. Foil thickness, plating loss, mask and roughness are omitted.",
                           "Port truncation and sidewall choice affect reflection. Sweep window and mesh before relying on results.",
                           "Matched delay removal shifts phase only. It does not correct port mismatch."])
@@ -1043,6 +1065,9 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         audit=port.get("port_audit")
         if audit and not audit["within_tolerance"]:
             result["warnings"].append(f'{port["end"]} port impedance audit exceeded tolerance. Compare calibrated and refined volume solutions.')
+    if not spec.get("port_refinements") and any(p["port_mode"] in ("quasi_tem","wave")
+            and len(p["references"])==2 for p in ports):
+        result["warnings"].append("Unrefined stripline port faces can bias return loss. Try port_refinements='auto'.")
     if spec.get("port_refinements"):
         result["warnings"].append("Experimental reciprocal terminal scaling from transverse mesh refinement. Verify against volume refinement.")
     if absorber is not None:
@@ -1052,7 +1077,17 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         result["warnings"].append("DC-isolated input and output. Transmission is by field coupling.")
     if sweep_info:
         result["warnings"].append("Interpolated samples can miss narrow resonances. Confirm critical frequencies directly.")
+        if sweep_info["interpolation"]!="linear":
+            result["warnings"].append("Polar interpolation does not guarantee passivity. Check the exported network.")
     if lossy:
+        indices=sorted(losses_by_idx)
+        if adaptive is None:
+            controls=[controls_by_idx[i] for i in indices]
+        # Fractions are real nonnegative power estimates. Interpolate them
+        # linearly in frequency instead of applying a phase transform.
+        curves={key:np.interp(f,f[indices],[losses_by_idx[i][key] for i in indices])
+                for key in losses_by_idx[indices[0]]}
+        losses=[{key:float(values[i]) for key,values in curves.items()} for i in range(len(f))]
         control=shift_reference(np.asarray(controls),f,delays)
         result.update(conductor_model="First-order surface impedance",loss_fractions=losses,
                       smooth_real=control.real.tolist(),smooth_imag=control.imag.tolist(),

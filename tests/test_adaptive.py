@@ -86,3 +86,50 @@ def test_invalid_grid(f):
 def test_bad_network(bad):
     with pytest.raises(ValueError, match="S matrix"):
         adaptive.sweep([0, 1], lambda i: bad if i else [[1]], {})
+
+
+@pytest.mark.parametrize("method", ["phase", "cubic"])
+def test_parallel_wrapped_phase_and_null(method):
+    f = np.linspace(1, 5, 81)
+    exact = np.zeros((len(f), 2, 2), complex)
+    exact[:, 0, 1] = exact[:, 1, 0] = .8*np.exp(-2j*f)
+    exact[:, 0, 0] = .01j*(f-3)
+    opts = dict(interpolation=method, tolerance=1e-6)
+    calls = []
+
+    def solve(i):
+        calls.append(i)
+        return exact[i]
+
+    result, audit = adaptive.sweep(f, solve, opts, workers=4)
+    serial, ref = adaptive.sweep(f, exact.__getitem__, opts)
+    assert sorted(calls) == audit["direct_indices"] == ref["direct_indices"]
+    assert len(calls) < len(f)//2
+    np.testing.assert_allclose(result, exact, atol=1e-12)
+    np.testing.assert_array_equal(result, serial)
+    np.testing.assert_array_equal(result, result.transpose(0, 2, 1))
+
+
+@pytest.mark.parametrize("opts", [dict(workers=w) for w in [0, 9, True]] + [dict(interpolation="bad")])
+def test_bad_parallel_options(opts):
+    with pytest.raises(ValueError):
+        adaptive.sweep([1, 2], lambda i: np.eye(2), opts)
+
+
+def test_paired_control_drives_refinement_in_parallel():
+    from threading import Barrier
+
+    f = np.arange(17)
+    control = np.zeros((17, 2, 1, 1), complex)
+    control[4, 1, 0, 0] = .25j
+    gate = Barrier(2, timeout=10)
+
+    def evaluate(i):
+        # Two seeds and then two probes must each run concurrently.
+        if i in (0, 8, 2, 4):
+            gate.wait()
+        return control[i]
+
+    values, audit = adaptive.sweep(f, evaluate, dict(initial_samples=3), workers=2, paired=True)
+    assert audit["checks"][0]["refined"]
+    np.testing.assert_array_equal(values, control)

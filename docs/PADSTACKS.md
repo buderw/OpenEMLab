@@ -50,9 +50,26 @@ toward the entry face. A missing stub length means zero.
    lands in that interval, a missing stop land and duplicate drills fail.
 
 The [KiCad serializer](https://github.com/KiCad/kicad-source-mirror/blob/master/pcbnew/pcb_io/kicad_sexpr/pcb_io_kicad_sexpr.cpp)
-shows the native field syntax. Support covers circular vias with a single
-concentric secondary drill. Nonuniform footprint padstacks and tertiary
-drilling are unsupported.
+shows the native field syntax. For two concentric counterbores on a circular via, use a job override.
+
+```json
+{
+  "via_padstacks": {
+    "via1": {
+      "backdrills": [
+        {"from_layer":"F.Cu","stop_layer":"In1.Cu","diameter_mm":0.45,"stub_mm":0.04},
+        {"from_layer":"B.Cu","stop_layer":"In2.Cu","diameter_mm":0.55,"stub_mm":0.08}
+      ]
+    }
+  }
+}
+```
+
+Choose distinct entry faces with the top stop above the bottom stop.
+Use one drill source per via. The plural key accepts one or two drills.
+Inspect `via_geometry` for the ordered `backdrills` and `tip_depths_mm`.
+Use the extruded sheet mesher. Nonuniform footprint padstacks and native
+tertiary drilling remain unsupported.
 
 ## Inspection and limits
 

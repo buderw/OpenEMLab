@@ -13,7 +13,7 @@ _WINDOW = {"backend", "bisect_mesh", "anchor_grid", "large_mesh", "max_free_edge
            "conductor", "plating_mm", "barrel_roughness", "rho_ohm_m", "trace_roughness",
            "plane_roughness", "face_roughness", "adaptive_sweep", "sidewalls",
            "frequency_workers", "finite_foil", "foil_fill", "factorization",
-           "reduce_to_reference_planes"}
+           "reduce_to_reference_planes","clamp_reference_vias"}
 
 
 def _coords(values, n):

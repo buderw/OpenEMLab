@@ -79,7 +79,14 @@ bodies, contact geometry and arbitrary 3D solids.
 
 ## Audit terminal impedance without changing the network
 
-For quasi_tem or wave feeds, add `"port_audit":{"levels":2,"max_relative_change":0.03}` to an unrefined job. The audit level must exceed port_refinements. The same upper limits apply to both settings. The audit is disabled by default.
+For quasi_tem or wave feeds, `"port_refinements": "auto"` compares static
+impedances at levels 2 and 3 separately at each end. The solver applies level 3
+when the change exceeds 2%. Inspect `port_audit.applied_level` on each end's
+first terminal. The level 3 trial must fit the port mesh limit. This test
+does not establish volume mesh convergence. Unrefined stripline feeds emit
+an advisory. Choose automatic refinement or an explicit audit separately.
+
+For an explicit check on quasi_tem or wave feeds, add `"port_audit":{"levels":2,"max_relative_change":0.03}` to an unrefined job. The audit level must exceed port_refinements. The same upper limits apply to both settings. The audit is disabled by default.
 
 Each end face gets a separate electrostatic refinement. The solver discards its trial terminal transform and retains the original Maxwell drive and observation. Examine port_audit in the first terminal record for each end. max_relative_change gives the largest relative impedance change between the selected level and the trial level for any linear combination of terminal currents. It is the largest absolute deviation from unity among the generalized eigenvalues of the two symmetric impedance matrices, with the trial matrix as denominator. last_relative_change repeats this check for the final trial refinement step. Either value above the supplied tolerance generates a warning. For two terminals the record also gives differential impedances in ohms.
 
@@ -89,7 +96,7 @@ This estimates sensitivity of a static terminal model. It cannot detect every pr
 
 Use `anchor_grid: true` to place transverse constraints at the conductor boundaries on the two terminal faces and at any edge offsets. Each remaining gap is bisected until its width is at most mesh_mm. The solver partitions the full longitudinal span into equal intervals of at most mesh_mm. This keeps the transverse constraints in place as pitch decreases for fixed geometry and edge offsets. Longitudinal lines and the tetrahedral mesh can still move between levels. Small gaps can create narrow elements. Inspect element quality, compare successive complex S values and check vertical resolution independently.
 
-Set `large_mesh: true` to use initial budgets of 65,000 tetrahedra and 65,000 free edges for a differential pair or an eight-pair bank with the extruded mesher and one frequency worker. The original limits remain the default. Factorization memory depends strongly on connectivity and ordering. Start small, allow several minutes and check available memory before using this option. See the [validation cases](PORTSTUDY.md#anchored-mesh-studies).
+Set `large_mesh: true` to use initial budgets of 65,000 tetrahedra and 65,000 free edges for a differential pair or an eight-pair bank with the extruded mesher. Start with one frequency worker and measure peak memory before increasing concurrency. The original limits remain the default. Factorization memory depends strongly on connectivity and ordering. Start small, allow several minutes and check available memory before using this option. See the [validation cases](PORTSTUDY.md#anchored-mesh-studies).
 
 ## Local refinement around plated barrels
 

@@ -60,3 +60,20 @@ def test_reject_inside_database(tmp_path):
     (path/"edb.def").touch()
     with pytest.raises(ValueError):
         convert(path,path/"work",factory=Fake)
+
+
+def test_local_fallback_preserves_version_and_readonly(monkeypatch, tmp_path):
+    import sys
+    from emlab.edbbridge import _connect
+
+    def unavailable(**kwargs):
+        raise RuntimeError("no local server")
+
+    monkeypatch.setitem(sys.modules, "pyedb.grpc.edb", SimpleNamespace(Edb=unavailable))
+    monkeypatch.setitem(sys.modules, "pyedb", SimpleNamespace(Edb=lambda **kw: kw))
+    args, backend = _connect(tmp_path, True, "localhost", 0, "2025.2", "auto")
+    assert backend.startswith("dotnet")
+    assert args == dict(edbpath=str(tmp_path), isreadonly=True, grpc=False, edbversion="2025.2")
+    for port, mode in [(9090, "auto"), (0, "grpc")]:
+        with pytest.raises(RuntimeError):
+            _connect(tmp_path, True, "localhost", port, None, mode)

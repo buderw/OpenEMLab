@@ -9,6 +9,9 @@ def reduce(board, metal, holes, spec):
     enabled = spec.get("reduce_to_reference_planes", False)
     if type(enabled) is not bool:
         raise ValueError("reduce_to_reference_planes must be a boolean")
+    clamp=spec.get("clamp_reference_vias",False)
+    if type(clamp)!=bool or (clamp and not enabled):
+        raise ValueError("clamp_reference_vias requires a boolean and reduce_to_reference_planes=True.")
     if not enabled:
         return board, metal, holes, None
 
@@ -18,16 +21,28 @@ def reduce(board, metal, holes, spec):
         raise ValueError("Missing signal copper inside the cutout")
     active = [layers.index(layer) for net, layer in metal if net in signals]
     box = sh.box(*map(float, spec["bounds_mm"]))
-    drilled = {layer for via, _ in holes for layer in via.layers}
+    def covered(layer):
+        key=spec["reference_net"],layer
+        if key not in metal:
+            return False
+        crossings=[(v,b) for v,b in holes if layer in v.layers]
+        original=board.copper[key]
+        simplified=metal[key]
+        if crossings:
+            if not clamp or any(v.net!=spec["reference_net"] or v.layers!=layers
+                    or v.backdrill or layer not in v.land_layers
+                    or v.name in spec.get("open_return_barrels",[]) for v,_ in crossings):
+                return False
+            # Seal only known plated bores for the coverage test. A slot or
+            # antipad extending past the bore must still disqualify the plane.
+            original=sh.union_all([original,*(v.bore for v,_ in crossings)],grid_size=1e-6)
+            simplified=sh.union_all([simplified,*(b for _,b in crossings)],grid_size=1e-6)
+        return original.covers(box) and simplified.covers(box)
 
     def barrier(indices):
         for i in indices:
             layer = layers[i]
-            key = spec["reference_net"], layer
-            # Require full coverage both before and after curve simplification.
-            # A plated reference bore is still an aperture through the sheet.
-            if (layer not in drilled and key in metal and
-                    board.copper[key].covers(box) and metal[key].covers(box)):
+            if covered(layer):
                 return layer
         return None
 
@@ -49,5 +64,19 @@ def reduce(board, metal, holes, spec):
     view = copy(board)
     view.layers = retained
     sheets = {key: shape for key, shape in metal.items() if key[1] in retained}
-    barrels = [(via, bore) for via, bore in holes if via.layers[0] in retained]
+    barrels=[]
+    clamped=[]
+    for via,bore in holes:
+        span=[layer for layer in via.layers if layer in retained]
+        if not span:
+            continue
+        if span!=via.layers:
+            via=copy(via)
+            via.layers=span
+            via.pad_diameters_mm={k:v for k,v in via.pad_diameters_mm.items() if k in span}
+            clamped.append(via.name)
+        barrels.append((via,bore))
+    if clamped:
+        audit["clamped_reference_vias"]=clamped
+    view.barrels=[v for v,_ in barrels]
     return view, sheets, barrels, audit

@@ -25,7 +25,7 @@ PEC fields. The following additions work with the synthetic
 Supply dielectric fill for each retained internal copper layer. Exterior
 gaps default to air. Specify `plating_mm` for vias. Follow the
 [routed loss limits](CUTOUT.md) on skin depth and correction magnitude.
-Use a direct sweep with one worker. Backdrills require sheet geometry.
+CPU solves support parallel [adaptive sweeps](ADAPTIVE.md). Backdrills require sheet geometry.
 
 ## Reading the results
 

@@ -114,7 +114,7 @@ def test_anchored_grid_preserves_transverse_trace_edges():
     with pytest.raises(ValueError,match="anchor_grid"):
         portstudy.cutout._geometry(dict(t,mesh_mm=.5,volume_mesher="gmsh"))
     with pytest.raises(ValueError,match="large_mesh"):
-        portstudy.cutout.solve(dict(t,mesh_mm=.5,frequency_workers=2,
+        portstudy.cutout.solve(dict(t,mesh_mm=.5,volume_mesher="gmsh",
                                      frequency_hz=spec["control"]["frequency_hz"]))
 
 

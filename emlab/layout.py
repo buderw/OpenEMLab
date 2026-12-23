@@ -51,7 +51,7 @@ def solve(spec,out):
     drills=[]
     for v in board.barrels:
         drill=dict(name=v.name,net=v.net,layers=v.layers,xy=list(v.center),drill_mm=v.drill,land_layers=v.land_layers,
-                   plated_layers=v.plated_layers,backdrill=v.backdrill)
+                   plated_layers=v.plated_layers,backdrill=v.backdrill,backdrills=v.backdrills)
         drills.append(drill)
         if v.name in board.pads:
             pins.append(dict(**drill,path=_path(v.bore),unique=len(board.pads[v.name])==1))

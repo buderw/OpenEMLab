@@ -114,3 +114,15 @@ def test_dc_guard(tmp_path,worker):
     else:
         r=worker(spec)
         assert r["board"]["barrels"][0]["depth_mm"]==pytest.approx(1.565)
+
+
+def test_dual_drill_order_and_conflicts(tmp_path):
+    top = dict(from_layer="F.Cu", stop_layer="In1.Cu", diameter_mm=.45, stub_mm=.04)
+    bottom = dict(from_layer="B.Cu", stop_layer="In2.Cu", diameter_mm=.55, stub_mm=.08)
+    via, = coupon(tmp_path, via_padstacks={"via1": dict(backdrills=[bottom, top])}).barrels
+    assert via.plated_layers == LAYERS[1:3]
+    assert [via.hole_on(l).bounds[2] for l in LAYERS] == pytest.approx([.225, .15, .15, .275])
+    for options in [dict(backdrills=[top, top]), dict(backdrills=[top, dict(bottom, stop_layer="In1.Cu")]),
+                    dict(backdrills=[bottom], backdrill=top), dict(backdrills=[])]:
+        with pytest.raises(ValueError):
+            coupon(tmp_path, via_padstacks={"via1": options})

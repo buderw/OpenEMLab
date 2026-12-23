@@ -1,6 +1,7 @@
 """Explicit local CLI for PyEDB import. Never start a vendor tool from the web API."""
 import argparse
 import hashlib
+import inspect
 import json
 from pathlib import Path
 import shutil
@@ -25,7 +26,26 @@ def inventory(db):
                 unclassified=sorted(set(names)-power-signal),nets=names)
 
 
-def convert(source,out,*,settings=None,host="localhost",port=0,version=None,factory=None):
+def _connect(target,readonly,host,port,version,backend):
+    common=dict(edbpath=str(target),isreadonly=readonly)
+    if backend!="dotnet":
+        try:
+            from pyedb.grpc.edb import Edb
+            return Edb(**common,ip_address=host,port=port,version=version),"grpc"
+        except (ImportError,OSError,RuntimeError,TypeError) as exc:
+            if backend=="grpc" or port or host not in ("localhost","127.0.0.1","::1"):
+                raise
+            reason=type(exc).__name__
+    else:
+        reason=None
+    from pyedb import Edb
+    # PyEDB releases differ on the public constructor's version keyword.
+    params=inspect.signature(Edb).parameters
+    key="version" if "version" in params and "edbversion" not in params else "edbversion"
+    return Edb(**common,grpc=False,**{key:version}),("dotnet" if not reason else f"dotnet (grpc {reason})")
+
+
+def convert(source,out,*,settings=None,host="localhost",port=0,version=None,factory=None,backend="auto"):
     """Open a private staging copy on a local or shared filesystem."""
     src=Path(source).resolve(strict=True)
     folder=Path(out).resolve()
@@ -38,9 +58,10 @@ def convert(source,out,*,settings=None,host="localhost",port=0,version=None,fact
         raise ValueError("Supply an explicit port for an existing remote service.")
     if settings is not None and set(settings)-{"dielectrics"}:
         raise ValueError("Only IPC dielectric overrides are accepted.")
-    if factory is None:
-        from pyedb.grpc.edb import Edb
-        factory=Edb
+    if backend not in ("auto","grpc","dotnet"):
+        raise ValueError("Choose auto, grpc or dotnet.")
+    if backend=="dotnet" and (port or host not in ("localhost","127.0.0.1","::1")):
+        raise ValueError("The .NET backend cannot use a gRPC endpoint.")
     folder.mkdir(parents=True,exist_ok=False)
     stage=folder/"staging"
     stage.mkdir()
@@ -49,9 +70,14 @@ def convert(source,out,*,settings=None,host="localhost",port=0,version=None,fact
         shutil.copy2(src,target)
     else:
         shutil.copytree(src,target)
-    db=factory(edbpath=str(target),isreadonly=not board,ip_address=host,port=port,version=version)
+    if factory is None:
+        db,used=_connect(target,not board,host,port,version,backend)
+    else:
+        db=factory(edbpath=str(target),isreadonly=not board,ip_address=host,port=port,version=version)
+        used="custom"
     try:
         summary=inventory(db)
+        summary["backend"]=used
         summary["format"]="Allegro" if board else "AEDB"
         summary["warnings"]=["Net inventory only. Verify stackup, pin assignments, plane polarity and padstacks before simulation."]
         _write(folder/"inventory.json",summary)
@@ -92,7 +118,8 @@ if __name__=="__main__":
     p.add_argument("--host",default="localhost")
     p.add_argument("--port",type=int,default=0)
     p.add_argument("--version")
+    p.add_argument("--backend",choices=["auto","grpc","dotnet"],default="auto")
     p.add_argument("--ipc-settings",type=Path)
     a=p.parse_args()
     cfg=json.loads(a.ipc_settings.read_text(encoding="utf-8-sig")) if a.ipc_settings else None
-    print(convert(a.source,a.out,settings=cfg,host=a.host,port=a.port,version=a.version))
+    print(convert(a.source,a.out,settings=cfg,host=a.host,port=a.port,version=a.version,backend=a.backend))

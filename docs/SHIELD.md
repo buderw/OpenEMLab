@@ -4,7 +4,15 @@ Set `"reduce_to_reference_planes": true` in a [cutout](CUTOUT.md) to omit layers
 
 The solver finds the full span of selected signal copper inside the window, including pads. Starting just outside that span, it searches toward each board face independently. The first qualifying foil on each side stays in the mesh, along with every layer between the two foils. If a side has no qualifying foil, the mesh extends to that board face.
 
-A qualifying foil must belong to `reference_net` and cover the entire rectangular window both in the imported copper and after curve simplification. A slot, antipad or drill opening disqualifies that foil. Even a plated ground via disqualifies every foil it pierces. The search can continue to a more distant intact plane. A through via in the window therefore keeps the entire stack. No barrel is shortened and explicit feed layers must remain inside the retained stack.
+A qualifying foil must belong to `reference_net` and cover the entire rectangular window both in the imported copper and after curve simplification. A slot, antipad or drill opening disqualifies that foil. By default, even a plated ground via disqualifies every foil it pierces. The search can continue to a more distant intact plane. A through via in the window therefore keeps the entire stack. No barrel is shortened and explicit feed layers must remain inside the retained stack.
+
+With reduction enabled, `"clamp_reference_vias": true` allows plated
+through vias on the reference net with a land on the shielding plane.
+The coverage test fills only their bores in both original and simplified
+copper. Slots, excess clearances, backdrilled vias and intentionally open
+barrels still block reduction at that foil. The solver shortens eligible
+barrels in the retained view and reports their names in
+`shield.clamped_reference_vias`. Compare to a full-stack solve before use.
 
 ## Interpreting results
 

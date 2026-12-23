@@ -187,6 +187,16 @@ class Barrel:
     pad_diameters_mm: dict[str,float] = field(default_factory=dict)
     backdrill: dict | None = None
     backdrill_bore: sh.Polygon | None = None
+    backdrills: list[dict] = field(default_factory=list)
+    backdrill_bores: list[sh.Polygon] = field(default_factory=list)
+
+    def hole_on(self, layer):
+        i=self.layers.index(layer)
+        for row,bore in zip(self.backdrills,self.backdrill_bores):
+            stop=self.layers.index(row["stop_layer"])
+            if (i<stop if row["from_layer"]==self.layers[0] else i>stop):
+                return bore
+        return self.bore
 
     @property
     def land_layers(self):
@@ -194,11 +204,7 @@ class Barrel:
 
     @property
     def plated_layers(self):
-        if not self.backdrill:
-            return self.layers
-        i = self.layers.index(self.backdrill["stop_layer"])
-        return (self.layers[i:] if self.backdrill["from_layer"] == self.layers[0]
-                else self.layers[:i+1])
+        return [l for l in self.layers if self.hole_on(l) is self.bore]
 
     def require_all_lands(self, solver):
         if self.backdrill or self.land_layers != self.layers:
@@ -252,16 +258,35 @@ def _via_sizes(item, layers, via):
 
 def _backdrill(item, override, via, layers, z):
     row = _get(item, 'backdrill')
-    if row:
+    if "backdrills" in override:
+        rows=override["backdrills"]
+        if row or "backdrill" in override or not isinstance(rows,list) or len(rows) not in (1,2):
+            raise ValueError(f"Expected one or two exclusive backdrills on {via.name}")
+    elif row:
         span = _get(row, 'layers')
         if (len(span) != 3 or len(_get(row,'size')) != 2 or len(row) != 3
                 or len(list(_items(item,'backdrill'))) != 1 or 'backdrill' in override):
             raise ValueError(f"Invalid or duplicate backdrill on {via.name}")
-        data = dict(from_layer=str(span[1]), stop_layer=str(span[2]), diameter_mm=_value(row,'size'))
+        rows = [dict(from_layer=str(span[1]), stop_layer=str(span[2]), diameter_mm=_value(row,'size'))]
     elif 'backdrill' in override:
-        data = override['backdrill']
+        rows = [override['backdrill']]
     else:
         return
+    via.backdrills=[_drill_spec(data,via,layers,z) for data in rows]
+    via.backdrills.sort(key=lambda d: layers.index(d["from_layer"]))
+    if len(rows)==2:
+        top,bottom=via.backdrills
+        if top["from_layer"]==bottom["from_layer"]:
+            raise ValueError("Backdrills require distinct entry faces")
+        if layers.index(top["stop_layer"])>=layers.index(bottom["stop_layer"]):
+            raise ValueError("Overlapping backdrill stops")
+    via.backdrill_bores=[sh.Point(via.center).buffer(d["diameter_mm"]/2) for d in via.backdrills]
+    # Legacy readers use this field to reject unsupported drilled structures.
+    via.backdrill=via.backdrills[0]
+    via.backdrill_bore=via.backdrill_bores[0]
+
+
+def _drill_spec(data,via,layers,z):
     if not isinstance(data, dict) or set(data)-{'from_layer','stop_layer','diameter_mm','stub_mm'}:
         raise ValueError(f"Invalid backdrill on {via.name}")
     start, stop = data.get('from_layer'), data.get('stop_layer')
@@ -275,8 +300,7 @@ def _backdrill(item, override, via, layers, z):
     if (type(stub) not in (int,float) or not math.isfinite(stub) or stub < 0
             or (stop in z and neighbor in z and stub >= abs(z[neighbor]-z[stop]))):
         raise ValueError(f"Invalid backdrill stub_mm on {via.name}")
-    via.backdrill = dict(from_layer=start,stop_layer=stop,diameter_mm=diameter,stub_mm=float(stub))
-    via.backdrill_bore = sh.Point(via.center).buffer(diameter/2)
+    return dict(from_layer=start,stop_layer=stop,diameter_mm=diameter,stub_mm=float(stub))
 
 
 class Board:
@@ -451,7 +475,7 @@ class Board:
         if any(_get(item,k) for k in ('tertiary_drill','front_post_machining','back_post_machining')):
             raise ValueError(f"Unsupported additional drilling on {name}")
         override = self.via_padstacks.get(name,{})
-        if not isinstance(override,dict) or set(override)-{'pad_diameters_mm','backdrill'}:
+        if not isinstance(override,dict) or set(override)-{'pad_diameters_mm','backdrill','backdrills'}:
             raise ValueError(f"Invalid via_padstacks entry for {name}")
         xy = _xy(item,'at')
         d = _positive(_value(item,'drill'),'via drill')
@@ -485,7 +509,7 @@ class Board:
                     raise ValueError(f"Explicit land inside backdrill on {name} at {layer}")
                 size = 0.
             via.pad_diameters_mm[layer] = size
-        if via.backdrill and not via.pad_diameters_mm[via.backdrill['stop_layer']]:
+        if any(not via.pad_diameters_mm[d['stop_layer']] for d in via.backdrills):
             raise ValueError(f"Backdrill stop layer needs a retained land on {name}")
         return via
 
@@ -532,7 +556,7 @@ class Board:
         self.barrels.extend(vias)
         for via in vias:
             for layer,size in via.pad_diameters_mm.items():
-                self.holes[layer].append(via.bore if layer in via.plated_layers else via.backdrill_bore)
+                self.holes[layer].append(via.hole_on(layer))
                 if size:
                     parts[via.net,layer].append(sh.Point(via.center).buffer(size/2))
         for via in vias:

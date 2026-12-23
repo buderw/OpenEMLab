@@ -122,12 +122,13 @@ Compare complex responses using both settings for critical studies.
 Set `factorization: "recycled"` to [reuse a field basis](ADAPTIVE.md#reusing-field-solutions)
 with a full residual check at each solved frequency.
 
-For direct PEC sweeps, `frequency_workers` can run one to four independent
+For CPU sweeps, `frequency_workers` can run one to eight independent
 factorizations concurrently. More workers increase peak memory. Default
 is one. For fewer direct solves use [adaptive sampling](ADAPTIVE.md).
-It interpolates complex S linearly on a user grid. Always check narrow
-resonances and weak coupling with independent direct solves. Run adaptive
-or perturbation sweeps with one worker.
+This includes large extruded meshes and first-order conductor loss. Each worker
+needs memory for its own factorization. Keep a single worker for CUDA,
+field recycling and adaptive mesh refinement. Always check narrow resonances
+and weak coupling with independent direct solves.
 
 ## Hybrid eight-pair route
 
