@@ -122,7 +122,7 @@ def spreading(k,reference):
     return np.maximum(0,np.r_[0.,inv.diagonal()-2*v]+reference[1:]@v)
 
 
-def solve(spec,out=None,*,return_z=False):
+def solve(spec,out=None,*,return_z=False,grid=None):
     board=Board(spec)
     xy,tri,shape,h,er,r,plies=geometry(spec,board)
     k,area,grad=assemble(xy,tri)
@@ -135,8 +135,8 @@ def solve(spec,out=None,*,return_z=False):
     modes=np.sqrt(np.maximum(values,0))/(2*np.pi)
     attachments=spec.get("shunts",[])
     ports=spec["ports"]
-    if not 1<=len(ports)<=8 or len(attachments)>32:
-        raise ValueError("Use 1..8 ports and at most 32 shunts.")
+    if not 1<=len(ports)<=32 or len(attachments)>32:
+        raise ValueError("Use 1..32 ports and at most 32 shunts.")
     names=[x["name"] for x in ports+attachments]
     if len(set(names))!=len(names) or any(not isinstance(n,str) or not n for n in names):
         raise ValueError("Give ports and shunts unique names.")
@@ -180,12 +180,18 @@ def solve(spec,out=None,*,return_z=False):
             mounting[item["name"]]=float(extra*1e12)
         blocks.append((u@u.T,_positive(item["r_ohm"],"shunt resistance"),
                        _number(item,"l_h",0)+extra,_number(item,"c_f",0)))
-    start=_positive(spec["start_hz"],"start_hz")
-    end=_positive(spec["stop_hz"],"stop_hz")
-    points=spec["points"]
-    if type(points)!=int or not 2<=points<=1001 or end<=start:
-        raise ValueError("Use 2..1001 increasing positive samples.")
-    f=np.geomspace(start,end,points)
+    if grid is None:
+        start=_positive(spec["start_hz"],"start_hz")
+        end=_positive(spec["stop_hz"],"stop_hz")
+        points=spec["points"]
+        if type(points)!=int or not 2<=points<=1001 or end<=start:
+            raise ValueError("Use 2..1001 increasing positive samples.")
+        f=np.geomspace(start,end,points)
+    else:
+        f=np.asarray(grid,float)
+        if (not return_z or f.ndim!=1 or not 2<=len(f)<=4096 or not np.isfinite(f).all()
+                or f[0]<=0 or np.any(np.diff(f)<=0)):
+            raise ValueError("Use an increasing positive network frequency grid.")
     drive=np.array([_number(p,"current_A",float(i==0))*np.exp(1j*np.deg2rad(
         _number(p,"phase_deg",0,minimum=-360,maximum=360))) for i,p in enumerate(ports)])
     if not np.any(drive):

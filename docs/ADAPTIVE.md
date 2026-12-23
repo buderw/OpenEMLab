@@ -27,7 +27,7 @@ The output still contains all 101 frequencies.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `interpolation` | linear | Choose `linear`, `phase` or `cubic`. |
+| `interpolation` | linear | Choose `linear`, `phase`, `cubic` or `aaa`. |
 | `workers` | 1 | Use 1–8 CPU workers for seeds and each batch of probes. Inherits top-level `frequency_workers` when omitted. |
 | `initial_samples` | 5 | Integer ≥ 2. Seed indices span the requested grid, including both ends. Limited to the number of output points. |
 | `tolerance` | 0.001 | Positive absolute error target in linear complex S units. |
@@ -41,7 +41,7 @@ grids and rapidly changing responses may require every frequency.
 
 Each batch predicts held-out probes before adding any of their results.
 Intervals use a midpoint and, from eight index steps, a probe at one third.
-For cubic spans of 16 steps or more, probes sit near the two thirds divisions
+For cubic and AAA spans of 16 steps or more, probes sit near the two thirds divisions
 with an extra index offset on the second probe to reduce periodic aliasing. Interpolation weights use
 actual frequencies, including on irregular grids. The error is the largest
 magnitude of the complex difference over all matrix entries. This includes
@@ -57,6 +57,16 @@ to complex interpolation beside nulls. Cubic mode uses global splines with four
 or more knots and a complex spline for entries containing nulls. Both polar
 methods can violate passivity. Check the exported network and sample densely
 enough to resolve phase wraps. Recheck important features with direct solves.
+
+### Rational interpolation
+
+`aaa` (alias `rational`) greedily selects up to 24 support frequencies and
+fits a common barycentric denominator across the matrix and any smooth
+control. Near denominator cancellation the predictor uses local complex
+linear interpolation. It clips singular values above unity at predicted
+points, leaving direct data unchanged. This enforces contraction at the
+interpolated grid points only. It gives no continuous passivity or stability
+certificate. Use dense independent checks around resonances.
 
 ## Reading the diagnostics
 

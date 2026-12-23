@@ -21,6 +21,9 @@ def _predict(f,samples,targets,method):
     cartesian=linear(y)
     if method=="linear":
         return cartesian
+    if method in ("aaa","rational"):
+        from .rational import predict
+        return predict(x,y,t)
     mag=np.abs(y)
     angle=np.unwrap(np.angle(y),axis=0)
     null=mag<=np.maximum(1e-12,mag.max(axis=0)*1e-6)
@@ -49,8 +52,8 @@ def sweep(f, evaluate, settings, workers=1, *, paired=False):
     if not isinstance(settings, dict) or settings.keys() - {"max_samples", "initial_samples", "tolerance", "interpolation","workers"}:
         raise ValueError("Unknown adaptive_sweep option.")
     method=settings.get("interpolation","linear")
-    if method not in ("linear","phase","cubic"):
-        raise ValueError("Choose linear, phase or cubic interpolation.")
+    if method not in ("linear","phase","cubic","aaa","rational"):
+        raise ValueError("Choose linear, phase, cubic or aaa interpolation.")
     workers=settings.get("workers",workers)
     if type(workers)!=int or not 1<=workers<=8:
         raise ValueError("Use 1..8 workers.")
@@ -96,7 +99,7 @@ def sweep(f, evaluate, settings, workers=1, *, paired=False):
                 if span<=1:
                     continue
                 probes=[(left+right)//2]
-                if span>=16 and method=="cubic":
+                if span>=16 and method in ("cubic","aaa","rational"):
                     probes=[left+span//3,right-span//3+1]
                 elif span>=8:
                     probes.insert(0,left+span//3)

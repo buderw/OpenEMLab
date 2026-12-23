@@ -219,7 +219,7 @@ def solve(spec,out):
     baud=float(spec["baud_GBd"])
     if not np.isfinite([baud,z]).all() or min(baud,z)<=0 or not 1<=len(sections)<=32:
         raise ValueError("Use positive baud_GBd and z0_ohm and 1..32 sections.")
-    unknown=set(spec)-{"lanes","sections","baud_GBd","labels","z0_ohm","reference","frequency_hz","start_hz","stop_hz","points","planes","mesh_check","via_convergence"}
+    unknown=set(spec)-{"lanes","sections","baud_GBd","labels","z0_ohm","reference","frequency_hz","start_hz","stop_hz","points","planes","mesh_check","via_convergence","plane_coupling"}
     if unknown:
         raise ValueError("Unsupported osfp settings: "+str(sorted(unknown)))
     f=_frequencies(spec) if set(spec)&{"start_hz","stop_hz","points","frequency_hz"} else None
@@ -250,7 +250,7 @@ def solve(spec,out):
     if reference is None and (out/"comparison.csv").exists():
         raise ValueError("This folder contains a previous comparison. Choose a fresh output directory.")
     if all(item["type"] in ("bundle","kicad","cutout") for item in sections):
-        notices.append("PCB traces only. No connector or launch model included.")
+        notices.append("PCB traces only. Connector bodies are excluded. Check launch definitions.")
     policy=spec.get("via_convergence")
     if "via_convergence" in spec:
         bankmesh.validate(policy,sections)
@@ -300,6 +300,19 @@ def solve(spec,out):
         results["sections"].append(details)
     if not np.isfinite(chain).all():
         raise ValueError("Nonfinite cascaded network.")
+    if "plane_coupling" in spec:
+        from .plane_coupling import impedance,connect
+        if any("plane_coupling" in item for item in sections):
+            raise ValueError("Choose section or channel plane coupling to avoid double counting.")
+        series,info=impedance(spec["plane_coupling"],f,4*lanes)
+        chain=connect(chain,series,z)
+        if check:
+            coarse=connect(coarse,series,z)
+        if policy:
+            prior_chain=connect(prior_chain,series,z)
+        results["plane_coupling"]=info
+        notices.extend(info["warnings"])
+        notices.append("External series plane impedance uses the supplied contact incidence. Exclude overlapping return paths.")
     m=modes(chain)
     if policy:
         if not verified:

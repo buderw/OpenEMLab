@@ -1,0 +1,10 @@
+{
+  "board": "examples/transition.kicad_pcb",
+  "nets": [["DP+", "DP-"]],
+  "reference_net": "GND",
+  "feature_margin_mm": 0.45,
+  "baud_GBd": 4,
+  "frequency_hz": [1000000000, 2000000000, 3000000000],
+  "line": {"cells_per_height": 12},
+  "window": {"mesh_mm": 0.5, "air_mm": 0.5, "curve_tolerance_mm": 0.012}
+}

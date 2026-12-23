@@ -60,8 +60,20 @@ def _build(g, spec, z, depths, metal, holes, limit):
                     for y in cross.bounds[1::2]:
                         a, b = (occ.addPoint(x, y, h) for h in (z[0],z[-1]))
                         tools.append((1, occ.addLine(a,b)))
+    from .cutout import _tip
     for via, bore in holes:
-        prism(bore, depths[via.layers[0]], depths[via.layers[-1]])
+        # Only the two bore cross sections share the stop plane. No
+        # box-wide split is needed for a stub ending inside a dielectric.
+        lo,hi=depths[via.layers[0]],depths[via.layers[-1]]
+        for drill,shape in zip(via.backdrills,via.backdrill_bores):
+            entry=depths[drill["from_layer"]]
+            tip=_tip(via,depths,drill)
+            prism(shape,min(entry,tip),max(entry,tip))
+            if entry==lo:
+                lo=tip
+            else:
+                hi=tip
+        prism(bore,lo,hi)
     occ.fragment(slabs, tools)
     occ.synchronize()
     mesh = g.model.mesh

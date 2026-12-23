@@ -27,7 +27,10 @@ the chosen mesher appear in the summary. The existing tetrahedron and
 free-edge limits still apply. Tiny geometry can make the unstructured
 mesh more expensive than the default extruded mesh.
 
-Use the default `extruded` mesher for backdrills, finite foil and
+Single and double backdrills use local counterbore prisms. Each residual
+stub ends at its own depth without splitting the entire dielectric slab.
+Check convergence along the signal path as well as near the drill.
+Use the default `extruded` mesher for finite foil and
 `edge_refinement_mm`. Gmsh sessions are serialized within a process.
 Run the solve separately from any existing Gmsh session.
 

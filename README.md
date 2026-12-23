@@ -73,6 +73,10 @@ These are opt-in. Try the [eight-pair wave port example](examples/hybrid_wave.js
 with `python -m emlab osfp examples/hybrid_wave.json -o runs/hybrid_wave`.
 Only the local tetrahedral option needs the separate Gmsh package.
 
+Try the [board-to-channel workflow](docs/BOARDFLOW.md) with
+`python -m emlab.boardflow examples/boardflow_ipc.json -o runs/bend`.
+It traces routed pairs, builds local 3D windows and exports the cascaded Touchstone network.
+
 The [cutout guide](docs/PORTS.md) covers two-plane stripline feeds,
 first-order radiation boundaries, [via lands and backdrills](docs/PADSTACKS.md),
 [finite foil with face and edge loss](docs/FOIL_LOSS.md), [shielded stack reduction](docs/SHIELD.md) and

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<IPC-2581 xmlns="http://webstds.ipc.org/2581" revision="C">
+  <Content roleRef="author">
+    <FunctionMode mode="FABRICATION"/>
+    <StepRef name="ViaBoard"/>
+    <LayerRef name="TOP"/>
+    <LayerRef name="CORE"/>
+    <LayerRef name="BOTTOM"/>
+    <LayerRef name="DRILL"/>
+    <DictionaryLineDesc units="MILLIMETER">
+      <EntryLineDesc id="trace"><LineDesc lineEnd="ROUND" lineWidth="0.22"/></EntryLineDesc>
+    </DictionaryLineDesc>
+  <DictionaryStandard units="MICRON">
+      <EntryStandard id="via"><Circle diameter="900"/></EntryStandard>
+      <EntryStandard id="contact"><RectCenter width="1600" height="1200"/></EntryStandard>
+    </DictionaryStandard>
+  </Content>
+  <LogisticHeader>
+    <Role id="author" roleFunction="DESIGNER"/>
+    <Enterprise id="demo" code="DEMO"/>
+    <Person name="Demo" enterpriseRef="demo" roleRef="author"/>
+  </LogisticHeader>
+  <HistoryRecord number="1" origination="2026-01-01T00:00:00Z" software="OpenEMLab" lastChange="2026-01-01T00:00:00Z">
+    <FileRevision fileRevisionId="1" comment="Synthetic geometry">
+      <SoftwarePackage name="OpenEMLab" vendor="Demo" revision="1">
+        <Certification certificationStatus="ALPHA"/>
+      </SoftwarePackage>
+    </FileRevision>
+  </HistoryRecord>
+  <Ecad name="ViaBoard">
+    <CadHeader units="MILLIMETER">
+      <Spec name="CORE_MATERIAL">
+        <Dielectric type="DIELECTRIC_CONSTANT"><Property value="4.05" refUnit="Hz" refValue="1000000000"/></Dielectric>
+        <Dielectric type="LOSS_TANGENT"><Property value="0.013" refUnit="Hz" refValue="1000000000"/></Dielectric>
+      </Spec>
+    </CadHeader>
+    <CadData>
+      <Layer name="TOP" layerFunction="CONDUCTOR" side="TOP" polarity="POSITIVE"/>
+      <Layer name="CORE" layerFunction="DIELCORE" side="INTERNAL" polarity="POSITIVE"><SpecRef id="CORE_MATERIAL"/></Layer>
+      <Layer name="BOTTOM" layerFunction="PLANE" side="BOTTOM" polarity="POSITIVE"/>
+      <Layer name="DRILL" layerFunction="DRILL" side="ALL" polarity="POSITIVE">
+        <Span fromLayer="TOP" toLayer="BOTTOM"/>
+      </Layer>
+      <Stackup name="Stack" overallThickness="0.17" tolPlus="0" tolMinus="0" whereMeasured="METAL" stackupStatus="SPECIFIED">
+        <StackupGroup name="All" thickness="0.17" tolPlus="0" tolMinus="0">
+          <StackupLayer layerOrGroupRef="TOP" thickness="0.035" tolPlus="0" tolMinus="0" sequence="1"/>
+          <StackupLayer layerOrGroupRef="CORE" thickness="0.1" tolPlus="0" tolMinus="0" sequence="2"/>
+          <StackupLayer layerOrGroupRef="BOTTOM" thickness="0.035" tolPlus="0" tolMinus="0" sequence="3"/>
+        </StackupGroup>
+      </Stackup>
+      <Step name="ViaBoard" type="BOARD" stackupRef="Stack">
+        <Datum x="0" y="0"/>
+        <Profile><Polygon>
+          <PolyBegin x="0" y="0"/><PolyStepSegment x="30" y="0"/><PolyStepSegment x="30" y="-10"/>
+          <PolyStepSegment x="0" y="-10"/><PolyStepSegment x="0" y="0"/>
+        </Polygon></Profile>
+        <LayerFeature layerRef="TOP">
+          <Set net="P"><Features><Line startX="2" startY="-4" endX="14" endY="-4"><LineDescRef id="trace"/></Line></Features></Set>
+          <Set net="P"><Features><Line startX="14" startY="-4" endX="14.4" endY="-4.4"><LineDescRef id="trace"/></Line></Features></Set>
+          <Set net="P"><Features><Line startX="14.4" startY="-4.4" endX="28" endY="-4.4"><LineDescRef id="trace"/></Line></Features></Set>
+          <Set net="N"><Features><Line startX="2" startY="-4.6" endX="14" endY="-4.6"><LineDescRef id="trace"/></Line></Features></Set>
+          <Set net="N"><Features><Line startX="14" startY="-4.6" endX="14.4" endY="-5"><LineDescRef id="trace"/></Line></Features></Set>
+          <Set net="N"><Features><Line startX="14.4" startY="-5" endX="28" endY="-5"><LineDescRef id="trace"/></Line></Features></Set>
+        </LayerFeature>
+        <LayerFeature layerRef="BOTTOM">
+          <Set net="GND"><Features><Contour><Polygon>
+          <PolyBegin x="0" y="0"/><PolyStepSegment x="30" y="0"/><PolyStepSegment x="30" y="-10"/>
+          <PolyStepSegment x="0" y="-10"/><PolyStepSegment x="0" y="0"/>
+        </Polygon></Contour></Features></Set>
+        </LayerFeature>
+      </Step>
+    </CadData>
+  </Ecad>
+</IPC-2581>

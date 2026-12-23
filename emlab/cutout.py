@@ -178,8 +178,8 @@ def _geometry(spec):
     anchored=spec.get("anchor_grid",False)
     if type(anchored)!=bool or anchored and unstructured:
         raise ValueError("anchor_grid requires a boolean and the extruded mesher.")
-    if unstructured and (spec.get("finite_foil") or "edge_refinement_mm" in spec or any(v.backdrill for v,_ in holes)):
-        raise ValueError("Gmsh supports sheet copper without backdrills. Use refine boxes instead of edge_refinement_mm.")
+    if unstructured and (spec.get("finite_foil") or "edge_refinement_mm" in spec):
+        raise ValueError("Gmsh requires sheet copper. Use refine boxes instead of edge_refinement_mm.")
     pieces=[(None,p) for p in [box,*metal.values(),*(b for _,b in holes)]]
     for via,_ in holes:
         for bore in via.backdrill_bores:
@@ -311,9 +311,10 @@ def _volume(board,spec,xy,tri,metal=None,holes=None,*,extra_z=()):
                 z.extend(z[-1]+thickness*intervals)
                 tags.extend([len(media)]*count)
                 media.append(ply)
-    # Insert a common XY plane at every residual barrel tip.
+    # Only the extruded mesh needs a global slice at each residual tip.
     window=sh.box(*spec["bounds_mm"])
-    for via in board.barrels:
+    tip_vias=() if spec.get("volume_mesher")=="gmsh" else board.barrels
+    for via in tip_vias:
         if not via.backdrill or via.layers[0] not in depths or not window.intersects(via.bore):
             continue
         for drill in via.backdrills:
@@ -493,7 +494,7 @@ def _audit_port(history, selected, tolerance):
     return result
 
 
-def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,*,open_end=False):
+def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,*,open_end=False,board=None):
     from .portfield import project
     netlist=spec["nets"]
     ref=spec["reference_net"]
@@ -544,6 +545,22 @@ def _feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,*,open_
             raise ValueError("Branch terminals must occupy distinct layers")
         ends.extend([(x1,"far")]*len(extra))
     for index,(x,end) in enumerate(ends):
+        if end in spec.get("launch_ports",{}):
+            from .launch import terminal
+            group=set()
+            entries=spec["launch_ports"][end]
+            if not isinstance(entries,list) or len(entries)!=n or not all(isinstance(e,dict) for e in entries):
+                raise ValueError("List launch pins in signal net order.")
+            for net,entry in zip(netlist,entries):
+                drive,sig,gnd,meta=terminal(board,spec,entry,net,mesh,basis,free,pec,depths,labels)
+                columns.append(drive)
+                signals.append(sig)
+                group.add(gnd)
+                info.append(dict(meta,end=end))
+            if len(group)!=1:
+                raise ValueError("Launch references must share a continuous return.")
+            returns.append(group)
+            continue
         layers=spec[end+"_layers"] if index<2 else extra[index-2]
         if len(layers) not in (2,3) or len(set(layers))!=len(layers):
             raise ValueError("Supply signal and one or two adjacent reference layers.")
@@ -728,6 +745,14 @@ def solve(spec,out=None,*,bank=False,bus=False,open_end=False):
 
 
 def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
+    if "launch_ports" in spec:
+        launches=spec["launch_ports"]
+        if (not isinstance(launches,dict) or not launches or set(launches)-{"near","far"}
+                or open_end or "far_branch_layers" in spec or spec.get("port_mode")=="wave"
+                or spec.get("element_order",1)!=1 or spec.get("finite_foil")
+                or spec.get("volume_mesher","extruded")!="extruded" or spec.get("reduce_to_reference_planes")
+                or spec.get("z_pml") or spec.get("dc_isolated_ports")):
+            raise ValueError("Launch ports need near/far pins on a full extruded first-order sheet mesh with static feeds.")
     count=len(spec["nets"])
     isolated=spec.get("dc_isolated_ports",False)
     if type(isolated)!=bool or isolated and (not bus or count!=1 or "far_branch_layers" in spec):
@@ -826,9 +851,11 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         if any(p.intersects(walls_xy) for (net,_),p in metal.items() if net==spec["nets"][0]):
             raise ValueError("Keep the open trace inside the window except at the near feed.")
     for end,x in zip(("near",) if open_end else ("near","far"),spec["bounds_mm"][::2]):
+        if end in spec.get("launch_ports",{}):
+            continue
         if end+"_layers" not in spec:
             spec[end+"_layers"]=_infer_layers(spec,metal,board.layers,x)
-    G,ports,wave=_feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,open_end=open_end)
+    G,ports,wave=_feeds(spec,mesh,basis,metal,depths,pec,center,faces,free,tags,media,open_end=open_end,board=board)
     K=asm(stiffness,basis)[free][:,free]
     terms=[]
     for i,mat in enumerate(media):
@@ -852,8 +879,10 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
     if lossy:
         surfaces,smooth=_surfaces(spec,board,metal,groups,mesh,f)
     backend=spec.get("factorization","auto")
-    if backend not in ("auto","pivoted","recycled","projected","partitioned"):
-        raise ValueError("Use auto, recycled, projected, partitioned or pivoted factorization.")
+    if backend not in ("auto","pivoted","recycled","projected","partitioned","pardiso"):
+        raise ValueError("Use auto, recycled, projected, partitioned, pardiso or pivoted factorization.")
+    if backend=="pardiso" and (workers!=1 or spec.get("backend","cpu")!="cpu"):
+        raise ValueError("PARDISO uses internal CPU threads. Choose one frequency worker.")
     partitions={}
     if backend=="partitioned" and spec.get("backend","cpu")!="cpu":
         raise ValueError("Partitioned factorization requires CPU.")
@@ -935,6 +964,9 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
             try:
                 if symmetric is None:
                     solution=trial
+                elif backend=="pardiso":
+                    from .pardiso import solve as direct
+                    solution,nnz[i]=direct(A,rhs)
                 elif backend=="partitioned" and symmetric:
                     from .partition import solve as condense
                     solution,nnz[i],partitions[i]=condense(A,rhs,basis.doflocs[0,free])
@@ -944,7 +976,7 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
                     solution=factor.solve(rhs)
                     del factor
             except (RuntimeError,np.linalg.LinAlgError) as exc:
-                if not symmetric:
+                if not symmetric or backend=="pardiso":
                     raise ValueError("Sparse factorization failed. Check the mesh and frequency.") from exc
                 fallbacks.append(i)
                 continue
@@ -953,6 +985,9 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
             sample=profiles.T@fields-np.eye(nports)
             residual[i]=float(np.maximum(np.linalg.norm(delta[:-nports],axis=0)/scales,
                                          np.linalg.norm(delta[-nports:],axis=0)/2).max())
+            if backend=="pardiso" and not (residual[i]<1e-8 and np.max(abs(sample-sample.T))<1e-8
+                    and np.linalg.norm(sample,ord=2)<=1.000001):
+                raise ValueError("PARDISO failed the residual, reciprocity or passivity check.")
             if symmetric is False or (residual[i]<1e-8 and np.max(abs(sample-sample.T))<1e-8
                                  and np.linalg.norm(sample,ord=2)<=1.000001):
                 break
@@ -1011,7 +1046,12 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         if gpu:
             gpu.close()
     delays=spec.get("remove_delay_ps",[0]*G.shape[1])
-    s=shift_reference(np.array(samples),f,delays)
+    samples=np.asarray(samples)
+    if "plane_coupling" in spec:
+        from .plane_coupling import impedance,connect
+        series,cavity_info=impedance(spec["plane_coupling"],f,nports)
+        samples=connect(samples,series,z0)
+    s=shift_reference(samples,f,delays)
     result=dict(frequency_hz=f.tolist(),s_real=s.real.tolist(),s_imag=s.imag.tolist(),z0_ohm=z0,
                 field_frequency_hz=float(f[0]),window_mm=spec["bounds_mm"],dielectrics=media,
                 mesh=dict(element_order=spec.get('element_order',1),mean_ratio=quality_stats,z_planes_mm=np.unique(xyz[:,2]).tolist() if spec.get("volume_mesher","extruded")=="extruded" else None,via_refine=spec.get("via_refine"),anchor_grid=spec.get("anchor_grid",False),
@@ -1032,8 +1072,13 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
                           "Port truncation and sidewall choice affect reflection. Sweep window and mesh before relying on results.",
                           "Matched delay removal shifts phase only. It does not correct port mismatch."])
 
+    if "plane_coupling" in spec:
+        result["plane_coupling"]=cavity_info
+        result["warnings"].append("External series plane model. Fields and loss fractions refer to the local solve. Exclude overlapping return impedance.")
     if backend=="partitioned":
         result["partition_interface_size"]=partitions
+    if "launch_ports" in spec:
+        result["warnings"].append("Lumped launch impedance depends on the exterior integration path. Check air spacing and return selection.")
     if spec.get("open_return_barrels"):
         result["open_return_barrels"]=spec["open_return_barrels"]
         result["warnings"].append("Fault study with unplated reference bores and retained lands.")
@@ -1077,7 +1122,9 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         result["warnings"].append("DC-isolated input and output. Transmission is by field coupling.")
     if sweep_info:
         result["warnings"].append("Interpolated samples can miss narrow resonances. Confirm critical frequencies directly.")
-        if sweep_info["interpolation"]!="linear":
+        if sweep_info["interpolation"] in ("aaa","rational"):
+            result["warnings"].append("AAA passivity projection covers interpolated grid points only. Check direct samples and broadband causality.")
+        if sweep_info["interpolation"] in ("phase","cubic"):
             result["warnings"].append("Polar interpolation does not guarantee passivity. Check the exported network.")
     if lossy:
         indices=sorted(losses_by_idx)
@@ -1088,6 +1135,8 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         curves={key:np.interp(f,f[indices],[losses_by_idx[i][key] for i in indices])
                 for key in losses_by_idx[indices[0]]}
         losses=[{key:float(values[i]) for key,values in curves.items()} for i in range(len(f))]
+        if "plane_coupling" in spec:
+            controls=connect(np.asarray(controls),series,z0)
         control=shift_reference(np.asarray(controls),f,delays)
         result.update(conductor_model="First-order surface impedance",loss_fractions=losses,
                       smooth_real=control.real.tolist(),smooth_imag=control.imag.tolist(),

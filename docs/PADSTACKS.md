@@ -68,7 +68,7 @@ shows the native field syntax. For two concentric counterbores on a circular via
 Choose distinct entry faces with the top stop above the bottom stop.
 Use one drill source per via. The plural key accepts one or two drills.
 Inspect `via_geometry` for the ordered `backdrills` and `tip_depths_mm`.
-Use the extruded sheet mesher. Nonuniform footprint padstacks and native
+Use extruded or [Gmsh](LOCAL_MESH.md) sheet meshes. Nonuniform footprint padstacks and native
 tertiary drilling remain unsupported.
 
 ## Inspection and limits
