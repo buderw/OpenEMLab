@@ -60,7 +60,7 @@ def validate_files(obj):
                 path=Path(value).resolve()
                 if not any(path.is_relative_to(Path(folder).resolve()) for folder in ("runs","examples")):
                     raise ValueError("Files must be in runs or examples.")
-                if not re.fullmatch(r"[.](s[0-9]+p|ts|csv|asc|def|mat|step|stp|iges|igs|dxf|gds|gdsii|gbr|cir|xml|ibs|json|zip|tar|tgz|gz|kicad_pcb)",path.suffix.lower()) or not path.is_file():
+                if not re.fullmatch(r"[.](s[0-9]+p|ts|csv|asc|def|mat|step|stp|iges|igs|dxf|gds|gdsii|gbr|drl|xln|cir|xml|ibs|json|zip|tar|tgz|gz|kicad_pcb)",path.suffix.lower()) or not path.is_file():
                     raise ValueError("Missing or unsupported input. Generate examples with python -m emlab.demo first.")
             validate_files(value)
 

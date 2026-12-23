@@ -341,6 +341,7 @@ class Board:
         self.contacts = {}
         self.copper = {}
         self.holes = defaultdict(list)
+        self.unplated = []
         self.arc_tolerance=_positive(spec.get("arc_tolerance_mm",.001),"arc_tolerance_mm")
 
     def inventory(self):
@@ -404,8 +405,10 @@ class Board:
             if _get(drill, 'offset'):
                 raise ValueError("Unsupported offset NPTH")
             hole = _oval(*drill[2:4]) if str(drill[1]) == 'oval' else _oval(drill[1],drill[1])
+            hole=_place(hole,center,angle)
+            self.unplated.append(hole)
             for layer in self.layers:
-                self.holes[layer].append(_place(hole, center, angle))
+                self.holes[layer].append(hole)
             return
         if net not in selected:
             return

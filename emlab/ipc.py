@@ -185,7 +185,7 @@ def _stack(data,spec,scale,header):
     return rows,mapping,header
 
 
-def _convert(spec):
+def _convert(spec,*,artwork=None):
     text=Path(spec["file"]).read_text(encoding="utf-8-sig")
     if "<!DOCTYPE" in text or "<!ENTITY" in text or "\x00" in text:
         raise ValueError("Use UTF-8 XML without DTDs or entities")
@@ -342,6 +342,7 @@ def _convert(spec):
     stroke_count=defaultdict(int)
     pads=defaultdict(dict)
     holes={}
+    stacks_at=defaultdict(list)
     for block in step.findall("LayerFeature"):
         source_layer=block.get("layerRef")
         if source_layer in ignored:
@@ -367,14 +368,19 @@ def _convert(spec):
                     span=drills[source_layer]
                     status=hole.get("platingStatus")
                     d=_positive(_number(hole.attrib["diameter"])*scale,"hole diameter")
-                    if center in holes or hole.get("type","CIRCLE")!="CIRCLE" or status not in ("VIA","PLATED","NONPLATED"):
+                    if hole.get("type","CIRCLE")!="CIRCLE" or status not in ("VIA","PLATED","NONPLATED"):
                         raise ValueError("Duplicate or unsupported circular drill")
                     if status=="NONPLATED" and (net or span!=copper):
                         raise ValueError("Nonplated drill must be unnetted and through")
                     bore=sh.Point(center).buffer(d/2)
                     if not profile.contains(bore):
                         raise ValueError("Drill outside profile")
-                    holes[center]=(status,net,d,span,bore)
+                    if center in holes:
+                        if not stacks_at[center]:
+                            stacks_at[center].append(holes[center])
+                        stacks_at[center].append((status,net,d,span,bore))
+                    else:
+                        holes[center]=(status,net,d,span,bore)
                 continue
             _only(group,"Features","Pad","NonstandardAttribute","SpecRef")
             if not net.strip():
@@ -512,6 +518,50 @@ def _convert(spec):
     clearances=defaultdict(list)
     removed=[]
     counts=dict(via_count=0,nonplated_count=0,through_pad_count=0,smd_count=0)
+    # A VIA with a surface PinRef is both a barrel and a named terminal.
+    # Preserve the contact as a separate footprint on the same circular land.
+    via_pins=[]
+    for center,(status,_,_,_,_) in holes.items():
+        if status!="VIA":
+            continue
+        for layer,land in list(pads.get(center,{}).items()):
+            net,key,kind,w,h,angle,stack,usage=land
+            if not key:
+                continue
+            ref,pin=key
+            name=f"{ref}.{pin}"
+            if (layer not in (copper[0],copper[-1]) or components[ref]["layer"]!=layer
+                    or name in contacts or kind!="circle"):
+                raise ValueError("Via-in-pad requires a unique circular outer contact on its component layer.")
+            x,y=center
+            cx,cy=components[ref]["xy_mm"]
+            footprints[ref].append(f'(pad {json.dumps(pin,ensure_ascii=False)} smd circle (at {x-cx} {y-cy}) '
+                                   f'(size {w} {h}) (layers "{layer}") (net {nets[net]} {json.dumps(net,ensure_ascii=False)}))')
+            contacts[name]=dict(net=net,layers=[layer],xy_mm=center)
+            placed.add(key)
+            via_pins.append(name)
+            pads[center][layer]=(net,None,kind,w,h,angle,stack,"VIA")
+    # Adjacent blind drills may share a landing. Keep both barrel IDs,
+    # but subtract the shared bore once. Reject ambiguous spans and nets.
+    for center,chain in stacks_at.items():
+        chain.sort(key=lambda h:copper.index(h[3][0]))
+        lands=pads.get(center,{})
+        owners={v[0] for v in lands.values()}|{h[1] for h in chain if h[1]}
+        span=[chain[0][3][0],*(h[3][-1] for h in chain)]
+        if (len(owners)!=1 or set(lands)!=set(span) or len({h[2] for h in chain})!=1
+                or any(h[0]!="VIA" or h[3]!=span[i:i+2] for i,h in enumerate(chain))
+                or any(v[1] or v[2]!="circle" or v[6] or v[3]<=chain[0][2] for v in lands.values())):
+            raise ValueError("Duplicate or unsupported stacked drill. Require adjacent same-bore vias and explicit circular lands.")
+        for layer in span:
+            bores[layer].append(chain[0][4])
+        x,y=center
+        for _,_,d,(a,b),_ in chain:
+            w=lands[a][3]
+            sizes=f'(layer "{a}" (size {w})) (layer "{b}" (size {lands[b][3]}))'
+            output.append(f'(via (at {x} {y}) (size {w}) (drill {d}) (layers "{a}" "{b}") '
+                          f'(padstack (mode custom) {sizes}) (net {nets[lands[a][0]]}))')
+            counts["via_count"]+=1
+        del holes[center],pads[center]
     for center,(status,net,d,span,bore) in holes.items():
         for layer in span:
             bores[layer].append(bore)
@@ -591,6 +641,10 @@ def _convert(spec):
                 points=" ".join(f"(xy {x} {y})" for x,y in patch.exterior.coords[:-1])
                 output.append(f'(zone (net {nets[net]}) (net_name {quoted}) (layer "{layer}") (hatch edge 0.5) '
                               f'(polygon (pts {points})) (filled_polygon (layer "{layer}") (pts {points})))')
+    hits=[]
+    if artwork is not None:
+        from .excellon import reconstruct
+        hits=reconstruct(artwork,layers,nets,output,regions,bores,counts,profile)
     for layer,items in bores.items():
         if len(sh.get_parts(sh.union_all(items)))!=len(items):
             raise ValueError("Overlapping drills")
@@ -599,8 +653,8 @@ def _convert(spec):
         hole=holes.get(center)
         via_stack=""
         if hole and (len(set(lands.values()))!=1 or set(lands)!=set(hole[3])):
-            attrs={(v[0],v[1],v[2],v[6],v[7]) for v in lands.values()}
-            if len(attrs)!=1 or any(v[1] is not None or v[2]!="circle" for v in lands.values()):
+            attrs={(v[0],v[1],v[2],v[6]) for v in lands.values()}
+            if len(attrs)!=1 or any(v[1] is not None or v[2]!="circle" or v[7]=="TERMINATION" for v in lands.values()):
                 raise ValueError("Nonuniform plated Pad stack requires circular via lands on one net")
             if any(v[3]<=hole[2] for v in lands.values()):
                 raise ValueError("Drill violates annulus")
@@ -660,13 +714,15 @@ def _convert(spec):
     for key,items in regions.items():
         if key[1] in cut:
             regions[key]=[sh.union_all(items).difference(cut[key[1]])]
-    inventory=dict(negative_planes=planes,antipads=removed,ignored_layers=ignored,components=components,pins=contacts,component_count=len(components),**counts)
+    inventory=dict(via_in_pad=via_pins,negative_planes=planes,antipads=removed,ignored_layers=ignored,components=components,pins=contacts,component_count=len(components),**counts)
+    if artwork is not None:
+        inventory["drill_hits"]=hits
     return "\n".join(output+[')','']),rows,regions,inventory
 
 
-def solve(spec,out=None):
+def solve(spec,out=None,*,artwork=None):
     try:
-        text,rows,regions,inventory=_convert(spec)
+        text,rows,regions,inventory=_convert(spec,artwork=artwork)
     except KeyError as exc:
         raise ValueError(f"Missing value or unknown reference {exc}") from exc
     with TemporaryDirectory() as tmp:
@@ -679,6 +735,19 @@ def solve(spec,out=None):
             raise ValueError("Pin or barrel mismatch")
         if set(board.copper)!=set(regions):
             raise ValueError("Net or layer mismatch")
+    inventory["vias"]=[]
+    at_land=defaultdict(list)
+    for via in board.barrels:
+        for layer in via.land_layers:
+            at_land[via.center,layer].append(via.name)
+    for via in board.barrels:
+        ends=[via.layers[0],via.layers[-1]]
+        faces=sum(k in (board.layers[0],board.layers[-1]) for k in ends)
+        neighbors={name for l in via.land_layers for name in at_land[via.center,l]}-{via.name}
+        inventory["vias"].append(dict(name=via.name,net=via.net,xy_mm=list(via.center),
+            layers=via.layers,span_type=("buried","blind","through")[faces],
+            drill_mm=via.drill,pad_diameters_mm=via.pad_diameters_mm,land_layers=via.land_layers,
+            omitted_lands=[l for l in via.layers if l not in via.land_layers],stacked_with=sorted(neighbors)))
     records=[]
     for (net,layer),shapes in regions.items():
         source=sh.union_all(shapes)
@@ -697,6 +766,8 @@ def solve(spec,out=None):
                 copper_area_mm2=sum(v["area_mm2"] for v in records),
                 max_area_error_mm2=max(v["area_error_mm2"] for v in records),stackup=rows,copper=records,
                 **inventory,warnings=["Simulation geometry only. Y is reversed. Verify dielectric source and measurement frequency in the stackup. Package bodies and manufacturing details excluded."])
+    if inventory["via_in_pad"]:
+        result["warnings"].append("Via-in-pad contact detected. Specify actual fill and cap layers in via_models for the full-wave solve.")
     if inventory["negative_planes"]:
         result["warnings"].append("Negative planes use the closed profile minus exclusion artwork. Verify net assignments and edge clearances.")
     if inventory["ignored_layers"]:
@@ -706,6 +777,11 @@ def solve(spec,out=None):
         out.mkdir(exist_ok=True,parents=True)
         from .connectivity import export
         graph=export(board,out)
+        via_report=dict(vias=inventory["vias"],via_in_pad=inventory["via_in_pad"],
+                        nonplated_count=inventory["nonplated_count"],drill_hits=inventory.get("drill_hits",[]),
+                        layer_map={r["source"]:r["layer"] for r in rows if r["kind"]=="copper"},
+                        coordinates="Imported mm, source Y reversed. Before solver overrides.")
+        (out/"via_inventory.json").write_text(json.dumps(via_report,indent=2,allow_nan=False),encoding="utf8")
         result.update(split_nets=graph["split_nets"],unresolved=graph["unresolved"])
         (out/"imported.kicad_pcb").write_text(text,encoding="utf8")
         with (out/"stackup.csv").open("w",newline="",encoding="utf8") as stream:

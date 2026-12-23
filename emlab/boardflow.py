@@ -38,10 +38,18 @@ def trace(board, net):
             if kind=="arc":
                 data["mid_mm"] = list(_xy(row,"mid"))
             add(vertex(a,layer),vertex(b,layer),data)
+    land_counts=defaultdict(int)
+    for via in board.barrels:
+        if via.net==net:
+            for layer in via.land_layers:
+                land_counts[vertex(via.center,layer)]+=1
+    terminals={vertex(p.centroid.coords[0],layer)
+               for (owner,layer),p in board.contacts.values() if owner==net}
     for via in board.barrels:
         if via.net!=net:
             continue
-        touches = [vertex(via.center,l) for l in via.land_layers if vertex(via.center,l) in graph]
+        touches = [vertex(via.center,l) for l in via.land_layers if vertex(via.center,l) in graph
+                   or land_counts[vertex(via.center,l)]>1 or vertex(via.center,l) in terminals]
         if len(touches)!=2:
             raise ValueError(f"{net} needs two routed land connections on {via.name}.")
         add(*touches,dict(kind="via",name=via.name,land_layers=via.land_layers,
@@ -76,13 +84,16 @@ def _source(source, folder):
     if fmt=="ipc":
         from . import ipc
         ipc.solve(options,folder)
+    elif fmt=="gerber":
+        from . import gerber
+        gerber.solve(dict(options,recover_tracks=True),folder)
     elif fmt=="edb":
         from . import edbbridge
         if set(options)-{"file","settings","backend","version","host","port"}:
             raise ValueError("Unknown EDB source setting.")
         edbbridge.convert(options.pop("file"),folder,settings=options.pop("settings",{}),**options)
     else:
-        raise ValueError("Provide a KiCad file or an ipc or edb board object.")
+        raise ValueError("Provide a KiCad file or an ipc, gerber or edb board object.")
     return str(folder/"imported.kicad_pcb")
 
 
@@ -90,7 +101,14 @@ def plan(spec, folder):
     options = dict(spec)
     channel = {k:options.pop(k) for k in ("baud_GBd","frequency_hz","start_hz","stop_hz",
                 "points","z0_ohm","labels","reference","via_convergence","plane_coupling") if k in options}
-    options["board"] = _source(options["board"],Path(folder)/"import")
+    source=options["board"]
+    options["board"] = _source(source,Path(folder)/"import")
+    if "backdrill_files" in options:
+        from .excellon import backdrills
+        if not isinstance(source,dict) or source["format"] not in ("ipc","gerber"):
+            raise ValueError("Backdrill files require IPC or Gerber source coordinates.")
+        inventory=json.loads((Path(folder)/"import"/"via_inventory.json").read_text(encoding="utf8"))
+        options["via_padstacks"]=backdrills(inventory,options.pop("backdrill_files"),options.get("via_padstacks"))
     pairs = options["nets"]
     if not pairs or any(not isinstance(pair,list) or len(pair)!=2 for pair in pairs):
         raise ValueError("Supply ordered [P,N] pairs.")
@@ -193,7 +211,7 @@ def plan(spec, folder):
     return dict(sha256=board.digest,routes=paths,channel=channel)
 
 
-def solve(spec,out):
+def solve(spec,out,*,plan_only=False):
     folder = Path(out)
     folder.mkdir(parents=True,exist_ok=True)
     data = plan(spec,folder)
@@ -201,6 +219,8 @@ def solve(spec,out):
     source = Path(data["channel"]["sections"][0]["board"])
     if sha256(source.read_bytes()).hexdigest()!=data["sha256"]:
         raise ValueError("Board changed during route planning.")
+    if plan_only:
+        return data
     result = osfp.solve(data["channel"],folder)
     if sha256(source.read_bytes()).hexdigest()!=data["sha256"]:
         raise ValueError("Board changed during extraction. Discard this run.")
@@ -211,5 +231,6 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("job",type=Path)
     parser.add_argument("-o","--output",required=True,type=Path)
+    parser.add_argument("--plan-only",action="store_true",help="Import and check sections without solving fields")
     args = parser.parse_args()
-    solve(json.loads(args.job.read_text(encoding="utf8")),args.output)
+    solve(json.loads(args.job.read_text(encoding="utf8")),args.output,plan_only=args.plan_only)

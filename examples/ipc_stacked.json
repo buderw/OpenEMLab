@@ -1,0 +1,52 @@
+{
+  "board": {
+    "format": "ipc",
+    "file": "examples/via_import/stacked.xml",
+    "dielectrics": {
+      "core2": {
+        "er": 4,
+        "tan_delta": 0.01
+      },
+      "core3": {
+        "er": 4,
+        "tan_delta": 0.01
+      }
+    }
+  },
+  "nets": [
+    [
+      "P",
+      "N"
+    ]
+  ],
+  "reference_net": "GND",
+  "feature_margin_mm": 0.45,
+  "baud_GBd": 4,
+  "frequency_hz": [
+    1000000000,
+    2000000000,
+    3000000000
+  ],
+  "line": {
+    "cells_per_height": 12
+  },
+  "window": {
+    "mesh_mm": 0.5,
+    "air_mm": 0.5,
+    "curve_tolerance_mm": 0.02,
+    "via_models": {
+      "via1": {
+        "fill": "copper"
+      },
+      "via2": {
+        "fill": "copper"
+      },
+      "via3": {
+        "fill": "copper"
+      },
+      "via4": {
+        "fill": "copper"
+      }
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "board": {
+    "format": "gerber",
+    "stackup": [
+      {
+        "name": "TOP",
+        "thickness_mm": 0.018,
+        "file": "examples/via_import/TOP.gbr"
+      },
+      {
+        "name": "core2",
+        "thickness_mm": 0.15,
+        "er": 4,
+        "tan_delta": 0.01
+      },
+      {
+        "name": "GND",
+        "thickness_mm": 0.018,
+        "file": "examples/via_import/middle.gbr"
+      },
+      {
+        "name": "core3",
+        "thickness_mm": 0.15,
+        "er": 4,
+        "tan_delta": 0.01
+      },
+      {
+        "name": "BOT",
+        "thickness_mm": 0.018,
+        "file": "examples/via_import/BOT.gbr"
+      }
+    ],
+    "bounds_mm": [
+      0,
+      -5,
+      8,
+      0
+    ],
+    "drills": [
+      {
+        "file": "examples/via_import/vias.drl",
+        "layers": [
+          "TOP",
+          "GND"
+        ],
+        "plated": true
+      },
+      {
+        "file": "examples/via_import/vias.drl",
+        "layers": [
+          "GND",
+          "BOT"
+        ],
+        "plated": true
+      }
+    ]
+  },
+  "nets": [
+    [
+      "P",
+      "N"
+    ]
+  ],
+  "reference_net": "GND",
+  "feature_margin_mm": 0.45,
+  "baud_GBd": 4,
+  "frequency_hz": [
+    1000000000,
+    2000000000,
+    3000000000
+  ],
+  "line": {
+    "cells_per_height": 12
+  },
+  "window": {
+    "mesh_mm": 0.5,
+    "air_mm": 0.5,
+    "curve_tolerance_mm": 0.012,
+    "via_models": {
+      "via1": {
+        "fill": "copper"
+      },
+      "via2": {
+        "fill": "copper"
+      },
+      "via3": {
+        "fill": "copper"
+      },
+      "via4": {
+        "fill": "copper"
+      }
+    }
+  }
+}

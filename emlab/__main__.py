@@ -43,7 +43,7 @@ def run(args):
     if getattr(args,"mask",None):
         inputs.add(Path(args.mask))
     names=("convergence.csv","correlation.csv","thermal_block.json","package.pkg","design.kicad_pcb","trajectories.vtu","impulse.csv","prism.vtu","surface.vtu","filter.kicad_pcb","filter.s2p","impedance.json","channel.s2p","windows.csv","rom.json","rom.mat","assembly.vtu","fabrication.kicad_dru","sidebands.csv","planar.geojson","rails.json","checks.csv","events.jsonl","pattern.csv","edited.kicad_pcb","buildup.kicad_pcb","review.sqlite","review.docx","review.csv","selected.json","solver.jsonl","connections.svg","flow.vtu","modes.vtu","die.cir","driven.cir","assembly.cir","progress.html","progress.json","thermal_terminals.csv","components.csv","temperatures.html","laminate.html","laminate.vtu","import_report.html","connectivity.json","import_summary.json","report.pdf","ports.csv","channel.s32p","crosstalk.csv",*(f"lane{i}.s4p" for i in range(1,9)),"model.json","section.json","fields.json","summary.json","eyes.json","timing.json",
-           "tdr.json","manifest.json","report.html","channel.s4p","channel.ts","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv","comparison.csv","populations.csv","cases.csv","violations.csv","rails.cir","tree.svg","stackup.csv","plane.vtu","findings.csv","transient.csv","circuit.cir","fields.csv","variants.csv","imported.kicad_pcb","memory.csv","paths.csv","model.cir","state.json","heatnet.json","interconnects.csv","active.cir","passive.cir","matching.cir","switched.cir","digital.json")
+           "tdr.json","manifest.json","report.html","channel.s4p","channel.ts","guide.s2p","sweep.csv","solid.vtu","field.vtu","matrices.csv","thermal.csv","comparison.csv","populations.csv","cases.csv","violations.csv","rails.cir","tree.svg","stackup.csv","plane.vtu","findings.csv","transient.csv","circuit.cir","fields.csv","variants.csv","imported.kicad_pcb","via_inventory.json","memory.csv","paths.csv","model.cir","state.json","heatnet.json","interconnects.csv","active.cir","passive.cir","matching.cir","switched.cir","digital.json")
     if kind=="osfp":
         lanes=spec.get("lanes",8)
         if type(lanes)!=int or not 1<=lanes<=1024:
@@ -85,12 +85,23 @@ def _execute(args,source,out,kind,spec,hashes,event):
         format_name = source_board.pop("format", None)
         if format_name not in ("ipc","odb","gerber"):
             raise ValueError("Use ipc, gerber or odb as the board format.")
-        if set(spec) & {"via_padstacks", "thickness_mm_by_layer", "z_mm_by_layer"}:
+        overrides=set(spec) & {"via_padstacks", "thickness_mm_by_layer", "z_mm_by_layer"}
+        if kind in ("cutout","autopair") and format_name in ("ipc","gerber"):
+            overrides.discard("via_padstacks")
+        if overrides:
             raise ValueError("Use the imported stack and padstacks for a one-step board study.")
         imported = import_module("emlab."+format_name).solve(source_board,out)
         save(out/"import_summary.json", imported)
         (out/"report.html").replace(out/"import_report.html")
         spec["board"] = str(out/"imported.kicad_pcb")
+        if "backdrill_files" in spec:
+            from .excellon import backdrills
+            if kind not in ("cutout","autopair") or format_name not in ("gerber","ipc"):
+                raise ValueError("Use imported IPC or Gerber cutouts for backdrill_files.")
+            inventory=json.loads((out/"via_inventory.json").read_text(encoding="utf8"))
+            spec["via_padstacks"]=backdrills(inventory,spec.pop("backdrill_files"),spec.get("via_padstacks"))
+    elif "backdrill_files" in spec:
+        raise ValueError("Backdrill files require an IPC or Gerber source.")
     if kind in ("dc","board"):
         if args.fields or getattr(args,"pdf",False):
             spec["fields"]=True
@@ -249,7 +260,7 @@ def _execute(args,source,out,kind,spec,hashes,event):
             writer.writerows(zip(*traces.values()))
         report.network(out/"report.html",result,traces,extra,details)
     if imported is not None:
-        result["board_import"] = dict(format=format_name, file=([row["file"] for row in source_board["stackup"][::2]] if format_name=="gerber" else source_board["file"]),
+        result["board_import"] = dict(format=format_name, file=([row["file"] for row in [*source_board["stackup"][::2],*source_board.get("drills",[])]] if format_name=="gerber" else source_board["file"]),
                                       warnings=imported["warnings"], split_nets=imported["split_nets"],
                                       unresolved=imported["unresolved"])
     for warning in result.get("warnings",[]):

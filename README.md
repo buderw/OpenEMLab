@@ -73,6 +73,10 @@ These are opt-in. Try the [eight-pair wave port example](examples/hybrid_wave.js
 with `python -m emlab osfp examples/hybrid_wave.json -o runs/hybrid_wave`.
 Only the local tetrahedral option needs the separate Gmsh package.
 
+Use [IPC-2581C or Gerber X2 with Excellon drills](docs/VIA_IMPORT.md) to
+inspect imported barrels and model stacked, filled and tapered vias.
+Start with `python -m emlab.boardflow examples/gerber_vias.json -o runs/vias`.
+
 Try the [board-to-channel workflow](docs/BOARDFLOW.md) with
 `python -m emlab.boardflow examples/boardflow_ipc.json -o runs/bend`.
 It traces routed pairs, builds local 3D windows and exports the cascaded Touchstone network.

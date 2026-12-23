@@ -151,7 +151,15 @@ def _geometry(spec):
                 p=sh.union_all([p,*(via.bore for via,_ in drills)],grid_size=1e-6)
             p=p.simplify(tol,preserve_topology=True)
             if drills:
-                bores=[bore for _,bore in drills]
+                distinct={}
+                for via,bore in drills:
+                    if via.center in distinct:
+                        prior,other=distinct[via.center]
+                        if (not other.equals(bore) or set(prior.layers)&set(via.layers)!={key[1]}
+                                or prior.layers[-1]!=via.layers[0] and via.layers[-1]!=prior.layers[0]):
+                            raise ValueError("Overlapping or incompatible stacked barrels.")
+                    distinct[via.center]=(via,bore)
+                bores=[bore for _,bore in distinct.values()]
                 sh.prepare(p)
                 if not np.all(sh.contains(p,bores)):
                     raise ValueError("Simplification removed the via annulus.")
@@ -163,7 +171,17 @@ def _geometry(spec):
     for (net,layer),shape in metal.items():
         if any(k!=net and l==layer and shape.intersects(q) for (k,l),q in metal.items()):
             raise ValueError("Polygon simplification changed clearance. Reduce curve_tolerance_mm.")
+    board.npth_window=[]
+    for drill in board.unplated:
+        if not drill.intersects(box):
+            continue
+        if not box.contains(drill) or any(drill.intersects(v.bore) for v,_ in holes):
+            raise ValueError("Unplated hole crosses the window or a via.")
+        if any(drill.distance(p)<2e-6 for p in metal.values()):
+            raise ValueError("Unplated holes need clearance from copper.")
+        board.npth_window.append(sh.set_precision(drill.simplify(tol),1e-6))
     known={(layer,id(v.bore)) for v,_ in holes for layer in v.layers}
+    known.update((layer,id(h)) for h in board.unplated for layer in board.layers)
     for layer,drills in board.holes.items():
         for drill in drills:
             if (layer,id(drill)) in known:
@@ -180,7 +198,7 @@ def _geometry(spec):
         raise ValueError("anchor_grid requires a boolean and the extruded mesher.")
     if unstructured and (spec.get("finite_foil") or "edge_refinement_mm" in spec):
         raise ValueError("Gmsh requires sheet copper. Use refine boxes instead of edge_refinement_mm.")
-    pieces=[(None,p) for p in [box,*metal.values(),*(b for _,b in holes)]]
+    pieces=[(None,p) for p in [box,*metal.values(),*board.npth_window,*(b for _,b in holes)]]
     for via,_ in holes:
         for bore in via.backdrill_bores:
             if not box.contains(bore):
@@ -345,7 +363,7 @@ def _volume(board,spec,xy,tri,metal=None,holes=None,*,extra_z=()):
         raise ValueError(f"max_tetrahedra must be an integer from 1 through {ceiling}.")
     if spec.get("volume_mesher")=="gmsh":
         from .unstructured import generate
-        xyz,cells,regions=generate(spec,z,depths,metal,holes,limit)
+        xyz,cells,regions=generate(spec,z,depths,metal,holes,limit,getattr(board,"npth_window",()))
         mesh=MeshTet((xyz*1e-3).T.copy(),cells.T.copy(),sort_t=False)
         outer=xyz[mesh.facets[:,mesh.boundary_facets()].T]
         low=np.array([*spec["bounds_mm"][:2],z[0]])
@@ -385,7 +403,84 @@ def _quality(xyz,cells,tags):
     return ratio,stats
 
 
-def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils,open_returns=()):
+def _via_materials(spec,board,holes,media):
+    models=spec.get("via_models",{})
+    if not isinstance(models,dict) or set(models)-{v.name for v in board.barrels}:
+        raise ValueError("via_models must map existing barrel names to fill and cap settings.")
+    if models and (spec.get("finite_foil") or spec.get("reduce_to_reference_planes")):
+        raise ValueError("Via fills and caps require a full sheet stack.")
+    resolved={}
+    for via,_ in holes:
+        if via.name not in models:
+            continue
+        model=models[via.name]
+        if not isinstance(model,dict) or set(model)-{"fill","er","tan_delta","cap_layers","diameters_mm"}:
+            raise ValueError("Unknown via model option.")
+        fill=model.get("fill","air")
+        caps=model.get("cap_layers",[])
+        if (not isinstance(caps,list) or len(set(caps))!=len(caps)
+                or not set(caps)<={via.layers[0],via.layers[-1]} or not set(caps)<=set(via.land_layers)
+                or via.backdrill or via.name in spec.get("open_return_barrels",[])):
+            raise ValueError("Use intact barrels with caps on retained end lands.")
+        if fill=="resin":
+            if not {"er","tan_delta"}<=model.keys():
+                raise ValueError("Specify resin er and tan_delta.")
+            er=_positive(model["er"],"resin er")
+            loss=float(model["tan_delta"])
+            if er<1 or not 0<=loss<=1:
+                raise ValueError("Invalid resin dielectric.")
+            index=len(media)
+            media.append(dict(name=via.name+" resin",er=er,tan_delta=loss))
+        elif fill in ("copper","air") and not set(model)&{"er","tan_delta"}:
+            index=-1 if fill=="copper" else 0
+        else:
+            raise ValueError("Choose air, copper or resin with dielectric properties.")
+        resolved[via.name]=(index,caps)
+    return resolved
+
+
+def _taper(spec,holes,depths,xyz,cells,mesh):
+    """Contract nodes inside each bore after marking material and PEC interfaces."""
+    original=xyz.copy()
+    diameters={}
+    shared={}
+    for via,bore in holes:
+        model=spec["via_models"].get(via.name,{})
+        sizes=model.get("diameters_mm",[via.drill,via.drill])
+        if (not isinstance(sizes,list) or len(sizes)!=2
+                or any(type(d) not in (int,float) or not 0<d<=via.drill for d in sizes)
+                or max(sizes)!=via.drill):
+            raise ValueError("diameters_mm needs positive top and bottom diameters with maximum equal to drill.")
+        low,high=[depths[via.layers[i]] for i in (0,-1)]
+        for height,d in zip((low,high),sizes):
+            if shared.setdefault((via.center,height),d)!=d:
+                raise ValueError("Stacked taper diameters must match at shared lands.")
+        if sizes[0]==sizes[1]:
+            continue
+        if spec.get("volume_mesher","extruded")!="extruded" or spec.get("adaptive_mesh"):
+            raise ValueError("Use a fixed extruded mesh for tapered vias.")
+        # Bore-wall nodes and interior plug vertices move together. The
+        # surrounding land stretches inward, preserving shared mesh facets.
+        z=original[:,2]
+        ids=np.flatnonzero((z>=low-1e-9)&(z<=high+1e-9)&
+                           sh.intersects_xy(bore.buffer(1e-7),*original[:,:2].T))
+        ratio=np.interp(z[ids],[low,high],sizes)/via.drill
+        xyz[ids,:2]=via.center+(original[ids,:2]-via.center)*ratio[:,None]
+        diameters[via.name]=sizes
+    if diameters:
+        def signed(points):
+            tet=points[cells]
+            return np.linalg.det(tet[:,1:]-tet[:,:1])
+        if np.any(signed(original)*signed(xyz)<=0):
+            raise ValueError("Taper inverted elements. Refine bore and dielectric layers.")
+        updated=MeshTet((xyz*1e-3).T.copy(),cells.T.copy(),sort_t=False)
+        if not np.array_equal(updated.facets,mesh.facets):
+            raise ValueError("Taper changed mesh topology.")
+        mesh=updated
+    return mesh,diameters
+
+
+def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils,open_returns=(),models=None):
     if not isinstance(open_returns,(tuple,list)) or not all(isinstance(v,str) for v in open_returns):
         raise ValueError("open_return_barrels must list reference via names")
     valid={v.name for v,_ in holes if v.net==reference and not v.backdrill}
@@ -435,8 +530,22 @@ def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils,open_retu
         inside=sh.contains_xy(bore,*centers[:,:2].T)&(centers[:,2]>above)&(centers[:,2]<below)
         if not inside.any():
             raise ValueError("Unresolved barrel")
-        tags[inside]=0
+        material,caps=(models or {}).get(via.name,(0,[]))
+        tags[inside]=material
         left,right=mesh.f2t
+        if material==-1:
+            # Eliminate every field DOF in the solid conductive plug.
+            pec[np.unique(mesh.t2f[:,inside])]=True
+            caps=[via.layers[0],via.layers[-1]]
+        for layer in caps:
+            ids=np.flatnonzero(planar & (abs(center[:,2]-depths[layer])<1e-9))
+            cover=ids[sh.contains_xy(bore,*center[ids,:2].T)]
+            if not len(cover):
+                raise ValueError("Unresolved cap on "+via.name)
+            group="plane" if via.net==reference else "trace"
+            groups[group].extend(cover)
+            pec[cover]=True
+            coverage[layer+" "+via.name+" cap"]=int(len(cover))
         wall=(right>=0)&(~planar)&(inside[left]!=inside[right])
         if not wall.any():
             raise ValueError("Missing barrel wall")
@@ -451,6 +560,10 @@ def _boundaries(reference,mesh,xyz,cells,depths,tags,metal,holes,foils,open_retu
         groups['barrel'].extend(np.flatnonzero(wall))
         pec|=wall
         barrels[via.name]=int(wall.sum())
+    if models:
+        for label in ("trace","plane"):
+            # Shared stacked caps are internal and carry no exposed surface loss.
+            groups[label]=[i for i in sorted(set(groups[label])) if not np.all(tags[mesh.f2t[:,i]]==-1)]
     if foils:
         groups["foil_cells"][tags!=-1]=0
     return pec,coverage,barrels,center,faces,groups
@@ -818,7 +931,19 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         if refinement is not None or spec.get("port_mode") not in ("single","split") or lossy:
             raise ValueError("Second-order cutouts require single or split feeds, PEC and fixed meshes.")
         cells=mesh.t.T
-    pec,coverage,barrels,center,faces,groups=_boundaries(spec['reference_net'],mesh,xyz,cells,depths,tags,metal,holes,spec.get("_foil",{}),spec.get("open_return_barrels",[]))
+    if board.npth_window:
+        centers=xyz[cells].mean(axis=1)
+        for bore in board.npth_window:
+            inside=sh.contains_xy(bore,*centers[:,:2].T)
+            if not inside.any():
+                raise ValueError("Unresolved nonplated hole.")
+            tags[inside]=0
+    via_models=_via_materials(spec,board,holes,media)
+    pec,coverage,barrels,center,faces,groups=_boundaries(spec['reference_net'],mesh,xyz,cells,depths,tags,metal,holes,spec.get("_foil",{}),spec.get("open_return_barrels",[]),via_models)
+    if via_models:
+        mesh,tapers=_taper(spec,holes,depths,xyz,cells,mesh)
+        faces=xyz[mesh.facets.T]
+        center=faces.mean(axis=1)
     quality,quality_stats=_quality(xyz,cells,tags)
     absorber=None
     if "z_pml" in spec:
@@ -1066,6 +1191,8 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
                                   fallback=gpu_error),
                 factorization=backend,pivot_fallback_indices=sorted(fallbacks),
                 via_geometry=[dict(name=v.name,net=v.net,center_mm=list(v.center),land_layers=v.land_layers,backdrill=v.backdrill,
+                                   layers=v.layers,drill_mm=v.drill,pad_diameters_mm=v.pad_diameters_mm,
+                                   model=spec.get("via_models",{}).get(v.name,{"fill":"air"}),
                                    tip_depth_mm=_tip(v,depths) if v.backdrill else None,
                                    backdrills=v.backdrills,tip_depths_mm=[_tip(v,depths,d) for d in v.backdrills]) for v,_ in holes],
                 warnings=["Experimental cutout with PEC sheets and drill-wall barrels. Foil thickness, plating loss, mask and roughness are omitted.",
@@ -1077,6 +1204,11 @@ def _solve_once(spec,out,*,bank,bus,open_end,refinement=None):
         result["warnings"].append("External series plane model. Fields and loss fractions refer to the local solve. Exclude overlapping return impedance.")
     if backend=="partitioned":
         result["partition_interface_size"]=partitions
+    if board.npth_window:
+        result["unplated_holes"]=len(board.npth_window)
+    if via_models:
+        result["taper_diameters_mm"]=tapers
+        result["warnings"].append("Via caps use zero-thickness PEC. Solid copper fills exclude internal fields. Check fill properties against fabrication data.")
     if "launch_ports" in spec:
         result["warnings"].append("Lumped launch impedance depends on the exterior integration path. Check air spacing and return selection.")
     if spec.get("open_return_barrels"):

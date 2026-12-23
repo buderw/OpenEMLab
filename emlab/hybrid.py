@@ -8,7 +8,7 @@ from .board import Board, GRID, _positive
 
 _LINE = {"cells_per_height", "padding_heights", "rho_ohm_m", "include_fields",
          "trace_roughness", "plane_roughness", "face_roughness", "gap_material"}
-_WINDOW = {"backend", "bisect_mesh", "anchor_grid", "large_mesh", "max_free_edges", "via_refine", "volume_mesher", "mesh_mm", "air_mm", "curve_tolerance_mm", "edge_refinement_mm", "port_strip_mm", "local_port_mesh", "port_audit", "refine",
+_WINDOW = {"via_models", "backend", "bisect_mesh", "anchor_grid", "large_mesh", "max_free_edges", "via_refine", "volume_mesher", "mesh_mm", "air_mm", "curve_tolerance_mm", "edge_refinement_mm", "port_strip_mm", "local_port_mesh", "port_audit", "refine",
            "cells_per_ply", "air_cells", "max_dielectric_step_mm", "max_tetrahedra", "ply_grading", "port_mode", "port_refinements", "near_layers", "far_layers",
            "conductor", "plating_mm", "barrel_roughness", "rho_ohm_m", "trace_roughness",
            "plane_roughness", "face_roughness", "adaptive_sweep", "sidewalls",

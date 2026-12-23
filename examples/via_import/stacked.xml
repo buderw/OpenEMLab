@@ -1,0 +1,145 @@
+<IPC-2581 xmlns="http://webstds.ipc.org/2581" revision="C">
+  <Ecad name="Stacked">
+    <CadHeader units="MILLIMETER" />
+    <CadData>
+      <Layer name="TOP" layerFunction="CONDUCTOR" side="TOP" polarity="POSITIVE" />
+      <Layer name="core2" layerFunction="DIELCORE" side="INTERNAL" polarity="POSITIVE" />
+      <Layer name="GND" layerFunction="CONDUCTOR" side="INTERNAL" polarity="POSITIVE" />
+      <Layer name="core3" layerFunction="DIELCORE" side="INTERNAL" polarity="POSITIVE" />
+      <Layer name="BOT" layerFunction="CONDUCTOR" side="BOTTOM" polarity="POSITIVE" />
+      <Layer name="D0" layerFunction="DRILL" side="ALL" polarity="POSITIVE">
+        <Span fromLayer="TOP" toLayer="GND" />
+      </Layer>
+      <Layer name="D1" layerFunction="DRILL" side="ALL" polarity="POSITIVE">
+        <Span fromLayer="GND" toLayer="BOT" />
+      </Layer>
+      <Stackup name="Stack" overallThickness=".354">
+        <StackupGroup thickness=".354">
+          <StackupLayer layerOrGroupRef="TOP" thickness="0.018" />
+          <StackupLayer layerOrGroupRef="core2" thickness="0.15" />
+          <StackupLayer layerOrGroupRef="GND" thickness="0.018" />
+          <StackupLayer layerOrGroupRef="core3" thickness="0.15" />
+          <StackupLayer layerOrGroupRef="BOT" thickness="0.018" />
+        </StackupGroup>
+      </Stackup>
+      <Step name="Stacked" type="BOARD">
+        <Datum x="0" y="0" />
+        <Profile>
+          <Polygon>
+            <PolyBegin x="0" y="0" />
+            <PolyStepSegment x="8" y="0" />
+            <PolyStepSegment x="8" y="-5" />
+            <PolyStepSegment x="0" y="-5" />
+            <PolyStepSegment x="0" y="0" />
+          </Polygon>
+        </Profile>
+        <LayerFeature layerRef="TOP">
+          <Set net="P">
+            <Features>
+              <Line startX="1" startY="-2.1" endX="4" endY="-2.1">
+                <LineDesc lineEnd="ROUND" lineWidth=".24" />
+              </Line>
+            </Features>
+          </Set>
+          <Set net="P" padUsage="VIA">
+            <Pad>
+              <Location x="4" y="-2.1" />
+              <Circle diameter=".48" />
+            </Pad>
+          </Set>
+          <Set net="N">
+            <Features>
+              <Line startX="1" startY="-2.9" endX="4" endY="-2.9">
+                <LineDesc lineEnd="ROUND" lineWidth=".24" />
+              </Line>
+            </Features>
+          </Set>
+          <Set net="N" padUsage="VIA">
+            <Pad>
+              <Location x="4" y="-2.9" />
+              <Circle diameter=".48" />
+            </Pad>
+          </Set>
+        </LayerFeature>
+        <LayerFeature layerRef="GND">
+          <Set net="GND">
+            <Features>
+              <Contour>
+                <Polygon>
+                  <PolyBegin x="0" y="0" />
+                  <PolyStepSegment x="8" y="0" />
+                  <PolyStepSegment x="8" y="-5" />
+                  <PolyStepSegment x="0" y="-5" />
+                  <PolyStepSegment x="0" y="0" />
+                </Polygon>
+                <Cutout>
+                  <PolyBegin x="3.6" y="-1.7" />
+                  <PolyStepSegment x="4.4" y="-1.7" />
+                  <PolyStepSegment x="4.4" y="-3.3" />
+                  <PolyStepSegment x="3.6" y="-3.3" />
+                  <PolyStepSegment x="3.6" y="-1.7" />
+                </Cutout>
+              </Contour>
+            </Features>
+          </Set>
+          <Set net="P" padUsage="VIA">
+            <Pad>
+              <Location x="4" y="-2.1" />
+              <Circle diameter=".48" />
+            </Pad>
+          </Set>
+          <Set net="N" padUsage="VIA">
+            <Pad>
+              <Location x="4" y="-2.9" />
+              <Circle diameter=".48" />
+            </Pad>
+          </Set>
+        </LayerFeature>
+        <LayerFeature layerRef="BOT">
+          <Set net="P">
+            <Features>
+              <Line startX="7" startY="-2.1" endX="4" endY="-2.1">
+                <LineDesc lineEnd="ROUND" lineWidth=".24" />
+              </Line>
+            </Features>
+          </Set>
+          <Set net="P" padUsage="VIA">
+            <Pad>
+              <Location x="4" y="-2.1" />
+              <Circle diameter=".48" />
+            </Pad>
+          </Set>
+          <Set net="N">
+            <Features>
+              <Line startX="7" startY="-2.9" endX="4" endY="-2.9">
+                <LineDesc lineEnd="ROUND" lineWidth=".24" />
+              </Line>
+            </Features>
+          </Set>
+          <Set net="N" padUsage="VIA">
+            <Pad>
+              <Location x="4" y="-2.9" />
+              <Circle diameter=".48" />
+            </Pad>
+          </Set>
+        </LayerFeature>
+        <LayerFeature layerRef="D0">
+          <Set net="P">
+            <Hole name="D0P" diameter=".24" platingStatus="VIA" x="4" y="-2.1" />
+          </Set>
+          <Set net="N">
+            <Hole name="D0N" diameter=".24" platingStatus="VIA" x="4" y="-2.9" />
+          </Set>
+        </LayerFeature>
+        <LayerFeature layerRef="D1">
+          <Set net="P">
+            <Hole name="D1P" diameter=".24" platingStatus="VIA" x="4" y="-2.1" />
+          </Set>
+          <Set net="N">
+            <Hole name="D1N" diameter=".24" platingStatus="VIA" x="4" y="-2.9" />
+          </Set>
+        </LayerFeature>
+      </Step>
+    </CadData>
+  </Ecad>
+</IPC-2581>

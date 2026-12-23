@@ -6,7 +6,7 @@ import shapely as sh
 _lock = Lock()
 
 
-def generate(spec, z, depths, metal, holes, limit):
+def generate(spec, z, depths, metal, holes, limit, unplated=()):
     try:
         import gmsh
     except (ImportError, OSError) as exc:
@@ -19,7 +19,7 @@ def generate(spec, z, depths, metal, holes, limit):
             gmsh.option.setNumber("General.Terminal", 0)
             gmsh.option.setNumber("General.NumThreads", 1)
             gmsh.model.add("coupon")
-            return _build(gmsh, spec, z, depths, metal, holes, limit)
+            return _build(gmsh, spec, z, depths, metal, holes, limit, unplated)
         except ValueError:
             raise
         except Exception as exc:
@@ -28,7 +28,7 @@ def generate(spec, z, depths, metal, holes, limit):
             gmsh.finalize()
 
 
-def _build(g, spec, z, depths, metal, holes, limit):
+def _build(g, spec, z, depths, metal, holes, limit, unplated=()):
     occ = g.model.occ
     x0, y0, x1, y1 = spec["bounds_mm"]
     pitch = float(spec["mesh_mm"])
@@ -60,6 +60,8 @@ def _build(g, spec, z, depths, metal, holes, limit):
                     for y in cross.bounds[1::2]:
                         a, b = (occ.addPoint(x, y, h) for h in (z[0],z[-1]))
                         tools.append((1, occ.addLine(a,b)))
+    for bore in unplated:
+        prism(bore,z[0],z[-1])
     from .cutout import _tip
     for via, bore in holes:
         # Only the two bore cross sections share the stop plane. No

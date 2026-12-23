@@ -1,4 +1,4 @@
-"""Strict planar Gerber X2 copper import through the checked IPC adapter."""
+"""Strict Gerber X2 copper import through the checked IPC adapter."""
 from collections import defaultdict
 from pathlib import Path
 import re
@@ -9,7 +9,7 @@ from . import ipc, odb, report
 from .dc import _positive
 
 
-def _read(path, layer, total):
+def _read(path, layer, total, *, source=None, flashes=None, tracks=None):
     raw = Path(path).read_text(encoding="utf-8-sig")
     if len(raw)>16000000:
         raise ValueError("Reduce Gerber file size")
@@ -24,7 +24,9 @@ def _read(path, layer, total):
             continue
         if ended:
             raise ValueError("Unexpected data after Gerber end")
-        if token.startswith("G04"):
+        if token.startswith("G04 #@! "):
+            token=token[8:].strip()
+        elif token.startswith("G04"):
             continue
         if token.startswith("TF.FileFunction,"):
             side = "Top" if layer==1 else "Bot" if layer==total else "Inr"
@@ -73,10 +75,12 @@ def _read(path, layer, total):
             ended = True
         elif (m:=re.fullmatch(r"D([1-9]\d+)",token)) and m[1] in aps:
             tool = aps[m[1]]
-        elif (m:=re.fullmatch(r"(?:G01)?X([+-]?\d+)Y([+-]?\d+)D0?([123])",token)):
-            if not units or not scale or any(len(v.lstrip("+-"))>digits for v in m.groups()[:2]):
+        elif (m:=re.fullmatch(r"(?:G01)?(?:X([+-]?\d+))?(?:Y([+-]?\d+))?D0?([123])",token)):
+            if not units or not scale or any(v and len(v.lstrip("+-"))>digits for v in m.groups()[:2]):
                 raise ValueError("Missing or inconsistent Gerber coordinate format")
-            point = tuple(int(v)*scale*units for v in m.groups()[:2])
+            if pos is None and None in m.groups()[:2]:
+                raise ValueError("First Gerber coordinate requires both axes.")
+            point = tuple(int(v)*scale*units if v else pos[i] for i,v in enumerate(m.groups()[:2]))
             op = m[3]
             if region is not None:
                 if op!=("1" if region else "2"):
@@ -88,10 +92,14 @@ def _read(path, layer, total):
                 w,h = tool
                 x,y = point
                 if op=="3":
+                    if flashes is not None and dark and not h:
+                        flashes[source,round(x,6),round(y,6)].add((net,w))
                     geom = sh.box(x-w/2,y-h/2,x+w/2,y+h/2) if h else sh.Point(point).buffer(w/2,quad_segs=64)
                 else:
                     if pos is None or h or pos==point:
                         raise ValueError("Use distinct endpoints and circular stroke aperture")
+                    if tracks is not None and dark:
+                        tracks.append((source,net,pos,point,w))
                     geom = sh.LineString([pos,point]).buffer(w/2,quad_segs=64)
                 _paint(features,geom,net,dark)
             pos = point
@@ -134,6 +142,11 @@ def solve(spec,out=None):
         raise ValueError("Provide increasing rectangular bounds")
     odb._rings(ET.SubElement(step,"Profile"),[sh.box(x,y,u,v).exterior.coords])
     materials = {}
+    flashes = defaultdict(set)
+    tracks = []
+    drills = spec.get("drills",[])
+    if not isinstance(drills,list) or any(not isinstance(job,dict) for job in drills):
+        raise ValueError("Supply drills as a list of Excellon jobs.")
     for i,row in enumerate(layers):
         name = row["name"]
         side = "TOP" if i==0 else "BOTTOM" if i==len(layers)-1 else "INTERNAL"
@@ -144,15 +157,18 @@ def solve(spec,out=None):
             materials[name] = dict(er=row["er"],tan_delta=row["tan_delta"])
             continue
         block = ET.SubElement(step,"LayerFeature",layerRef=name)
-        for net,geom in _read(row["file"],i//2+1,n).items():
+        for net,geom in _read(row["file"],i//2+1,n,source=name,flashes=flashes,tracks=tracks).items():
             for poly in sh.get_parts(geom):
                 feature = ET.SubElement(ET.SubElement(block,"Set",net=net),"Features")
                 odb._rings(ET.SubElement(feature,"Contour"),[poly.exterior.coords,*[r.coords for r in poly.interiors]])
     with TemporaryDirectory() as tmp:
         path = Path(tmp)/"geometry.xml"
         ET.ElementTree(root).write(path,encoding="utf8")
-        result = ipc.solve(dict(file=str(path),dielectrics=materials),out)
-    result["warnings"].append("Planar X2 artwork only. Board rectangle and materials supplied by user. No drill connectivity or route centerlines.")
+        result = ipc.solve(dict(file=str(path),dielectrics=materials),out,artwork=(drills,flashes,tracks) if drills or spec.get("recover_tracks") else None)
+    if drills:
+        result["warnings"].append("Check source drill spans, units and plating. Tool diameters are modeled as finished unless finished_mm is supplied. Only intact linear strokes are recovered.")
+    else:
+        result["warnings"].append("Planar X2 artwork only. No drill connectivity. Board rectangle and materials supplied by user.")
     if out:
-        report.render(out/"report.html","Gerber X2 planar import",result,[])
+        report.render(Path(out)/"report.html","Gerber X2 import",result,[])
     return result

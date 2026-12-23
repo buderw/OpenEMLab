@@ -18,7 +18,7 @@ per-lane results. [Eight ordered pairs](../examples/boardflow_bank.json) produce
 ## Input and scope
 
 List `nets` as an array of [P,N] pairs in physical order. Use a KiCad path
-or a board object with `format` and `file`. The `ipc` path uses the existing
+or a board object with `format` and `file` for IPC or EDB. [Gerber X2 with drills](VIA_IMPORT.md) uses `format`, `bounds_mm`, `stackup` and `drills`. Use `--plan-only` to inspect geometry before solving. The `ipc` path uses the existing
 [IPC importer](IPC.md). For local licensed translation use
 `{"format":"edb","file":"example.aedb","backend":"auto"}`.
 The [EDB bridge](EDBBRIDGE.md) accepts Allegro BRD or AEDB, stages a copy,
