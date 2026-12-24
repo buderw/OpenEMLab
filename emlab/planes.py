@@ -19,13 +19,18 @@ EPS=1/(MU*299792458.**2)
 def geometry(spec,board=None):
     board=board or Board(spec)
     p,g=spec["power"],spec["return"]
-    if p["net"]==g["net"] or abs(board.layers.index(p["layer"])-board.layers.index(g["layer"]))!=1:
+    routed=spec.get("routed_returns",False)
+    if type(routed)!=bool or (routed and p["net"]!=g["net"]):
+        raise ValueError("Routed returns require one reference net on two layers.")
+    if (not routed and p["net"]==g["net"]) or abs(board.layers.index(p["layer"])-board.layers.index(g["layer"]))!=1:
         raise ValueError("Select distinct nets on adjacent layers.")
     board.build({p["net"],g["net"]})
-    if board.barrels or board.inventory()["unmodeled"]:
+    if (board.barrels and not routed) or board.inventory()["unmodeled"]:
         raise ValueError("Use a plane-only coupon without vias or unsupported copper.")
     top,bottom=(board.copper[(x["net"],x["layer"])] for x in (p,g))
     shape=top.intersection(bottom)
+    if routed:
+        shape=shape.simplify(min(.005,float(spec["mesh_mm"])/20),preserve_topology=True)
     if shape.is_empty or shape.geom_type!="Polygon":
         raise ValueError("Need a single connected overlap between the planes.")
     plies=_dielectric(board,p["layer"],g["layer"],{})
@@ -155,7 +160,7 @@ def solve(spec,out=None,*,return_z=False,grid=None):
             return weight/weight.sum()
         point=sh.Point(item["xy_mm"])
         radius=_positive(item["radius_mm"],"radius_mm")
-        if not shape.covers(point):
+        if not shape.covers(point) and not (spec.get("routed_returns") and shape.distance(point)<radius):
             raise ValueError("Port center outside plane overlap.")
         weight=area*(np.linalg.norm(xy-np.asarray(point.coords[0]),axis=1)<=radius)
         if not weight.any():
@@ -227,6 +232,8 @@ def solve(spec,out=None,*,return_z=False,grid=None):
     result["sheet_resistance_ohm"]=[float(copper.real[0]),float(copper.real[-1])]
     if spec.get("skin_effect"):
         result["warnings"]=["Parallel plates with one-sided slab skin impedance. No edge fringing, radiation or explicit barrel fields. Bare modes exclude loss and shunts."]
+    if spec.get("routed_returns"):
+        result["warnings"].append("Return sheets use common copper overlap. Contacts inject on nodes around openings. Stitch impedance is lumped.")
     if mounting:
         result["warnings"].append("Mount inductance uses isolated parallel cylinders. Verify return geometry and exclude double-counted ESL.")
     maps={}

@@ -60,6 +60,9 @@ def _join(section, end, line, metal):
             raise ValueError(f"Hybrid {end} strip mismatch on {net} at x={x:g} mm.")
     expected = _expected_keys(section, layer, refs)
     for (net, foil), shape in metal.items():
+        if (net==section["reference_net"] and foil!=layer and shape.covers(edge)
+                and all(metal.get((net,r),sh.Polygon()).covers(edge) for r in refs)):
+            continue
         if (net, foil) not in expected and shape.intersects(edge):
             raise ValueError(f"Extra copper at {end} join on {net} {foil}.")
     ys = [y for _, y in points]
@@ -114,6 +117,9 @@ def _validate_geometry(board, sections, signals):
         region = sh.box(*section["line_bounds_mm"])
         expected = _expected_keys(section, meta["layer"], meta["reference_layers"])
         for key, shape in board.copper.items():
+            if (key[0]==section["reference_net"] and key[1]!=meta["layer"] and shape.covers(region)
+                    and all(board.copper[key[0],r].covers(region) for r in meta["reference_layers"])):
+                continue
             if key not in expected and shape.intersects(region):
                 raise ValueError(f"Excluded copper on {key[0]} {key[1]} in hybrid line. Enlarge the window.")
         if any(h.intersects(region) for holes in board.holes.values() for h in holes):

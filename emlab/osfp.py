@@ -219,7 +219,7 @@ def solve(spec,out):
     baud=float(spec["baud_GBd"])
     if not np.isfinite([baud,z]).all() or min(baud,z)<=0 or not 1<=len(sections)<=32:
         raise ValueError("Use positive baud_GBd and z0_ohm and 1..32 sections.")
-    unknown=set(spec)-{"lanes","sections","baud_GBd","labels","z0_ohm","reference","frequency_hz","start_hz","stop_hz","points","planes","mesh_check","via_convergence","plane_coupling"}
+    unknown=set(spec)-{"lanes","sections","baud_GBd","labels","z0_ohm","reference","frequency_hz","start_hz","stop_hz","points","planes","mesh_check","via_convergence","plane_coupling","internal_plane"}
     if unknown:
         raise ValueError("Unsupported osfp settings: "+str(sorted(unknown)))
     f=_frequencies(spec) if set(spec)&{"start_hz","stop_hz","points","frequency_hz"} else None
@@ -265,6 +265,17 @@ def solve(spec,out):
     count=0
     opts={} if lanes==8 else {"lanes":lanes}
     chain=coarse=prior_chain=None
+    internal=spec.get("internal_plane")
+    blocks=[]
+    if "internal_plane" in spec:
+        if (not isinstance(internal,dict) or set(internal)!={"plane","incidence","joins"}
+                or "plane_coupling" in spec or any("plane_coupling" in item for item in sections)
+                or check or policy):
+            raise ValueError("Use internal_plane with plane, incidence and joins on a fixed channel without other plane coupling.")
+        joins=internal["joins"]
+        if (not isinstance(joins,list) or not joins or any(type(i)!=int or not 1<=i<len(sections) for i in joins)
+                or joins!=sorted(set(joins))):
+            raise ValueError("Use unique increasing internal joins after one-based section numbers.")
     verified=0
     for item in sections:
         if item["type"]=="cutout":
@@ -296,10 +307,24 @@ def solve(spec,out):
                 details["mesh_check"]=dict(coarse_cells=cells//2,fine_cells=cells,
                         coarse_nodes=old["details"]["mesh"]["nodes"],fine_nodes=info["mesh"]["nodes"])
             coarse=previous if coarse is None else bankio.cascade(coarse,previous)
+        if internal:
+            blocks.append(s)
         chain=s if chain is None else bankio.cascade(chain,s)
         results["sections"].append(details)
     if not np.isfinite(chain).all():
         raise ValueError("Nonfinite cascaded network.")
+    if internal:
+        from .plane_coupling import distributed,impedance
+        series,info=impedance({key:internal[key] for key in ("plane","incidence")},f,2*lanes*len(joins))
+        coupled,residual=distributed(blocks,joins,series,z)
+        info.update(joins=joins,connection_residual=residual,
+                    peak_complex_change=float(abs(coupled-chain).max()))
+        results["internal_plane"]=info
+        bankio.write(out/results["channel_file"].replace("channel.","uncoupled."),f,chain,z)
+        control_modes=modes(chain)
+        chain=coupled
+        notices.extend(info["warnings"])
+        notices.append("Shared plane feedback uses section currents at the selected joins. Check contact placement and overlapping local return impedance.")
     if "plane_coupling" in spec:
         from .plane_coupling import impedance,connect
         if any("plane_coupling" in item for item in sections):
@@ -345,6 +370,17 @@ def solve(spec,out):
         if key in curves:
             plot(curves,key,title)
     plot(curves,"delay_ps","Differential group delay","ps")
+    if internal:
+        impact=compare(m,control_modes)
+        control_curves=quantities(f,control_modes)
+        for k in ("PSNEXT_dB","PSFEXT_dB","delay_ps"):
+            if k in curves:
+                impact["delta_"+k]=curves[k]-control_curves[k]
+        _table(out/"plane_impact.csv",labels,f,impact)
+        for key,title in [("delta_IL_dB","insertion loss"),("delta_RL_near_dB","near return loss"),
+                          ("delta_PSNEXT_dB","PSNEXT"),("delta_PSFEXT_dB","PSFEXT")]:
+            if key in impact:
+                plot(impact,key,"Shared plane change in "+title)
     if check:
         differences=compare(m,modes(coarse))
         results["mesh_change"]={}
@@ -407,6 +443,8 @@ def solve(spec,out):
     results["differential_z0_ohm"]=2*z
     _write_differential(out/results["differential_file"],f,m,z)
     (out/"model.json").write_text(json.dumps(spec,indent=2,allow_nan=False),encoding="utf8")
+    if internal:
+        (out/"internal_plane.json").write_text(json.dumps(results["internal_plane"],indent=2,allow_nan=False),encoding="utf8")
     _ports(out,results)
     _render(out,results,charts)
     return results

@@ -11,7 +11,7 @@ from . import hybrid, osfp, connectivity
 from .board import Board, _arc_track, _items, _positive, _value, _xy
 
 
-def trace(board, net):
+def trace(board, net, *, open_stubs=False):
     """Order trace primitives and barrel transitions by endpoint adjacency."""
     graph = defaultdict(list)
     edges = []
@@ -38,6 +38,23 @@ def trace(board, net):
             if kind=="arc":
                 data["mid_mm"] = list(_xy(row,"mid"))
             add(vertex(a,layer),vertex(b,layer),data)
+    if open_stubs:
+        # Some exports draw a trunk as a single stroke past a tee.
+        # Split it at same-layer endpoints without editing the copper.
+        candidates=list(graph)
+        original=edges[:]
+        graph.clear()
+        edges.clear()
+        for a,b,data in original:
+            if data["kind"]!="segment":
+                add(a,b,data)
+                continue
+            line=sh.LineString([a[:2],b[:2]])
+            split=[v for v in candidates if v[2]==a[2] and v not in (a,b)
+                   and line.distance(sh.Point(v[:2]))<1e-7]
+            split.sort(key=lambda v:line.project(sh.Point(v[:2])))
+            for first,last in zip([a,*split],[*split,b]):
+                add(first,last,dict(data,length_mm=sh.Point(first[:2]).distance(sh.Point(last[:2]))))
     land_counts=defaultdict(int)
     for via in board.barrels:
         if via.net==net:
@@ -55,6 +72,35 @@ def trace(board, net):
         add(*touches,dict(kind="via",name=via.name,land_layers=via.land_layers,
                           backdrills=via.backdrills,pad_diameters_mm=via.pad_diameters_mm))
     ends = sorted(v for v,e in graph.items() if len(e)==1)
+    if open_stubs and len(ends)>2:
+        if ends[0][0]==ends[1][0] or ends[-1][0]==ends[-2][0]:
+            raise ValueError("Open stubs need unique left and right channel endpoints.")
+        if len(edges)!=len(graph)-1:
+            raise ValueError("Open stubs must form a tree.")
+        parents={ends[0]:None}
+        queue=[ends[0]]
+        for v in queue:
+            for i in graph[v]:
+                a,b,_=edges[i]
+                other=b if a==v else a
+                if other not in parents:
+                    parents[other]=(v,i)
+                    queue.append(other)
+        if len(parents)!=len(graph):
+            raise ValueError("Disconnected stub graph.")
+        current=ends[-1]
+        trunk=set()
+        while parents[current]:
+            current,i=parents[current]
+            trunk.add(i)
+        branches=[dict(data,start=a,end=b) for i,(a,b,data) in enumerate(edges) if i not in trunk]
+        if any(row["kind"]=="via" for row in branches) or terminals-set((ends[0],ends[-1])):
+            raise ValueError("Open stubs require bare, unloaded tracks without branch vias or interior pins.")
+        for v in graph:
+            graph[v]=[i for i in graph[v] if i in trunk]
+        ends=[ends[0],ends[-1]]
+    else:
+        branches=[]
     if len(ends)!=2 or any(len(e)>2 for e in graph.values()):
         raise ValueError(f"Expected one unbranched centerline path on {net}.")
     current = ends[0]
@@ -70,9 +116,9 @@ def trace(board, net):
         nxt = b if a==current else a
         path.append(dict(data,start=current,end=nxt))
         current = nxt
-    if len(visited)!=len(edges):
+    if len(visited)+len(branches)!=len(edges):
         raise ValueError(f"Detached centerline on {net}.")
-    return dict(endpoints=ends,primitives=path,
+    return dict(endpoints=ends,primitives=path,open_stubs=branches,
                 trace_length_mm=sum(p.get("length_mm",0) for p in path))
 
 
@@ -120,7 +166,33 @@ def plan(spec, folder):
     audit = connectivity.inventory(board)
     if set(names).intersection(audit["split_nets"]) or audit["excluded"]:
         raise ValueError("Resolve split signal nets and unsupported features first.")
-    paths = {net:trace(board,net) for net in names}
+    stubs=options.pop("open_stubs",False)
+    if type(stubs)!=bool:
+        raise ValueError("open_stubs must be boolean.")
+    angle=options.pop("route_angle_deg",0)
+    original=board.digest
+    if angle!="auto" and type(angle) not in (int,float):
+        raise ValueError("Use numerical route_angle_deg or auto.")
+    if angle:
+        from .route_frame import frame_angle,rotate,check_geometry
+        initial={n:trace(board,n,open_stubs=stubs) for n in names} if angle=="auto" else {}
+        angle=frame_angle(initial,angle)
+        original_board=board
+        options["board"]=rotate(board,angle,folder)
+        board=Board(options)
+        board.build(set(board.inventory()["named_nets"]))
+        check_geometry(original_board,board,angle)
+    paths = {net:trace(board,net,open_stubs=stubs) for net in names}
+    via_coupling=options.pop("via_coupling",None)
+    def finish(sections):
+        channel.update(lanes=len(pairs),sections=sections)
+        data=dict(sha256=board.digest,source_sha256=original,route_angle_deg=angle,routes=paths,channel=channel)
+        if via_coupling is not None:
+            from .via_coupling import configure
+            if "plane_coupling" in channel:
+                raise ValueError("Use one plane coupling model.")
+            channel["internal_plane"],data["via_contacts"]=configure(via_coupling,board,paths,sections,angle)
+        return data
     margin = _positive(options.pop("feature_margin_mm",.35),"feature_margin_mm")
     clearance = _positive(options.pop("side_margin_mm",1.),"side_margin_mm")
     launches = options.pop("launch_ports",{})
@@ -148,12 +220,20 @@ def plan(spec, folder):
         except ValueError:
             pass  # Non-collinear segments require full-wave windows.
         else:
-            channel.update(lanes=len(pairs),sections=[section])
-            return dict(sha256=board.digest,routes=paths,channel=channel)
+            return finish([section])
     area = sh.box(x0,y0,x1,y1)
     if x0>=x1 or y0>=y1 or low<=y0 or high>=y1:
         raise ValueError("Use increasing X with all signal copper inside lateral bounds.")
     features = hybrid._features(board,set(names),area,margin)
+    for path in paths.values():
+        for row in path["open_stubs"]:
+            xs=[row["start"][0],row["end"][0]]
+            if row["kind"]=="arc":
+                arc=_arc_track(["arc",["start",*row["start"][:2]],["mid",*row["mid_mm"]],
+                                ["end",*row["end"][:2]]],.001)
+                xs=arc.bounds[::2]
+            halo=margin+row["width_mm"]/2
+            features.append([min(xs)-halo,max(xs)+halo])
     # Include actual reference void extents so a join cannot cut an antipad.
     for (net,layer),plane in board.copper.items():
         if net!=options["reference_net"]:
@@ -207,8 +287,12 @@ def plan(spec, folder):
         _,metal,_,_,_ = cutout._geometry(dict(section,nets=names))
         hybrid._join(section,join,uniform,metal)
         sections.insert(0 if end=="near" else len(sections),section)
-    channel.update(lanes=len(pairs),sections=sections)
-    return dict(sha256=board.digest,routes=paths,channel=channel)
+    for path in paths.values():
+        for row in path["open_stubs"]:
+            if not any(s["type"]=="cutout" and all(s["bounds_mm"][0]<p[0]<s["bounds_mm"][2]
+                       for p in (row["start"],row["end"])) for s in sections):
+                raise ValueError("An open stub must lie wholly inside a Maxwell window.")
+    return finish(sections)
 
 
 def solve(spec,out,*,plan_only=False):

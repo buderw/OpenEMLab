@@ -36,8 +36,26 @@ tracks tessellated by the importer. Uniform spans use the coupled bundle model.
 Set `side_margin_mm` for lateral clearance or specify `bounds_mm` explicitly.
 The default end planes are the common span of routed endpoints.
 Verify these planes before comparing delay. Large bends can require large 3D windows.
-Branching buses, arbitrary join angles, long curved runs reduced to 2D, and
-automatic recovery of missing fabrication details are outside this workflow.
+## Rotated leads and open branches
+
+For oblique or vertical routes with parallel access traces, set
+`"route_angle_deg":"auto"`. The tracer determines a common heading from the
+first and last straight sections. A numeric angle from the imported positive
+X axis toward positive Y selects the direction explicitly. The solver writes
+a rotated simulation copy to `route_frame.kicad_pcb` and checks copper area
+and island counts. The original board remains unchanged. Specify explicit
+window bounds and refinement boxes in the rotated frame. All joins must
+share a common orientation. The stored copy is for field extraction.
+
+Set `"open_stubs":true` to include bare track branches in local Maxwell windows.
+The main route runs between unique leftmost and rightmost ends. A tee may
+meet a trunk at the interior of a straight segment. Check the selected
+endpoints and `open_stubs` in `route_plan.json` before solving. Branch vias,
+loaded branches, cycles, and independently oriented join planes remain outside
+this workflow.
+
+See [shared returns](SHARED_RETURNS.md) for a routed example with automatic
+via contact placement and simultaneous coupling between multiple 3D windows.
 
 ## Launch ports
 
@@ -88,7 +106,7 @@ For incidence M, the model adds Mᵀ Zplane M in series at the channel terminals
 The plane solve uses the exact channel frequency grid with up to 32 contacts.
 The wave-domain connection accommodates singular open and through networks.
 Use a separate adjacent plane pair and exclude impedance already present in
-the channel. The mapping is user supplied. This is an external return network
+the channel. The external terminal mapping is user supplied. This is an external return network
 approximation. Local field plots and loss fractions remain those of the original
 cutout. It omits distributed feedback at interior vias and requires the
 [plane solver's geometry assumptions](PLANES.md).

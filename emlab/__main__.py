@@ -48,7 +48,7 @@ def run(args):
         lanes=spec.get("lanes",8)
         if type(lanes)!=int or not 1<=lanes<=1024:
             raise ValueError("Specify 1 to 1024 differential lanes.")
-        names+=(f"channel.s{4*lanes}p",f"differential.s{2*lanes}p",*(f"lane{i+1}.s4p" for i in range(lanes)))
+        names+=(f"uncoupled.s{4*lanes}p","plane_impact.csv","internal_plane.json",f"channel.s{4*lanes}p",f"differential.s{2*lanes}p",*(f"lane{i+1}.s4p" for i in range(lanes)))
     if kind=="bus":
         from .bus import conductors
         names+=(f"bus.s{2*len(conductors(spec))}p",)

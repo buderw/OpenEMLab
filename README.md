@@ -77,6 +77,10 @@ Use [IPC-2581C or Gerber X2 with Excellon drills](docs/VIA_IMPORT.md) to
 inspect imported barrels and model stacked, filled and tapered vias.
 Start with `python -m emlab.boardflow examples/gerber_vias.json -o runs/vias`.
 
+Try [shared return planes across two via banks](docs/SHARED_RETURNS.md) with
+`python -m emlab.boardflow examples/boardflow_return_bank.json -o runs/return_bank`.
+Compare `channel.s8p` and `uncoupled.s8p` using the accompanying `plane_impact.csv`.
+
 Try the [board-to-channel workflow](docs/BOARDFLOW.md) with
 `python -m emlab.boardflow examples/boardflow_ipc.json -o runs/bend`.
 It traces routed pairs, builds local 3D windows and exports the cascaded Touchstone network.
